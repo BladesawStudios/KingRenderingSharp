@@ -45,7 +45,7 @@ sealed class BotwScene : ISnapshotScene
 
     public (Vector3 Min, Vector3 Max) Bounds => (Model.BoundsMin, Model.BoundsMax);
 
-    public byte[] Render(Camera camera, int width, int height)
+    public byte[] Render(Camera camera, int width, int height, bool settled)
     {
         var framing = SceneFramingCalculator.ForModelRadius(Model.BoundsRadius);
         for (int i = 0; i < 3; i++)
@@ -62,24 +62,37 @@ sealed class BotwScene : ISnapshotScene
     static byte[] Matte(byte[] rgba, int width, int height)
     {
         byte r = rgba[0], g = rgba[1], b = rgba[2];
-        bool Sky(int at) => Math.Abs(rgba[at * 4] - r) <= 3 && Math.Abs(rgba[at * 4 + 1] - g) <= 3 && Math.Abs(rgba[at * 4 + 2] - b) <= 3;
-        var seen = new bool[width * height];
-        var queue = new Queue<int>();
-        void Push(int x, int y)
+        // True where a pixel matches the corner colour and is not cleared yet.
+        var open = new bool[width * height];
+        Parallel.For(0, height, y =>
         {
-            int at = y * width + x;
-            if ((uint)x >= (uint)width || (uint)y >= (uint)height || seen[at] || !Sky(at)) return;
-            seen[at] = true;
-            queue.Enqueue(at);
-        }
+            for (int at = y * width, end = at + width; at < end; at++)
+                open[at] = Math.Abs(rgba[at * 4] - r) <= 3 && Math.Abs(rgba[at * 4 + 1] - g) <= 3 && Math.Abs(rgba[at * 4 + 2] - b) <= 3;
+        });
+        var seeds = new Stack<(int X, int Y)>();
+        for (int x = 0; x < width; x++) { seeds.Push((x, 0)); seeds.Push((x, height - 1)); }
+        for (int y = 0; y < height; y++) { seeds.Push((0, y)); seeds.Push((width - 1, y)); }
+        // Filled a run of a row at a time, each run leaving one seed for every run that touches it above and below.
+        while (seeds.TryPop(out var seed))
+        {
+            (int left, int y) = seed;
+            int row = y * width;
+            if (!open[row + left]) continue;
+            int right = left;
+            while (left > 0 && open[row + left - 1]) left--;
+            while (right < width - 1 && open[row + right + 1]) right++;
+            for (int at = row + left; at <= row + right; at++)
+            {
+                open[at] = false;
+                rgba[at * 4 + 3] = 0;
+            }
 
-        for (int x = 0; x < width; x++) { Push(x, 0); Push(x, height - 1); }
-        for (int y = 0; y < height; y++) { Push(0, y); Push(width - 1, y); }
-        while (queue.Count > 0)
-        {
-            int at = queue.Dequeue(), x = at % width, y = at / width;
-            rgba[at * 4 + 3] = 0;
-            Push(x + 1, y); Push(x - 1, y); Push(x, y + 1); Push(x, y - 1);
+            for (int next = y - 1; next <= y + 1; next += 2)
+            {
+                if ((uint)next >= (uint)height) continue;
+                for (int x = left, at = next * width + left; x <= right; x++, at++)
+                    if (open[at] && (x == left || !open[at - 1])) seeds.Push((x, next));
+            }
         }
 
         return rgba;

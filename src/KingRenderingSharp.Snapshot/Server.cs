@@ -19,6 +19,8 @@ sealed class Server(Stream input, Stream output) : IDisposable
     GpuApi? _gl;
     ISnapshotScene? _scene;
     HashSet<string> _hidden = new(StringComparer.Ordinal);
+    // The size and single material of the last picture drawn, or null when the next one may differ by more than the camera.
+    (int Width, int Height, string? Only)? _settled;
 
     public int Run()
     {
@@ -66,6 +68,7 @@ sealed class Server(Stream input, Stream output) : IDisposable
         string model = preparer.PrepareAsync(new PrepareRequest(romfs, actor, cache, Game: game, ModelFile: modelFile), Status).GetAwaiter().GetResult();
 
         _scene?.Dispose();
+        _settled = null;
         _window ??= Window.Create(WindowOptions.Default with
         {
             IsVisible = false,
@@ -85,7 +88,10 @@ sealed class Server(Stream input, Stream output) : IDisposable
 
     void Hide(string names)
     {
-        _hidden = [.. names.Split('|', StringSplitOptions.RemoveEmptyEntries)];
+        string[] hidden = names.Split('|', StringSplitOptions.RemoveEmptyEntries);
+        if (_hidden.SetEquals(hidden)) return;
+        _hidden = new(hidden, StringComparer.Ordinal);
+        _settled = null;
     }
 
     void Status(string text) => _lines.WriteLine(Protocol.Status + text.ReplaceLineEndings(" "));
@@ -133,10 +139,15 @@ sealed class Server(Stream input, Stream output) : IDisposable
             shape.Enabled = saved[i] && !_hidden.Contains(shape.Material) && (only is null || shape.Material == only);
         }
 
+        (int, int, string?) shown = (size.Width, size.Height, only);
+        bool settled = _settled == shown;
+        // A picture that fails leaves the renderer unsettled.
+        _settled = null;
         byte[] rgba;
         try
         {
-            rgba = Scene.Render(camera, size.Width, size.Height);
+            rgba = Scene.Render(camera, size.Width, size.Height, settled);
+            _settled = shown;
         }
         finally
         {

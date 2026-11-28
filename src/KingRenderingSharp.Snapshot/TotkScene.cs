@@ -28,10 +28,10 @@ sealed class TotkScene : ISnapshotScene
 
     public (Vector3 Min, Vector3 Max) Bounds => (Model.BoundsMin, Model.BoundsMax);
 
-    public byte[] Render(Camera camera, int width, int height)
+    public byte[] Render(Camera camera, int width, int height, bool settled)
     {
-        // The sky bake, shadow cache and exposure probe settle over the first frames.
-        for (int i = 0; i < 4; i++) _renderer.Render(camera, width, height, 1f / 60f);
+        // The sky bake, shadow cache and exposure probe settle over the first frames; after that a moved camera needs only one.
+        for (int i = 0; i < (settled ? 1 : 4); i++) _renderer.Render(camera, width, height, 1f / 60f);
         return _renderer.View.ReadOutputRgba8();
     }
 
