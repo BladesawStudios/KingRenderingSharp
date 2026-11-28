@@ -45,7 +45,7 @@ sealed class BotwScene : ISnapshotScene
 
     public (Vector3 Min, Vector3 Max) Bounds => (Model.BoundsMin, Model.BoundsMax);
 
-    public byte[] Render(Camera camera, int width, int height)
+    public byte[] Render(Camera camera, int width, int height, bool settled)
     {
         var framing = SceneFramingCalculator.ForModelRadius(Model.BoundsRadius);
         for (int i = 0; i < 3; i++)

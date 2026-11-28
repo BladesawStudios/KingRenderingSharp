@@ -12,6 +12,6 @@ interface ISnapshotScene : IDisposable
     /// <summary>The corners of the model's bounds.</summary>
     (Vector3 Min, Vector3 Max) Bounds { get; }
 
-    /// <summary>Draws the model and returns straight-alpha RGBA, top row first.</summary>
-    byte[] Render(Camera camera, int width, int height);
+    /// <summary>Draws the model and returns straight-alpha RGBA, top row first. <paramref name="settled"/> says the picture before this one differs from it by the camera alone.</summary>
+    byte[] Render(Camera camera, int width, int height, bool settled);
 }
