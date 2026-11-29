@@ -34,7 +34,7 @@ static class PackPreparer
     // The cache folder, which holds _packs: what is shared between models lives beside it.
     static string CacheRoot(string shaderFolder) => Path.GetDirectoryName(Path.GetDirectoryName(shaderFolder)!)!;
 
-    // The archives read last stay in memory while the process lives (the snapshot server prepares model after model), so a model that needs a program prepared fresh does not read and parse the
+    // The archives read last stay in memory while the process lives (a preparer kept up between models prepares one after another), so a model that needs a program prepared fresh does not read and parse the
     // 90 MB archive again. Only the few archives of the models' own shaders are kept, each tied to the file's size and time.
     static readonly Dictionary<string, (long Length, long Ticks, BfshaFile File)> Archives = new(StringComparer.OrdinalIgnoreCase);
 

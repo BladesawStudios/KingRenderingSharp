@@ -26,7 +26,6 @@
     <InternalsVisibleTo Include="KingRenderingSharp.Games.Totk.Tests" />
     <InternalsVisibleTo Include="KingRenderingSharp.Tests.Support" />
     <InternalsVisibleTo Include="KingRenderingSharp.TestBench" />
-    <InternalsVisibleTo Include="KingRenderingSharp.Snapshot" />
   </ItemGroup>
 
 </Project>

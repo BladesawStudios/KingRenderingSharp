@@ -6,7 +6,7 @@ namespace KingRenderingSharp.Hosting.Preparers;
 /// Runs the pack tool, <c>KingRenderingSharp.Packing</c>, as a child process - see <see cref="IModelPreparer"/> for when a host needs this
 /// rather than preparing in-process.
 /// </summary>
-public sealed class OutOfProcessPreparer : IModelPreparer
+public sealed class OutOfProcessPreparer : IModelPreparer, IDisposable
 {
     public const string ResultPrefix = PreparerProtocol.ResultPrefix;
 
@@ -25,6 +25,9 @@ public sealed class OutOfProcessPreparer : IModelPreparer
     public string ExecutablePath { get; }
 
     public bool IsAvailable => _process.IsAvailable;
+
+    /// <summary>Ends the process <c>keepAlive</c> holds, so nothing of the cache stays open; a later call starts another.</summary>
+    public void Dispose() => _process.Stop();
 
     public static string DefaultExecutablePath()
     {

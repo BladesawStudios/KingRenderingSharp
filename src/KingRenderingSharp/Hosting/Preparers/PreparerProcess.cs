@@ -27,6 +27,14 @@ sealed class PreparerProcess(string executablePath, bool keepAlive = false)
         finally { _gate.Release(); }
     }
 
+    // Ends the served process and waits for it to let go of its files.
+    public void Stop()
+    {
+        if (_server is not { } server) return;
+        Stop(server);
+        server.WaitForExit(3000);
+    }
+
     async Task<int> RunServedAsync(IReadOnlyList<string> arguments, Action<string> onLine, CancellationToken cancellationToken)
     {
         Process process = Server();

@@ -11,7 +11,8 @@
                   KingRenderingSharp.Hosting.OutOfProcessPreparer. It carries the BfShaderSharp
                   libraries and their own builds of the readers a host may also use, which need
                   not be the ones the host builds itself. Built when KrsOutOfProcessPreparer is
-                  true (the default).
+                  true (the default). It is built in the host's configuration unless KrsPreparationConfiguration
+                  names another; preparing shaders is several times slower unoptimised.
 
     It lands beside the host's executable on build, and beside the published executable on publish.
   -->
@@ -37,12 +38,16 @@
     "project.assets.json not found".
   -->
   <Target Name="KrsBuildHelpers" AfterTargets="Build" Condition="'$(DesignTimeBuild)' != 'true'">
+    <PropertyGroup>
+      <KrsPreparationConfiguration Condition="'$(KrsPreparationConfiguration)' == ''">$(Configuration)</KrsPreparationConfiguration>
+    </PropertyGroup>
+
     <MSBuild Projects="$(KrsPreparationProject)" Targets="Restore" Condition="'$(KrsOutOfProcessPreparer)' == 'true'"
-             Properties="Configuration=$(Configuration);_KrsRestoreEvaluation=true"
+             Properties="Configuration=$(KrsPreparationConfiguration);_KrsRestoreEvaluation=true"
              RemoveProperties="RuntimeIdentifier;SelfContained;PublishSingleFile;PublishDir;OutDir;OutputPath;_IsPublishing" />
 
     <MSBuild Projects="$(KrsPreparationProject)" Targets="Build" Condition="'$(KrsOutOfProcessPreparer)' == 'true'"
-             Properties="Configuration=$(Configuration)"
+             Properties="Configuration=$(KrsPreparationConfiguration)"
              RemoveProperties="RuntimeIdentifier;SelfContained;PublishSingleFile;PublishDir;OutDir;OutputPath;_IsPublishing">
       <Output TaskParameter="TargetOutputs" ItemName="_KrsPreparationOutput" />
     </MSBuild>
@@ -72,10 +77,10 @@
     <Copy Condition="'$(_KrsSelfContainedPreparer)' != 'true'" SourceFiles="@(_KrsPreparationFiles)" DestinationFiles="@(_KrsPreparationFiles->'$(PublishDir)krs-pack\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
 
     <MSBuild Condition="'$(_KrsSelfContainedPreparer)' == 'true'" Projects="$(KrsPreparationProject)" Targets="Restore"
-             Properties="Configuration=$(Configuration);RuntimeIdentifier=$(RuntimeIdentifier);SelfContained=true;_KrsRestoreEvaluation=true"
+             Properties="Configuration=$(KrsPreparationConfiguration);RuntimeIdentifier=$(RuntimeIdentifier);SelfContained=true;_KrsRestoreEvaluation=true"
              RemoveProperties="PublishSingleFile;PublishDir;OutDir;OutputPath;_IsPublishing" />
     <MSBuild Condition="'$(_KrsSelfContainedPreparer)' == 'true'" Projects="$(KrsPreparationProject)" Targets="Publish"
-             Properties="Configuration=$(Configuration);RuntimeIdentifier=$(RuntimeIdentifier);SelfContained=true;PublishSingleFile=false;PublishDir=$(_KrsPreparationPublishDir)"
+             Properties="Configuration=$(KrsPreparationConfiguration);RuntimeIdentifier=$(RuntimeIdentifier);SelfContained=true;PublishSingleFile=false;PublishDir=$(_KrsPreparationPublishDir)"
              RemoveProperties="OutDir;OutputPath;_IsPublishing" />
     <ItemGroup Condition="'$(_KrsSelfContainedPreparer)' == 'true'">
       <_KrsPreparationPublished Include="$(_KrsPreparationPublishDir)**\*" />
