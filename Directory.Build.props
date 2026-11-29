@@ -9,6 +9,10 @@
     <KrsParentProps>$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)..'))</KrsParentProps>
   </PropertyGroup>
   <Import Project="$(KrsParentProps)" Condition="'$(KrsParentProps)' != '' And !$(MSBuildProjectDirectory.StartsWith('$(MSBuildThisFileDirectory)vendor'))" />
+  <PropertyGroup>
+    <KrsLibRoot Condition="'$(KrsLibRoot)' == ''">$(MSBuildThisFileDirectory)vendor</KrsLibRoot>
+    <KrsShaderLibRoot Condition="'$(KrsShaderLibRoot)' == ''">$(KrsLibRoot)\BfShaderSharp\lib\vendor</KrsShaderLibRoot>
+  </PropertyGroup>
   <!-- A host that treats its own warnings as errors does not do so for this library's code, which is built as it is here. -->
   <PropertyGroup>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>

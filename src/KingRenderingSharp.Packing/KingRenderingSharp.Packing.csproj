@@ -15,8 +15,8 @@
     <ProjectReference Include="..\KingRenderingSharp.Core\KingRenderingSharp.Core.csproj" />
     <ProjectReference Include="..\KingRenderingSharp.Content\KingRenderingSharp.Content.csproj" />
     <ProjectReference Include="..\KingRenderingSharp.Games.Totk\KingRenderingSharp.Games.Totk.csproj" />
-    <ProjectReference Include="..\..\vendor\BfShaderSharp\src\BfShaderSharp.Assets\BfShaderSharp.Assets.csproj" />
-    <ProjectReference Include="..\..\vendor\BfShaderSharp\src\BfShaderSharp.Preparation\BfShaderSharp.Preparation.csproj" />
+    <ProjectReference Include="$(KrsLibRoot)\BfShaderSharp\src\BfShaderSharp.Assets\BfShaderSharp.Assets.csproj" />
+    <ProjectReference Include="$(KrsLibRoot)\BfShaderSharp\src\BfShaderSharp.Preparation\BfShaderSharp.Preparation.csproj" />
   </ItemGroup>
 
   <!--
@@ -24,6 +24,6 @@
     and a process holds only one assembly of each name; these are the ones BfShaderSharp's projects bring.
   -->
   <ItemGroup>
-    <Compile Include="..\..\vendor\PtclSharp\src\PtclSharp\**\*.cs" Exclude="..\..\vendor\PtclSharp\src\PtclSharp\obj\**;..\..\vendor\PtclSharp\src\PtclSharp\bin\**" LinkBase="PtclSharp" />
+    <Compile Include="$(KrsLibRoot)\PtclSharp\src\PtclSharp\**\*.cs" Exclude="$(KrsLibRoot)\PtclSharp\src\PtclSharp\obj\**;$(KrsLibRoot)\PtclSharp\src\PtclSharp\bin\**" LinkBase="PtclSharp" />
   </ItemGroup>
 </Project>
