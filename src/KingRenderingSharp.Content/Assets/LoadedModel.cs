@@ -45,6 +45,9 @@ public sealed class LoadedModel : IDisposable
 
     internal TextureCache Textures { get; }
 
+    // A texture the model's source holds, loaded for a shader sampler by its name, or null when the source cannot give it.
+    internal LoadedTexture? Texture(string name, string sampler) => Source.Texture(name, sampler) is { } binding ? Textures.Load(binding) : null;
+
     internal List<Action>? PendingVertexArrays { get; set; }
 
     // Run once the shapes' vertex arrays exist, which is when they can be given up for the merged draw's copy.
