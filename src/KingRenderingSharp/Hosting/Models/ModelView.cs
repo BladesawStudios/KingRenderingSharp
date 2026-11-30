@@ -1,4 +1,5 @@
 using System.Numerics;
+using KingRenderingSharp.Content.Animation.Posing;
 using KingRenderingSharp.Content.Assets;
 using KingRenderingSharp.Content.Rendering.Cameras;
 using KingRenderingSharp.Core.Storage;
@@ -6,20 +7,21 @@ using KingRenderingSharp.Gpu;
 using KingRenderingSharp.Graph.Pipeline.Passes;
 using KingRenderingSharp.Graph.Pipeline.Resources;
 using KingRenderingSharp.Hosting.Views;
+using KingRenderingSharp.Scene;
 
 namespace KingRenderingSharp.Hosting.Models;
 
 /// <summary>One prepared model of Breath of the Wild or Tears of the Kingdom on its own, drawn into a texture the host gives.</summary>
 /// <remarks>
 /// Every method needs the GL context current, and the host's GL state is left as it was. A picture is straight-alpha RGBA with a transparent
-/// background, its first row the top of the image. A first picture, and one that differs from the last by more than the camera, takes several frames.
+/// background, its first row the top of the image. A first picture, and one that differs from the last by more than the camera and the pose, takes several frames.
 /// </remarks>
 public abstract class ModelView : IDisposable
 {
     readonly GpuApi _gl;
     PictureCopyPass? _copy;
     HashSet<string> _hidden = new(StringComparer.Ordinal);
-    // What the last picture drawn was of, or null when the next one may differ from it by more than the camera.
+    // What the last picture drawn was of, or null when the next one may differ from it by more than the camera and the pose.
     (int Width, int Height, string? Only, bool Supersample, bool FieldHaze)? _settled;
 
     private protected ModelView(GpuApi gl) => _gl = gl;
@@ -28,9 +30,14 @@ public abstract class ModelView : IDisposable
     public static ModelView Open(GpuApi gl, string game, string romfs, CacheLayout cache, string model) =>
         game == "botw" ? new BotwModelView(gl, cache, model) : new TotkModelView(gl, romfs, cache, model);
 
-    public abstract LoadedModel Model { get; }
+    public LoadedModel Model => Actor.Model;
 
     public (Vector3 Min, Vector3 Max) Bounds => (Model.BoundsMin, Model.BoundsMax);
+
+    private protected abstract RenderActor Actor { get; }
+
+    /// <summary>Draws in this pose from now on, or as the model was prepared for null.</summary>
+    public void Pose(ModelPose? pose) => Actor.SetPose(pose);
 
     // Draws at twice the size on each side and averages down, in place of the cheaper edge smoothing.
     public bool Supersample { get; set; }
@@ -66,7 +73,7 @@ public abstract class ModelView : IDisposable
         bool settled = _settled == shown;
         // A picture that fails leaves the view unsettled.
         _settled = null;
-        var saved = Model.Shapes.Select(s => s.Enabled).ToArray();
+        var saved = Model.Shapes.Select(s => s.SwitchedOn).ToArray();
         try
         {
             for (int i = 0; i < saved.Length; i++)

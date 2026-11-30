@@ -161,6 +161,9 @@ public sealed class LoadedShape
 
     internal bool AnimationHidden { get; set; }
 
+    // The user's switch alone, whatever an animation says.
+    internal bool SwitchedOn => _enabled;
+
     /// <summary>The bone the shape is attached to, which a bone visibility animation names.</summary>
     public int BoneIndex { get; init; } = -1;
 
