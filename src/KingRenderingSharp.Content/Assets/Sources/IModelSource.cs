@@ -21,6 +21,9 @@ internal interface IModelSource : IFileSource
     /// <summary>Where the material block's named parameters sit; null when the model has no layout for it.</summary>
     MaterialParamLayout? ParamLayout(string materialFile);
 
+    /// <summary>A texture of the source by its name, as a shader sampler would bind it; null when the source has no such texture it can give.</summary>
+    SamplerBinding? Texture(string name, string sampler);
+
     IReadOnlyList<string> SkeletalAnims { get; }
 
     IReadOnlyList<string> TexturePatternAnims { get; }

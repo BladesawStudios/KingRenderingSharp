@@ -15,7 +15,7 @@ internal static class TexturePatternPose
 
     public static void Apply(LoadedModel model, IReadOnlyList<Playing> playing, TextureCache textures)
     {
-        var byMaterial = new Dictionary<string, Dictionary<string, LoadedTexture>>(StringComparer.Ordinal);
+        var swaps = new List<(string Material, string Sampler, LoadedTexture Texture)>();
 
         foreach (var (anim, frame) in playing)
         {
@@ -27,18 +27,27 @@ internal static class TexturePatternPose
                     var binding = anim.BindingFor(index, sampler.Sampler);
                     if (binding is null)
                         continue;
-                    var tex = textures.Load(binding);
-                    if (tex is null)
-                        continue;
-                    if (!byMaterial.TryGetValue(mat.Material, out var overrides))
-                        byMaterial[mat.Material] = overrides = new Dictionary<string, LoadedTexture>(StringComparer.Ordinal);
-                    overrides[sampler.Sampler] = tex;
+                    if (textures.Load(binding) is { } texture)
+                        swaps.Add((mat.Material, sampler.Sampler, texture));
                 }
             }
         }
 
-        // One material can back several shapes, and the swap applies to all of them - the anim
-        // names a MATERIAL, not a shape.
+        Show(model, swaps);
+    }
+
+    // Puts these textures on the samplers of their materials, a later one taking a sampler from an earlier, and takes every other swap off.
+    public static void Show(LoadedModel model, IEnumerable<(string Material, string Sampler, LoadedTexture Texture)> swaps)
+    {
+        var byMaterial = new Dictionary<string, Dictionary<string, LoadedTexture>>(StringComparer.Ordinal);
+        foreach (var (material, sampler, texture) in swaps)
+        {
+            if (!byMaterial.TryGetValue(material, out var overrides))
+                byMaterial[material] = overrides = new Dictionary<string, LoadedTexture>(StringComparer.Ordinal);
+            overrides[sampler] = texture;
+        }
+
+        // One material can back several shapes, and the swap applies to all of them - a swap names a MATERIAL, not a shape.
         foreach (var shape in model.Shapes)
             shape.SamplerOverrides = byMaterial.GetValueOrDefault(shape.Material);
     }

@@ -25,6 +25,7 @@ internal sealed class PackAnimations
     readonly Dictionary<string, BlobKey> _skeletal = new(StringComparer.Ordinal), _visibility = new(StringComparer.Ordinal);
     readonly Dictionary<string, MaterialAnimManifest> _materialClips = new(StringComparer.Ordinal);
     readonly Dictionary<string, TexturePatternAnimManifest> _patternClips = new(StringComparer.Ordinal);
+    readonly Dictionary<string, TexturePatternTextureEntry> _entries = new(StringComparer.Ordinal);
 
     public PackAnimations(AssetPack pack, PackTextureFiles textures, ModelRecord model, IReadOnlyList<string> stems, Dictionary<string, byte[]> textureBytes, List<string> problems)
     {
@@ -241,7 +242,17 @@ internal sealed class PackAnimations
         };
     }
 
-    TexturePatternTextureEntry TextureEntry(string texture)
+    // The pack's texture of this name, its bytes taken in for the model to ask for; each is read once. One the pack cannot give has no file.
+    public TexturePatternTextureEntry TextureEntry(string texture)
+    {
+        lock (_entries)
+        {
+            if (!_entries.TryGetValue(texture, out TexturePatternTextureEntry? entry)) _entries[texture] = entry = ReadTexture(texture);
+            return entry;
+        }
+    }
+
+    TexturePatternTextureEntry ReadTexture(string texture)
     {
         TexturePatternTextureEntry entry = new() { Texture = texture };
         try

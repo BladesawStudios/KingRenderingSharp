@@ -36,7 +36,7 @@ sealed class TotkModelView : ModelView
         }
     }
 
-    public override LoadedModel Model => _actor.Model;
+    private protected override RenderActor Actor => _actor;
 
     private protected override SceneView DrawFrames(Camera camera, int width, int height, bool settled)
     {

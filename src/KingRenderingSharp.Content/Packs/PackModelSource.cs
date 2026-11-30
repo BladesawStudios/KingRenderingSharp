@@ -96,6 +96,8 @@ internal sealed partial class PackModelSource : IModelSource
 
     public MaterialParamLayout? ParamLayout(string materialFile) => _layouts.TryGetValue(materialFile, out Func<MaterialParamLayout?>? make) ? make() : null;
 
+    public SamplerBinding? Texture(string name, string sampler) => _animations.TextureEntry(name).BindingFor(sampler);
+
     public IReadOnlyList<string> SkeletalAnims => _animations.Skeletal;
 
     public IReadOnlyList<string> TexturePatternAnims => _animations.TexturePatterns;

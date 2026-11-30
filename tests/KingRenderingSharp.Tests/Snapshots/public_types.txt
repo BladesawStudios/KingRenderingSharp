@@ -14,6 +14,9 @@ Content.Animation.Clips.TexturePatternTextureEntry
 Content.Animation.Clips.VisibilityAnimCurve
 Content.Animation.Clips.VisibilityAnimEntry
 Content.Animation.Clips.VisibilityAnimManifest
+Content.Animation.Posing.MaterialValue
+Content.Animation.Posing.ModelPose
+Content.Animation.Posing.TextureSwap
 Content.Assets.Baking.BakeActor
 Content.Assets.Baking.BakeLibrary
 Content.Assets.LoadedModel

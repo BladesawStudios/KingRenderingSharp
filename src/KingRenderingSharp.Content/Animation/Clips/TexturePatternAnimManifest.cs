@@ -23,24 +23,6 @@ public sealed class TexturePatternAnimManifest : IAnimClip
 
 
 
-    public SamplerBinding? BindingFor(int textureIndex, string samplerKey)
-    {
-        if (textureIndex < 0 || textureIndex >= Textures.Count)
-            return null;
-        var t = Textures[textureIndex];
-        if (string.IsNullOrEmpty(t.File))
-            return null;
-        return new SamplerBinding
-        {
-            Unit = -1, // the unit belongs to the shape's own sampler list, not to the anim
-            Key = samplerKey,
-            Assigned = samplerKey,
-            Texture = t.Texture,
-            File = t.File,
-            Format = t.Format,
-            Width = t.Width,
-            Height = t.Height,
-            CompSelect = t.CompSelect,
-        };
-    }
+    public SamplerBinding? BindingFor(int textureIndex, string samplerKey) =>
+        textureIndex < 0 || textureIndex >= Textures.Count ? null : Textures[textureIndex].BindingFor(samplerKey);
 }

@@ -14,34 +14,21 @@ internal static class MaterialAnimPose
     public readonly record struct Playing(MaterialAnimManifest Anim, float Frame);
 
     // TexSrt sub-fields can't be written independently, so each group is gathered by the param's block offset and baked once.
-    sealed record SrtGroup(string ParamName, Dictionary<int, uint> BitsByFieldOffset);
+    sealed record SrtGroup(float[] Authored, Dictionary<int, uint> BitsByFieldOffset);
 
-    public static void Apply(LoadedModel model, IReadOnlyList<Playing> playing)
+    public static void Apply(LoadedModel model, IReadOnlyList<Playing> playing) => Apply(model,
+        playing.SelectMany(p => p.Anim.Materials.SelectMany(m => m.Targets.Select(t => new MaterialValue(m.Material, t.Param, t.ByteOffset, t.Bits(p.Frame))))));
+
+    // Shows every material with these words written over its authored ones, a later word taking a place from an earlier. A material given none is shown as authored.
+    public static void Apply(LoadedModel model, IEnumerable<MaterialValue> values)
     {
+        ILookup<string, MaterialValue> byMaterial = values.ToLookup(v => v.Material, StringComparer.Ordinal);
         foreach (var shape in model.Shapes)
         {
             if (shape.MaterialParams is not { } layout || shape.MaterialBlock.Authored.Length == 0)
                 continue;
 
-            // Copy-on-first-write: a material no anim touches never allocates or re-uploads, which is most of them on most frames.
-            byte[]? buffer = null;
-            Dictionary<int, SrtGroup>? srtGroups = null;
-
-            foreach (var (anim, frame) in playing)
-                foreach (var mat in anim.Materials)
-                {
-                    if (string.Equals(mat.Material, shape.Material, StringComparison.Ordinal))
-                        ApplyTargets(shape, layout, mat, frame, ref buffer, ref srtGroups);
-                }
-
-            if (srtGroups is not null)
-            {
-                buffer ??= shape.MaterialBlock.Authored.ToArray();
-                foreach (var (paramOffset, group) in srtGroups)
-                    ApplyTexSrtGroup(layout, buffer, paramOffset, group.ParamName, group.BitsByFieldOffset);
-            }
-
-            if (buffer is not null)
+            if (Written(shape.MaterialBlock.Authored, layout, byMaterial[shape.Material]) is { } buffer)
                 shape.MaterialBlock.Show(buffer);
             else
                 shape.MaterialBlock.Restore();
@@ -54,51 +41,54 @@ internal static class MaterialAnimPose
             shape.MaterialBlock.Restore();
     }
 
-    static void ApplyTargets(LoadedShape shape, MaterialParamLayout layout, MaterialAnimMaterialEntry mat, float frame,
-        ref byte[]? buffer, ref Dictionary<int, SrtGroup>? srtGroups)
+    // The authored block with the words written in, or null when none of them has a place in it.
+    static byte[]? Written(ReadOnlySpan<byte> authored, MaterialParamLayout layout, IEnumerable<MaterialValue> values)
     {
-        foreach (var target in mat.Targets)
+        // Copy-on-first-write: a material nothing touches never allocates or re-uploads, which is most of them on most frames.
+        byte[]? buffer = null;
+        Dictionary<int, SrtGroup>? srtGroups = null;
+        foreach (var value in values)
         {
             // The compiled block may not declare this parameter at all.
-            if (!layout.TryGetOffset(target.Param, out int paramOffset))
+            if (!layout.TryGetOffset(value.Param, out int paramOffset))
                 continue;
 
-            if (target.ParamType is "TexSrt" or "TexSrtEx")
+            if (layout.TryGetEntry(value.Param, out var entry) && entry.RawSrt is { Length: 6 } raw)
             {
                 srtGroups ??= new Dictionary<int, SrtGroup>();
                 if (!srtGroups.TryGetValue(paramOffset, out var group))
-                    srtGroups[paramOffset] = group = new SrtGroup(target.Param, new Dictionary<int, uint>());
-                // The last anim in the playing list wins for a sub-field, matching the engine's sequential ApplyTo.
-                group.BitsByFieldOffset[target.ByteOffset] = target.Bits(frame);
+                    srtGroups[paramOffset] = group = new SrtGroup(raw, new Dictionary<int, uint>());
+                // The last word wins for a sub-field, matching the engine's sequential ApplyTo.
+                group.BitsByFieldOffset[value.ByteOffset] = value.Bits;
                 continue;
             }
 
-            int offset = paramOffset + target.ByteOffset;
-            if (offset < 0 || offset + 4 > shape.MaterialBlock.Authored.Length)
+            int offset = paramOffset + value.ByteOffset;
+            if (offset < 0 || offset + 4 > authored.Length)
                 continue;
 
-            buffer ??= shape.MaterialBlock.Authored.ToArray();
-            BitConverter.TryWriteBytes(buffer.AsSpan(offset, 4), target.Bits(frame));
+            buffer ??= authored.ToArray();
+            BitConverter.TryWriteBytes(buffer.AsSpan(offset, 4), value.Bits);
         }
+
+        if (srtGroups is null)
+            return buffer;
+
+        buffer ??= authored.ToArray();
+        foreach (var (paramOffset, group) in srtGroups)
+            ApplyTexSrtGroup(buffer, paramOffset, group);
+        return buffer;
     }
 
-    // Starts from the material's authored raw SRT, overlays the sub-fields the anims drive, re-bakes the set, and writes the 2x2 matrix and
+    // Starts from the material's authored raw SRT, overlays the sub-fields that are driven, re-bakes the set, and writes the 2x2 matrix and
     // translation at the parameter's offset, as BuildMaterialUbo.BuildBlock does once at export time.
-    static void ApplyTexSrtGroup(MaterialParamLayout layout, byte[] buffer, int paramOffset, string paramName, Dictionary<int, uint> bitsByFieldOffset)
+    static void ApplyTexSrtGroup(byte[] buffer, int paramOffset, SrtGroup group)
     {
-        int mode = 0;
-        float sx = 1f, sy = 1f, rot = 0f, tx = 0f, ty = 0f;
-        if (layout.TryGetEntry(paramName, out var entry) && entry.RawSrt is { Length: 6 } raw)
-        {
-            mode = (int)raw[0];
-            sx = raw[1];
-            sy = raw[2];
-            rot = raw[3];
-            tx = raw[4];
-            ty = raw[5];
-        }
+        float[] raw = group.Authored;
+        int mode = (int)raw[0];
+        float sx = raw[1], sy = raw[2], rot = raw[3], tx = raw[4], ty = raw[5];
 
-        foreach (var (fieldOffset, bits) in bitsByFieldOffset)
+        foreach (var (fieldOffset, bits) in group.BitsByFieldOffset)
         {
             switch (fieldOffset)
             {

@@ -5,7 +5,6 @@ using System.Numerics;
 using KingRenderingSharp.Content.Assets;
 using KingRenderingSharp.Graph.Pipeline;
 using KingRenderingSharp.Content.Rendering.Cameras;
-using KingRenderingSharp.Content.Animation.Posing;
 
 namespace KingRenderingSharp.Scene;
 
@@ -32,6 +31,18 @@ public class RenderActor : IDisposable
     public Vector4[]? TransformOverride { get; set; }
 
     public Matrix4x4[]? ExternalPose { get; set; }
+
+    /// <summary>The host's own pose, drawn in place of the clips, or null.</summary>
+    public ModelPose? Pose { get; private set; }
+
+    // Draws in the host's pose from now on, or by the clips again for null.
+    public void SetPose(ModelPose? pose)
+    {
+        if (ReferenceEquals(pose, Pose))
+            return;
+        Pose = pose;
+        ExternalPose = pose is null ? null : HostPosing.World(Model.Skeleton, pose.Bones);
+    }
 
     public Vector4[] TransformRows() =>
         TransformOverride ?? EulerRotation.MakeYawPitchRollScaleAboutPivot(Yaw, Pitch, Roll, Scale, Model.BoundsCenter, Position);
@@ -91,6 +102,12 @@ public class RenderActor : IDisposable
 
     public void ApplyMaterialAnimations()
     {
+        if (Pose is { } pose)
+        {
+            HostPosing.Apply(Model, pose);
+            return;
+        }
+
         var patternAnims = TexturePattern.Slots
             .Select(s => new TexturePatternPose.Playing(s.Clip, s.Frame)).ToList();
         if (patternAnims.Count > 0)

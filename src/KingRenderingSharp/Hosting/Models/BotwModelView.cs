@@ -44,13 +44,14 @@ sealed class BotwModelView : ModelView
         _pipeline.SetScene([_actor.Model]);
     }
 
-    public override LoadedModel Model => _actor.Model;
+    private protected override RenderActor Actor => _actor;
 
     private protected override SceneView DrawFrames(Camera camera, int width, int height, bool settled)
     {
         using var _ = GLHostState.Enter(_gl);
         _view.AntiAliasing = AntiAliasing;
         var framing = SceneFramingCalculator.ForModelRadius(Model.BoundsRadius);
+        _actor.ApplyMaterialAnimations();
         // The first picture settles over a few frames; after that a moved camera needs only one.
         for (int i = 0; i < (settled ? 1 : 3); i++)
         {
