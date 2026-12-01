@@ -10,12 +10,12 @@ using KingRenderingSharp.Scene;
 
 namespace KingRenderingSharp.Hosting.Models;
 
-/// <summary>A Tears of the Kingdom model drawn by the full renderer.</summary>
+/// <summary>The models of a Tears of the Kingdom file drawn by the full renderer.</summary>
 sealed class TotkModelView : ModelView
 {
     readonly LayeredRom _rom;
     readonly KingRenderer _renderer;
-    readonly RenderActor _actor;
+    readonly List<ModelPart> _parts = [];
 
     public TotkModelView(GpuApi gl, string romfs, CacheLayout cache, string model)
         : base(gl)
@@ -26,7 +26,12 @@ sealed class TotkModelView : ModelView
             _renderer = new KingRenderer(gl, cache, _rom, initialWidth: 8, initialHeight: 8);
             _renderer.Lighting.Background = BackgroundMode.Transparent;
             _renderer.Lighting.ShowGrid = false;
-            _actor = _renderer.AddActor(model);
+            foreach (var (name, loaded) in _renderer.LoadEachModel(model))
+            {
+                var actor = new RenderActor { Model = loaded, ModelName = model, Name = name };
+                _renderer.AddActor(actor);
+                _parts.Add(new ModelPart(name, actor));
+            }
         }
         catch
         {
@@ -36,7 +41,7 @@ sealed class TotkModelView : ModelView
         }
     }
 
-    private protected override RenderActor Actor => _actor;
+    public override IReadOnlyList<ModelPart> Parts => _parts;
 
     private protected override SceneView DrawFrames(Camera camera, int width, int height, bool settled)
     {
