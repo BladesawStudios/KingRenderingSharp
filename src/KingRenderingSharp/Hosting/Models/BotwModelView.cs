@@ -13,7 +13,7 @@ using KingRenderingSharp.Scene;
 
 namespace KingRenderingSharp.Hosting.Models;
 
-/// <summary>A Breath of the Wild model, drawn with that game's profile and cut out of the flat sky it draws.</summary>
+/// <summary>The models of a Breath of the Wild file, drawn with that game's profile and cut out of the flat sky it draws.</summary>
 sealed class BotwModelView : ModelView
 {
     readonly GpuApi _gl;
@@ -22,7 +22,7 @@ sealed class BotwModelView : ModelView
     readonly SceneView _view;
     readonly ExternalTextures _external;
     readonly SharedTextures _shared;
-    readonly RenderActor _actor;
+    readonly ModelPart[] _parts;
     readonly LightingContext _lighting = new() { Background = BackgroundMode.Transparent, ShowGrid = false };
     readonly BotwEnvironment _environment = new();
     ulong _frame;
@@ -34,28 +34,30 @@ sealed class BotwModelView : ModelView
         using var _ = GLHostState.Enter(gl);
         _content = new KingContent(cache);
         // The model's pack adds its programs to the shaders, so it is opened before the pipeline asks for them.
-        var source = _content.OpenModel(model);
+        var sources = _content.OpenModels(model);
         _pipeline = new DeferredPipeline(gl, _content.Stores, 8, 8, new BotwProfile());
         _view = new SceneView(gl, _pipeline);
         _external = new ExternalTextures(gl);
         _shared = new SharedTextures(gl);
         var loader = new ModelLoader(gl, _pipeline.Programs, _external) { SharedTextures = _shared };
-        _actor = new RenderActor { Model = loader.Load(source, enableKnownDecompilerCorrections: false), ModelName = model, Name = model };
-        _pipeline.SetScene([_actor.Model]);
+        _parts = [.. loader.LoadEach(sources, enableKnownDecompilerCorrections: false)
+            .Select(m => new ModelPart(m.Name, new RenderActor { Model = m.Model, ModelName = model, Name = m.Name }))];
+        _pipeline.SetScene([.. _parts.Select(p => p.Model)]);
     }
 
-    private protected override RenderActor Actor => _actor;
+    public override IReadOnlyList<ModelPart> Parts => _parts;
 
     private protected override SceneView DrawFrames(Camera camera, int width, int height, bool settled)
     {
         using var _ = GLHostState.Enter(_gl);
         _view.AntiAliasing = AntiAliasing;
-        var framing = SceneFramingCalculator.ForModelRadius(Model.BoundsRadius);
-        _actor.ApplyMaterialAnimations();
+        var framing = SceneFramingCalculator.ForModelRadius(BoundsRadius);
+        foreach (ModelPart part in _parts)
+            part.Actor.ApplyMaterialAnimations();
         // The first picture settles over a few frames; after that a moved camera needs only one.
         for (int i = 0; i < (settled ? 1 : 3); i++)
         {
-            var inputs = RenderActor.BuildRenderInputs([_actor], 1f / 60f, ++_frame);
+            var inputs = RenderActor.BuildRenderInputs(_parts.Select(p => p.Actor), 1f / 60f, ++_frame);
             _view.Render(new FrameRequest(camera, _lighting, _environment, inputs, framing.AoRadius, framing.ShadowBias), width, height);
         }
 
@@ -68,7 +70,8 @@ sealed class BotwModelView : ModelView
     {
         base.Dispose();
         using var _ = GLHostState.Enter(_gl);
-        _actor.Dispose();
+        foreach (ModelPart part in _parts)
+            part.Actor.Dispose();
         _view.Dispose();
         _external.Dispose();
         _shared.Dispose();

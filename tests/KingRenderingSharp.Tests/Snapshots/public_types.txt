@@ -109,6 +109,7 @@ Graph.Pipeline.Shadows.ShadowCache
 Graph.Pipeline.Shadows.ShadowCascadeLayout
 Graph.Pipeline.Shadows.ShadowFocus
 Graph.Pipeline.Targets.RenderTargets
+Hosting.Models.ModelPart
 Hosting.Models.ModelView
 Hosting.Preparers.BackgroundLoader
 Hosting.Preparers.IModelPreparer

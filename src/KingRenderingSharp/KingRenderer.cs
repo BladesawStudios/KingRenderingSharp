@@ -114,6 +114,8 @@ public sealed class KingRenderer : IDisposable
 
     public LoadedModel LoadModel(string resolvedModelName) => _models.Load(resolvedModelName);
 
+    internal IReadOnlyList<(string Name, LoadedModel Model)> LoadEachModel(string resolvedModelName) => _models.LoadEach(resolvedModelName);
+
     public RenderActor AddActor(string resolvedModelName)
     {
         var actor = new RenderActor { Model = LoadModel(resolvedModelName), ModelName = resolvedModelName, Name = resolvedModelName };
