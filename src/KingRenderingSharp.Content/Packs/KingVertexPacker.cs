@@ -7,7 +7,7 @@ namespace KingRenderingSharp.Content.Packs;
 
 /// <summary>Packs a shape's streams into the 192-byte vertex and its levels of detail into one index list.</summary>
 /// <remarks>
-/// The attributes are the model file's: _p0 position, _n0 normal, _t0 tangent, _u0 to _u1 texture coordinates, _c0 colour, _w0 and _w1 weights, _i0 and _i1 bone
+/// The attributes are the model file's: _p0 position, _n0 normal, _t0 tangent, _u0 to _u3 texture coordinates (a set the shape lacks reads as _u0), _c0 colour, _w0 and _w1 weights, _i0 and _i1 bone
 /// indices and bake the lightmap coordinates. A missing attribute reads as the neutral value (normal up, tangent along x, colour white, full weight on slot 0). Only a
 /// rigid shape (skin count 0) is baked: its positions, normals and tangents are carried by its bone's world matrix. A shape with skin count 1 or more keeps its bone
 /// indices, which are palette slots the GPU skins with, and its positions as stored.
@@ -16,7 +16,7 @@ static class KingVertexPacker
 {
     const uint Triangles = 4;
 
-    static readonly HashSet<string> Wanted = ["_p0", "_n0", "_t0", "_u0", "_u1", "_c0", "_w0", "_w1", "_i0", "_i1", "bake"];
+    static readonly HashSet<string> Wanted = ["_p0", "_n0", "_t0", "_u0", "_u1", "_u2", "_u3", "_c0", "_w0", "_w1", "_i0", "_i1", "bake"];
 
     public static byte[] Vertices(ShapeRecord shape, Matrix4x4 rigid, Func<BlobKey, byte[]> blob)
     {
@@ -29,7 +29,8 @@ static class KingVertexPacker
         }
 
         Vector4[]? Get(string name) => attributes.GetValueOrDefault(name);
-        Vector4[]? positions = Get("_p0"), normals = Get("_n0"), tangents = Get("_t0"), uv0 = Get("_u0"), uv1 = Get("_u1"), colors = Get("_c0"), bake = Get("bake");
+        Vector4[]? positions = Get("_p0"), normals = Get("_n0"), tangents = Get("_t0"), uv0 = Get("_u0"), colors = Get("_c0"), bake = Get("bake");
+        Vector4[]?[] coordinates = [uv0, Get("_u1") ?? uv0, Get("_u2") ?? uv0, Get("_u3") ?? uv0];
         Vector4[]? weight0 = Get("_w0"), weight1 = Get("_w1"), index0 = Get("_i0"), index1 = Get("_i1");
         bool rigidBake = shape.SkinCount == 0;
         Matrix4x4 m = rigidBake ? rigid : Matrix4x4.Identity;
@@ -60,11 +61,10 @@ static class KingVertexPacker
             WriteInts(w, rigidBake ? null : index0, i);
             WriteInts(w, rigidBake ? null : index1, i);
 
-            float u = uv0 is null ? 0f : uv0[i].X, v = uv0 is null ? 0f : uv0[i].Y;
-            w.Write(u); w.Write(v);
-            w.Write(uv1 is null ? u : uv1[i].X); w.Write(uv1 is null ? v : uv1[i].Y);
-            w.Write(u); w.Write(v);
-            w.Write(u); w.Write(v);
+            foreach (Vector4[]? set in coordinates)
+            {
+                w.Write(set is null ? 0f : set[i].X); w.Write(set is null ? 0f : set[i].Y);
+            }
 
             Vector4 c = colors is null ? Vector4.One : colors[i];
             w.Write(c.X); w.Write(c.Y); w.Write(c.Z); w.Write(c.W);
