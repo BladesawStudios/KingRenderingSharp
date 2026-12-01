@@ -24,6 +24,13 @@ internal sealed class ModelFactory(GpuApi gl, ShaderProgramCache programs, KingC
         return NewLoader(deferVertexArrays: false).Load(content.OpenModel(resolvedModelName), totk.EnableKnownMaterialFixes);
     }
 
+    // Every model the name asks for that has something to draw.
+    public IReadOnlyList<(string Name, LoadedModel Model)> LoadEach(string resolvedModelName)
+    {
+        using var _ = GLHostState.Enter(gl);
+        return NewLoader(deferVertexArrays: false).LoadEach(content.OpenModels(resolvedModelName), totk.EnableKnownMaterialFixes);
+    }
+
     // Safe off the render thread: the instanced programs are linked here and the vertex arrays wait for the render thread to create them.
     public LoadedModel LoadOnWorker(string resolvedModelName)
     {

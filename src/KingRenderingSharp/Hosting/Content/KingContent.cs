@@ -24,12 +24,21 @@ internal sealed class KingContent : IDisposable
 
     public ContentStores Stores { get; }
 
-    public IModelSource OpenModel(string resolvedModelName)
+    public IModelSource OpenModel(string resolvedModelName) => Open(resolvedModelName).Source;
+
+    // Every model the name asks for, each by the name it has in its file.
+    public IReadOnlyList<(string Name, IModelSource Source)> OpenModels(string resolvedModelName)
+    {
+        ModelPack pack = Open(resolvedModelName);
+        return [.. pack.Entries.Select(entry => (ModelPack.NameOf(entry), pack.SourceOf(entry)))];
+    }
+
+    ModelPack Open(string resolvedModelName)
     {
         if (!File.Exists(_cache.ModelPack(resolvedModelName))) throw new FileNotFoundException($"The cache has no pack for the model '{resolvedModelName}'.", _cache.ModelPack(resolvedModelName));
         ModelPack pack = _packs.GetOrAdd(resolvedModelName, name => new Lazy<ModelPack>(() => new ModelPack(_cache.ModelPack(name), _cache.ModelShaders(name), name))).Value;
         _shaders.Add(pack.Programs);
-        return pack.Source;
+        return pack;
     }
 
     public void Dispose()

@@ -20,7 +20,21 @@ internal sealed class ModelLoader(GpuApi gl, ShaderProgramCache programs, Extern
     public bool DeferVertexArrays { get; init; }
 
     /// <summary>Loads a prepared model folder, the way an older preparation wrote it.</summary>
-    public LoadedModel Load(IModelSource source, bool enableKnownDecompilerCorrections = true)
+    public LoadedModel Load(IModelSource source, bool enableKnownDecompilerCorrections = true) =>
+        LoadIfDrawable(source, enableKnownDecompilerCorrections) ?? throw NothingToDraw(source);
+
+    // The models of a file that have something to draw, each by its name; at least one must.
+    public IReadOnlyList<(string Name, LoadedModel Model)> LoadEach(IReadOnlyList<(string Name, IModelSource Source)> models, bool enableKnownDecompilerCorrections)
+    {
+        List<(string Name, LoadedModel Model)> loaded = [];
+        foreach ((string name, IModelSource source) in models)
+            if (LoadIfDrawable(source, enableKnownDecompilerCorrections) is { } model) loaded.Add((name, model));
+        return loaded.Count > 0 ? loaded : throw NothingToDraw(models[0].Source);
+    }
+
+    static InvalidOperationException NothingToDraw(IModelSource source) => new($"Manifest '{source.Name}' resolved no drawable shapes.");
+
+    LoadedModel? LoadIfDrawable(IModelSource source, bool enableKnownDecompilerCorrections)
     {
         var manifest = source.Manifest;
         var textures = new TextureCache(gl, source, external, SharedTextures, TextureMaxSize);
@@ -32,7 +46,10 @@ internal sealed class ModelLoader(GpuApi gl, ShaderProgramCache programs, Extern
         var builder = new ShapeBuilder(gl, programs, source, textures, manifest, options, weightsInert);
         var shapes = manifest.Shapes.Select(builder.Build).OfType<LoadedShape>().ToList();
         if (shapes.Count == 0)
-            throw new InvalidOperationException($"Manifest '{source.Name}' resolved no drawable shapes.");
+        {
+            textures.Dispose();
+            return null;
+        }
 
         return new LoadedModel(gl, textures)
         {
