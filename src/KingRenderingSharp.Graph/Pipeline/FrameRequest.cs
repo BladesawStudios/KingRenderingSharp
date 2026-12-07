@@ -14,4 +14,7 @@ public sealed record FrameRequest(
     IReadOnlyList<InstanceBatch>? Instances = null,
     ShadowFocus? ShadowFocus = null,
     IReadOnlyList<ShadowFocus>? ShadowCascades = null,
-    IReadOnlyList<float>? ShadowSliceEnds = null);
+    IReadOnlyList<float>? ShadowSliceEnds = null)
+{
+    internal ISceneEffects? Effects { get; init; }
+}

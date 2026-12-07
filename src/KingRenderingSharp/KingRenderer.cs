@@ -18,6 +18,7 @@ using KingRenderingSharp.Content.Rendering.Lighting;
 using KingRenderingSharp.Core.Rom;
 using KingRenderingSharp.Scene;
 using KingRenderingSharp.Core.Storage;
+using KingRenderingSharp.Effects;
 
 namespace KingRenderingSharp;
 
@@ -39,6 +40,9 @@ public sealed class KingRenderer : IDisposable
     public LightingContext Lighting { get; } = new();
     public TotkSettings Totk { get; } = new();
     public DeferredPipeline Pipeline { get; }
+
+    /// <summary>The particle effects playing in the scene.</summary>
+    public SceneEffects Effects { get; }
 
     public SceneView View { get; }
 
@@ -72,6 +76,7 @@ public sealed class KingRenderer : IDisposable
 
         _gl = gl;
         Cache = cache;
+        Effects = new SceneEffects(gl, cache);
         _content = new KingContent(cache);
         Environment = environment ?? RenderEnvironment.Load(rom);
 
@@ -224,6 +229,7 @@ public sealed class KingRenderer : IDisposable
         bool moved = false;
         foreach (var actor in _actors)
             moved |= actor.AdvanceAnimation(deltaSeconds);
+        moved |= Effects.Advance(deltaSeconds);
         return moved;
     }
 
@@ -245,13 +251,13 @@ public sealed class KingRenderer : IDisposable
             actor.ApplyMaterialAnimations();
         var inputs = RenderActor.BuildRenderInputs(_actors, deltaSeconds, FrameId);
         return new FrameRequest(camera, Lighting, Environment.Resolve(Totk, Terrain, Gloom), inputs,
-            AoRadius, ShadowBias, Highlight, _instances, ShadowFocus, ShadowCascades, ShadowSliceEnds);
+            AoRadius, ShadowBias, Highlight, _instances, ShadowFocus, ShadowCascades, ShadowSliceEnds) { Effects = Effects };
     }
 
     public uint? Render(Camera camera, int width, int height, float deltaSeconds)
     {
         // A host's ground is something to draw on its own: a cave, a sky island or a shrine has no placed actors.
-        if (!_actors.Any(a => a.Visible) && !_instances.Any(b => b.Visible.Count > 0) && Terrain is null)
+        if (!_actors.Any(a => a.Visible) && !_instances.Any(b => b.Visible.Count > 0) && Terrain is null && Effects.Instances.Count == 0)
             return null;
 
         using var _ = GLHostState.Enter(_gl);
@@ -283,6 +289,7 @@ public sealed class KingRenderer : IDisposable
         ExternalTextures.Dispose();
         SharedTextures.Dispose();
         _bakes.Dispose();
+        Effects.Dispose();
         Pipeline.Dispose();
         _content.Dispose();
     }

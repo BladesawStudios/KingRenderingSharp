@@ -11,6 +11,7 @@ Dependencies point one way: each layer is a project that references only the lay
 | 1 | `KingRenderingSharp.Gpu` | `Gpu` | GL helpers: program building, uniform and texture helpers, the host's GL state, GPU matrix layout, draw statistics |
 | 2 | `KingRenderingSharp.Content` | `Content.Rendering`, `Content.Animation`, `Content.Graphics`, `Content.Shaders`, `Content.Assets` | camera and lighting state, clips, curve evaluation and posing, the game-neutral contracts and uniform block writer, the shader program cache, prepared-model loading |
 | 3 | `KingRenderingSharp.Graph` | `Graph.Pipeline`, `Graph.Debug` | the pipeline, its targets, resources, drawing and the passes any game can use |
+| 4 | `KingRenderingSharp.Effects` | `Effects` | particle effects: reads effect packs and plays them through PtclSharp in the forward pass |
 | 4 | `KingRenderingSharp.Games.Botw`, `KingRenderingSharp.Games.Totk` | `Games.Botw`, `Games.Totk` | everything specific to one game; the two do not reference each other |
 | 5 | `KingRenderingSharp` | `Scene`, `Hosting`, root | `RenderActor`, views, background loading, the model preparers and `KingRenderer` |
 
@@ -23,6 +24,8 @@ Each layer has a test project of its own (`Core.Tests`, `Content.Tests`, `Graph.
 ## GL stays in `Gpu`
 
 Only `KingRenderingSharp.Gpu` references Silk.NET.OpenGL (its compile assets do not flow to other projects), so a pass cannot reach the driver any other way than `GpuApi`. `GpuApi` has the GL calls the renderer makes, under the same names, with its own enums (`Gpu/Api/GpuApi.Generated.cs`, `GpuEnums.Generated.cs`). They are generated: when code needs a call or an enum value that is not there, write it, then run `dotnet run --project tools/GpuApiGenerator -- <repo root> src/KingRenderingSharp.Gpu/Gpu/Api`. Calls that take pointers or spans of enums, and the extensions, are written by hand in `GpuApi.cs`.
+
+The one exception is `KingRenderingSharp.Effects`, which hands `GpuApi.Native` to PtclSharp's particle renderer so that the games' particles are drawn by one implementation. It draws inside `GLHostState`, so nothing it sets outlives its draw.
 
 ## The contract: `Graphics/`
 
@@ -105,7 +108,7 @@ deliberate layout change with `KRS_UPDATE_SNAPSHOTS=1`. `PublicApiTests` pins th
 
 `tests/KingRenderingSharp.TestBench` is the GL check: it prepares one actor from a romfs, renders it through the real pipeline in a hidden GL 4.5 window
 and writes a PNG, failing on GL errors or a blank image. `--frames <n>` reports per-frame CPU and GPU time and allocations, and `--instances <n>` draws
-that many copies as one batch.
+that many copies as one batch. `--effect <file>:<set>;...` prepares and plays particle effects (TotK), with `--effect-at x,y,z` and `--effect-frames <n>`.
 
 ```bash
 dotnet run --project tests/KingRenderingSharp.TestBench -- --game totk --romfs <romfs dir> --actor Npc_Zelda_AncientHyrule --out zelda.png

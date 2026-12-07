@@ -4,6 +4,7 @@
     <Project Path="src/KingRenderingSharp.Gpu/KingRenderingSharp.Gpu.csproj" />
     <Project Path="src/KingRenderingSharp.Content/KingRenderingSharp.Content.csproj" />
     <Project Path="src/KingRenderingSharp.Graph/KingRenderingSharp.Graph.csproj" />
+    <Project Path="src/KingRenderingSharp.Effects/KingRenderingSharp.Effects.csproj" />
     <Project Path="src/KingRenderingSharp.Games.Botw/KingRenderingSharp.Games.Botw.csproj" />
     <Project Path="src/KingRenderingSharp.Games.Totk/KingRenderingSharp.Games.Totk.csproj" />
     <Project Path="src/KingRenderingSharp/KingRenderingSharp.csproj" />

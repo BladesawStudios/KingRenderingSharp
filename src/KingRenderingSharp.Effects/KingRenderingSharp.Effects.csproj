@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <Import Project="../../build/KingRenderingSharp.Layer.props" />
+
+  <!-- The one layer besides Gpu that hands out raw GL: PtclSharp's particle renderer draws with it, inside a saved GL state. -->
+
+  <PropertyGroup>
+    <Description>Plays the games' particle effects in KingRenderingSharp through PtclSharp's simulation and renderer.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\KingRenderingSharp.Graph\KingRenderingSharp.Graph.csproj" />
+    <ProjectReference Include="$(KrsLibRoot)\PtclSharp\src\PtclSharp.Rendering\PtclSharp.Rendering.csproj" />
+  </ItemGroup>
+
+</Project>

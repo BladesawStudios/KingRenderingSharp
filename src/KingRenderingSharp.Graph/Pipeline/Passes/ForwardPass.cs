@@ -8,7 +8,7 @@ using KingRenderingSharp.Graph.Pipeline.Targets;
 namespace KingRenderingSharp.Graph.Pipeline.Passes;
 
 /// <summary>
-/// Draws blended materials forward after the deferred resolve, as the engine does with <c>gsys_assign_material</c> once the scene behind
+/// Draws blended materials and effects forward after the deferred resolve, as the engine does with <c>gsys_assign_material</c> once the scene behind
 /// them is resolved.
 /// </summary>
 internal sealed class ForwardPass(GpuApi gl, FlipBlit flip, ForwardNeutralInputs neutral)
@@ -16,13 +16,17 @@ internal sealed class ForwardPass(GpuApi gl, FlipBlit flip, ForwardNeutralInputs
     // The forward programs' own inputs go on units the rest of the frame binds once and relies on, so the bindings are put back afterwards.
     readonly TextureBindingSnapshot _bindings = new();
 
-    public void Run(GLResourceCache resources, RenderTargets targets, IReadOnlyList<ActorDrawGroup> groups, ShapeDrawer drawer, float sceneUnits)
+    public void Run(GLResourceCache resources, RenderTargets targets, IReadOnlyList<ActorDrawGroup> groups, ShapeDrawer drawer, float sceneUnits,
+        ISceneEffects? effects, in SceneEffectView view)
     {
         var forwardGroups = groups
             .Select(g => (Group: g, Forward: g.Shapes.Where(s => s.HasForward && (s.Blend || s.ForceForward)).ToList()))
             .Where(x => x.Forward.Count > 0)
             .ToList();
-        if (forwardGroups.Count == 0)
+        // Effects need the upper-left origin the game draws with.
+        if (effects is { HasDraws: false } || !ClipOrigin.Supported(gl))
+            effects = null;
+        if (forwardGroups.Count == 0 && effects is null)
             return;
 
         _bindings.Capture(gl);
@@ -33,6 +37,7 @@ internal sealed class ForwardPass(GpuApi gl, FlipBlit flip, ForwardNeutralInputs
             foreach (var shape in shapes)
                 DrawShape(group, shape, drawer);
         }
+        effects?.Draw(view);
         End(resources, targets, sceneUnits);
         _bindings.Restore(gl);
     }

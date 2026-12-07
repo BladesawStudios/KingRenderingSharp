@@ -20,10 +20,24 @@
   </ItemGroup>
 
   <!--
-    The effect files are read with PtclSharp's sources compiled in, not referenced: its project brings its own BymlSharp, ZstdSharp and Yaz0Sharp,
+    The effect files are read with PtclSharp's sources compiled in, not referenced: its projects bring their own BymlSharp, ZstdSharp and Yaz0Sharp,
     and a process holds only one assembly of each name; these are the ones BfShaderSharp's projects bring.
   -->
   <ItemGroup>
     <Compile Include="$(KrsLibRoot)\PtclSharp\src\PtclSharp\**\*.cs" Exclude="$(KrsLibRoot)\PtclSharp\src\PtclSharp\obj\**;$(KrsLibRoot)\PtclSharp\src\PtclSharp\bin\**" LinkBase="PtclSharp" />
+    <Compile Include="$(KrsLibRoot)\PtclSharp\src\PtclSharp.Simulation\**\*.cs" Exclude="$(KrsLibRoot)\PtclSharp\src\PtclSharp.Simulation\obj\**;$(KrsLibRoot)\PtclSharp\src\PtclSharp.Simulation\bin\**" LinkBase="PtclSharp.Simulation" />
+    <Compile Include="$(KrsLibRoot)\PtclSharp\src\PtclSharp.Romfs\**\*.cs" Exclude="$(KrsLibRoot)\PtclSharp\src\PtclSharp.Romfs\obj\**;$(KrsLibRoot)\PtclSharp\src\PtclSharp.Romfs\bin\**" LinkBase="PtclSharp.Romfs" />
+    <Compile Include="..\KingRenderingSharp.Effects\Cache\EffectPackWriter.cs" LinkBase="Effects" />
   </ItemGroup>
+
+  <!-- PtclSharp reads effect models in a process of its own, which it looks for in ptcl-meshdump beside the caller. -->
+  <ItemGroup>
+    <ProjectReference Include="$(KrsLibRoot)\PtclSharp\tools\PtclMeshDump\PtclMeshDump.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+  <Target Name="KrsCopyMeshDump" AfterTargets="Build" Condition="'$(DesignTimeBuild)' != 'true'">
+    <ItemGroup>
+      <_KrsMeshDumpFiles Include="$(KrsLibRoot)\PtclSharp\tools\PtclMeshDump\bin\$(Configuration)\net10.0\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_KrsMeshDumpFiles)" DestinationFiles="@(_KrsMeshDumpFiles->'$(TargetDir)ptcl-meshdump\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
 </Project>

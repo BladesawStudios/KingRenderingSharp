@@ -27,6 +27,8 @@ public sealed record CacheLayout(string Root)
 
     public string ModelShaders(string resolvedModelName) => Path.Combine(Packs, resolvedModelName + ".shaders");
 
+    public string EffectPack(string effect) => Path.Combine(Root, "_effects", effect + ".ptfx");
+
     // The pack of the data that belongs to no model: programs, system textures, effects.
     public string SystemPack => Path.Combine(Root, "system.bfgd");
 
