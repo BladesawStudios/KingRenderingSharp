@@ -60,6 +60,8 @@ Core.Storage.FolderContentFiles
 Core.Storage.IContentFiles
 Core.Storage.LayeredContentFiles
 Core.Storage.SystemTexture
+Effects.EffectInstance
+Effects.SceneEffects
 Games.Totk.Atmosphere.Clouds.CloudFadeSettings
 Games.Totk.Atmosphere.Clouds.CloudLookLayer
 Games.Totk.Atmosphere.Clouds.CloudMotionLayer

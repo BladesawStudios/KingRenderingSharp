@@ -87,6 +87,11 @@ public sealed class OutOfProcessPreparer : IModelPreparer, IDisposable
         return failed;
     }
 
+    /// <summary>Prepares emitter sets of one effect file for <c>KingRenderer.Effects</c>; all of its sets when none is named.</summary>
+    public async Task PrepareEffectAsync(string romfsRoot, CacheLayout cache, string effect, IReadOnlyList<string> sets,
+        Action<string>? log = null, CancellationToken cancellationToken = default) =>
+        await RunForResultAsync(PreparerProtocol.PrepareEffect(romfsRoot, cache.Root, effect, sets), log, cancellationToken).ConfigureAwait(false);
+
     // Runs a command whose output is progress, with the model it names on a result line; a nonzero exit throws with the output's tail.
     async Task<string?> RunForResultAsync(IReadOnlyList<string> arguments, Action<string>? log, CancellationToken cancellationToken)
     {

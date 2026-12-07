@@ -25,7 +25,7 @@ if (!options.TryGetValue("romfs", out var romfs) || !options.TryGetValue("actor"
 {
     Console.Error.WriteLine("usage: --game totk|botw --romfs <dir> --actor <name> [--cache <dir>] [--out <png>] [--size <px>] " +
         "[--background sky|color] [--sun <radians>] [--azimuth <radians>] [--lookup <degrees>] [--exposure <x>] [--probe 1] [--slices <m,m>] [--gloom <box size>] [--frames <n>] [--instances <n> [--spacing <x>]] " +
-        "[--with <model>,...] [--eye x,y,z] [--look x,y,z] [--fov <degrees>] [--only <shape>] [--hide <shape>] " +
+        "[--effect <file>:<set>;... [--effect-at x,y,z] [--effect-frames <n>]] [--with <model>,...] [--eye x,y,z] [--look x,y,z] [--fov <degrees>] [--only <shape>] [--hide <shape>] " +
         (Option("game", "totk") == "totk" ? TotkBenchOptions.Usage : ""));
     return 2;
 }
@@ -57,6 +57,8 @@ if (options.TryGetValue("mix", out var mixNames))
 string? behindModel = options.TryGetValue("behind", out var behindActor)
     ? await preparer.PrepareAsync(new PrepareRequest(romfs, behindActor, cache), Console.WriteLine) : null;
 Console.WriteLine($"prepared: {model}");
+var effects = EffectBench.Parse(Option("effect", ""));
+await EffectBench.PrepareAsync(romfs, cache, effects);
 
 var window = Window.Create(WindowOptions.Default with
 {
@@ -282,9 +284,14 @@ if (options.TryGetValue("view", out var view))
 if (options.TryGetValue("gloom", out var gloomSize))
     renderer.Gloom = new GloomBench(gl, camera.Target, float.Parse(gloomSize));
 
+if (effects.Length > 0)
+    EffectBench.Play(renderer, effects, options.TryGetValue("effect-at", out var effectAt) ? ParseOrigin(effectAt) : center, int.Parse(Option("effect-frames", "20")));
+
 // Several frames: the sky bake, shadow cache and exposure probe settle over the first few.
 for (int i = 0; i < 4; i++)
     renderer.Render(camera, size, size, 1f / 60f);
+if (effects.Length > 0)
+    EffectBench.Report(renderer);
 
 if (options.TryGetValue("frames", out var frames))
     Timing.Report(renderer, gl, camera, size, int.Parse(frames));

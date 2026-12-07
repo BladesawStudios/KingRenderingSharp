@@ -42,6 +42,14 @@ static class PreparerProtocol
     public static List<string> PrepareBake(string romfsRoot, string cacheRoot, string listFile) =>
         ["prepare-bake", "--romfs", romfsRoot, "--cache", cacheRoot, "--list", listFile];
 
+    public static List<string> PrepareEffect(string romfsRoot, string cacheRoot, string effect, IReadOnlyList<string> sets)
+    {
+        List<string> args = ["prepare-effect", "--romfs", romfsRoot, "--cache", cacheRoot, "--effect", effect];
+        foreach (string set in sets)
+            args.AddRange(["--set", set]);
+        return args;
+    }
+
     // A line that starts with the prefix and carries a tab-separated name and value.
     public static bool TrySplit(string line, string prefix, out string name, out string value)
     {

@@ -6,11 +6,13 @@ using KingRenderingSharp.Packing;
 //   prepare --romfs <dir> --actor <name> [--cache <dir>] [--mod <dir>]... [--no-anims] [--force] [--model-file <bfres>]
 //   prepare-batch --romfs <dir> --list <file> [--cache <dir>] [--mod <dir>]... [--jobs <n>] [--no-anims] [--force]
 //   prepare-bake --romfs <dir> [--list <file>] [--cache <dir>] [--jobs <n>] [--force]
+//   prepare-effect --romfs <dir> --effect <file name> [--set <emitter set>]... [--cache <dir>] [--force]   all of the file's sets when none is named
 // prepare and prepare-batch answer in the protocol: KRS_RESULT, KRS_BEGIN, KRS_DONE and KRS_FAIL lines. --game is accepted and ignored: the dump says which game it is.
 const string Usage = "usage: ensure-system --romfs <dir> [--cache <dir>]\n"
     + "       prepare --romfs <dir> --actor <name> [--cache <dir>] [--mod <dir>]... [--no-anims] [--force] [--model-file <bfres>]\n"
     + "       prepare-batch --romfs <dir> --list <file> [--cache <dir>] [--mod <dir>]... [--jobs <n>] [--no-anims] [--force]\n"
-    + "       prepare-bake --romfs <dir> [--list <file>] [--cache <dir>] [--jobs <n>] [--force]";
+    + "       prepare-bake --romfs <dir> [--list <file>] [--cache <dir>] [--jobs <n>] [--force]\n"
+    + "       prepare-effect --romfs <dir> --effect <name> [--set <name>]... [--cache <dir>] [--force]";
 
 if (args.Length == 0 || args[0] is "-h" or "--help" or "help")
 {
@@ -39,8 +41,8 @@ return Execute(args);
 int Execute(string[] argv)
 {
     string command = argv[0];
-    string? romfs = null, actor = null, cache = null, list = null, modelFile = null;
-    List<string> animationPacks = [], mods = [];
+    string? romfs = null, actor = null, cache = null, list = null, modelFile = null, effect = null;
+    List<string> animationPacks = [], mods = [], sets = [];
     bool animations = true, force = false;
     int jobs = 0;
     for (int i = 1; i < argv.Length; i++)
@@ -49,6 +51,8 @@ int Execute(string[] argv)
         {
             case "--romfs" when i + 1 < argv.Length: romfs = argv[++i]; break;
             case "--actor" when i + 1 < argv.Length: actor = argv[++i]; break;
+            case "--effect" when i + 1 < argv.Length: effect = argv[++i]; break;
+            case "--set" when i + 1 < argv.Length: sets.Add(argv[++i]); break;
             case "--cache" when i + 1 < argv.Length: cache = argv[++i]; break;
             case "--list" when i + 1 < argv.Length: list = argv[++i]; break;
             case "--model-file" when i + 1 < argv.Length: modelFile = argv[++i]; break;
@@ -88,6 +92,8 @@ int Execute(string[] argv)
             case "prepare" when !string.IsNullOrEmpty(actor):
                 if (EnsureSystem.Run(romfs, layout, Say) is var system and not 0) return system;
                 return run.One(actor, animationPacks, modelFile);
+            case "prepare-effect" when !string.IsNullOrEmpty(effect):
+                return EffectPackExporter.Run(romfs, layout, effect, sets, force, Say);
             case "prepare-bake" or "bake":
                 return BakeExporter.Run(romfs, layout, string.IsNullOrEmpty(list) || !File.Exists(list) ? [] : [.. File.ReadAllLines(list).Select(l => l.Trim()).Where(l => l.Length > 0).Distinct()], jobs, force, Say);
             case "prepare-batch" when !string.IsNullOrEmpty(list) && File.Exists(list):
