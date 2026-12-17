@@ -44,16 +44,15 @@ internal sealed partial class ShadowStage : IDisposable
         {
             var (light, half, depth) = _characterFit.Fit(character, frame.Setup.SunWorld);
             uint texture = _characterTargets.Bind(maps.Count);
-            var centre = Vector3.Transform(character.Root, light.View);
-            float farthest = Farthest(character, light.View);
-            var casters = groups.Where((_, i) => Overlaps(bounds[i], light.View, centre, half, farthest)).Concat(batches).ToList();
+            var (lo, hi) = CharacterShadowFit.Served(character);
+            var served = SeenFromSun((lo, hi), light.View);
+            var casters = groups.Where((_, i) => CanShadow(SeenFromSun(bounds[i], light.View), served)).Concat(batches).ToList();
             DrawCharacter(frame, character, light, casters);
 
             float texel = 2f * half / size;
             float bias = MathF.Max(frame.Request.ShadowBias, CascadeBiasTexels * texel) / depth;
             var cascades = new ScreenSpaceShadowAndAoPass.CascadeParams(texture, [light.ViewProj, light.ViewProj, light.ViewProj, light.ViewProj],
                 [texel, texel, texel, texel], [bias, bias, bias, bias], [1f / depth, 1f / depth, 1f / depth, 1f / depth], size);
-            var (lo, hi) = CharacterShadowFit.Served(character);
             maps.Add(new CharacterShadowMap(lo, hi, cascades));
         }
 
@@ -62,25 +61,23 @@ internal sealed partial class ShadowStage : IDisposable
         return maps;
     }
 
-    static float Farthest(CharacterShadowFit.Character character, Matrix4x4 view) =>
-        Enumerable.Range(0, 8).Min(i => Vector3.Transform(CharacterShadowFit.Corner(character.Lo, character.Hi, i), view).Z);
-
-    // Whether a box, seen from the sun, comes within reach of a map's centre either way and is not wholly behind what the map serves.
-    static bool Overlaps((Vector3 Lo, Vector3 Hi) box, Matrix4x4 view, Vector3 centre, float reach, float farthest)
+    // The box round a box as the sun sees it, nearer the sun being greater along z.
+    static (Vector3 Lo, Vector3 Hi) SeenFromSun((Vector3 Lo, Vector3 Hi) box, Matrix4x4 view)
     {
-        var lo = new Vector2(float.MaxValue);
-        var hi = new Vector2(float.MinValue);
-        float nearest = float.MinValue;
+        var lo = new Vector3(float.MaxValue);
+        var hi = new Vector3(float.MinValue);
         for (int i = 0; i < 8; i++)
         {
             var p = Vector3.Transform(CharacterShadowFit.Corner(box.Lo, box.Hi, i), view);
-            lo = Vector2.Min(lo, new Vector2(p.X, p.Y));
-            hi = Vector2.Max(hi, new Vector2(p.X, p.Y));
-            nearest = MathF.Max(nearest, p.Z);
+            lo = Vector3.Min(lo, p);
+            hi = Vector3.Max(hi, p);
         }
-        return nearest >= farthest && lo.X <= centre.X + reach && hi.X >= centre.X - reach && lo.Y <= centre.Y + reach && hi.Y >= centre.Y - reach;
+        return (lo, hi);
     }
 
+    // A caster shadows something in the box a map serves only if the two overlap as the sun sees them and the caster is not wholly behind.
+    static bool CanShadow((Vector3 Lo, Vector3 Hi) caster, (Vector3 Lo, Vector3 Hi) served) =>
+        caster.Hi.Z >= served.Lo.Z && caster.Lo.X <= served.Hi.X && caster.Hi.X >= served.Lo.X && caster.Lo.Y <= served.Hi.Y && caster.Hi.Y >= served.Lo.Y;
     void DrawCharacter(FrameContext frame, CharacterShadowFit.Character character, ShadowPass.LightMatrices light, List<ActorDrawGroup> casters)
     {
         Resources.Bind(services.Profile.Camera(FrameUniformKeys.LightCamera, frame.Setup.Cam.ForLight(light.View, light.Proj)));

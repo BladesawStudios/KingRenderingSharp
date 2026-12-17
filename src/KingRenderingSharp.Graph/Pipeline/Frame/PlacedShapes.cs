@@ -20,10 +20,9 @@ internal static class PlacedShapes
         foreach (var batch in frame.Instances.Where(b => b.Visible.Count > 0))
             if (Of(batch.Model) is { Count: > 0 } shapes)
                 groups.Add(ActorDrawGroup.ForBatch(profile, batch, shapes));
-        foreach (var actor in frame.Request.Actors)
-            if (Of(actor.Model) is { Count: > 0 } shapes)
-                groups.Add(new ActorDrawGroup(profile.Actor(new SkinningData(actor.ModelMatrixRows, actor.Model.Skeleton, actor.BoneWorldMatrices)),
-                    actor.ModelMatrixRows, shapes));
+        for (int i = 0; i < frame.Request.Actors.Count; i++)
+            if (Of(frame.Request.Actors[i].Model) is { Count: > 0 } shapes)
+                groups.Add(frame.Setup.CastingGroups[i] with { Shapes = shapes });
         return groups;
     }
 }
