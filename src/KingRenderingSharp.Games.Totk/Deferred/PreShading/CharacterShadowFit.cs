@@ -30,7 +30,9 @@ internal sealed class CharacterShadowFit
         var characters = new List<Character>();
         foreach (var actor in actors.Where(IsCharacter))
         {
-            var (lo, hi) = ShadowSignatures.ActorBounds(actor);
+            var boxes = actor.Model.Shapes.Where(s => s.Enabled).Select(s => ShadowSignatures.ShapeBounds(actor, s)).ToList();
+            var (lo, hi) = (boxes.Aggregate(new Vector3(float.MaxValue), (at, b) => Vector3.Min(at, b.Lo)),
+                boxes.Aggregate(new Vector3(float.MinValue), (at, b) => Vector3.Max(at, b.Hi)));
             var root = GpuMatrix.FromRows(actor.ModelMatrixRows).Translation;
             int same = characters.FindIndex(c => Vector3.DistanceSquared(c.Root, root) < SameRoot * SameRoot);
             if (same < 0)

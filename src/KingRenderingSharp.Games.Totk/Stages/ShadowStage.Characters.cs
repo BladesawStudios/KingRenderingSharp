@@ -35,7 +35,9 @@ internal sealed partial class ShadowStage : IDisposable
             return maps;
 
         var groups = ActorGroups(frame);
-        var bounds = actors.Select(ShadowSignatures.ActorBounds).ToArray();
+        // Each shape's own box, so a neighbour only draws the pieces that can reach a character.
+        var bounds = groups.Select((g, i) => g.Shapes.Select(s => ShadowSignatures.ShapeBounds(actors[i], s)).ToArray()).ToArray();
+        var whole = bounds.Select(Union).ToArray();
         var batches = frame.Instances.Where(b => b.Shadow.Cascade(0).Count > 0)
             .Select(b => ActorDrawGroup.ForBatch(services.Profile, b, CastingShapes(b), shadowRuns: true, cascade: 0))
             .ToList();
@@ -46,7 +48,15 @@ internal sealed partial class ShadowStage : IDisposable
             uint texture = _characterTargets.Bind(maps.Count);
             var (lo, hi) = CharacterShadowFit.Served(character);
             var served = SeenFromSun((lo, hi), light.View);
-            var casters = groups.Where((_, i) => CanShadow(SeenFromSun(bounds[i], light.View), served)).Concat(batches).ToList();
+            var casters = new List<ActorDrawGroup>(batches);
+            for (int i = 0; i < groups.Count; i++)
+            {
+                if (!CanShadow(SeenFromSun(whole[i], light.View), served))
+                    continue;
+                var reaching = groups[i].Shapes.Where((_, s) => CanShadow(SeenFromSun(bounds[i][s], light.View), served)).ToList();
+                if (reaching.Count > 0)
+                    casters.Add(groups[i] with { Shapes = reaching });
+            }
             DrawCharacter(frame, character, light, casters);
 
             float texel = 2f * half / size;
@@ -59,6 +69,14 @@ internal sealed partial class ShadowStage : IDisposable
         GLDiagnostics.CheckPass(services.Gl, "character shadows");
         Resources.BindCamera(FrameUniformKeys.SceneCamera);
         return maps;
+    }
+
+    static (Vector3 Lo, Vector3 Hi) Union((Vector3 Lo, Vector3 Hi)[] boxes)
+    {
+        var (lo, hi) = (new Vector3(float.MaxValue), new Vector3(float.MinValue));
+        foreach (var box in boxes)
+            (lo, hi) = (Vector3.Min(lo, box.Lo), Vector3.Max(hi, box.Hi));
+        return (lo, hi);
     }
 
     // The box round a box as the sun sees it, nearer the sun being greater along z.

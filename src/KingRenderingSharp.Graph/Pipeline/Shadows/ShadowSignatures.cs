@@ -1,6 +1,7 @@
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using KingRenderingSharp.Content.Animation.Posing;
+using KingRenderingSharp.Content.Assets;
 using KingRenderingSharp.Gpu;
 using KingRenderingSharp.Graph.Pipeline.Drawing;
 
@@ -82,6 +83,14 @@ internal static class ShadowSignatures
         return RotateBounds(lo, hi, actor.ModelMatrixRows);
     }
 
+    // The world box of one shape of an actor, fitted to its posed surface.
+    public static (Vector3 Lo, Vector3 Hi) ShapeBounds(ActorRenderInput actor, LoadedShape shape)
+    {
+        if (shape.SkinBounds is not { } skin)
+            return ActorBounds(actor);
+        var (lo, hi) = skin.Posed(actor.BoneWorldMatrices);
+        return RotateBounds(lo, hi, actor.ModelMatrixRows);
+    }
     public static (Vector3 Lo, Vector3 Hi) CombinedBounds(IReadOnlyList<ActorRenderInput> actors, IReadOnlyList<InstanceBatch> instances)
     {
         var lo = new Vector3(float.MaxValue);
