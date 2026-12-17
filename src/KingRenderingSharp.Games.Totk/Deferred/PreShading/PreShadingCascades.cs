@@ -20,7 +20,7 @@ static class PreShadingCascades
     // texels: a base, and more as the sun comes lower, where the ground it falls on slants more.
     const float BaseEdgeTexels = 3f, SlantEdgeTexels = 3f, MaxSlant = 8f, LowestSun = 0.05f;
 
-    public static Ubo Camera(string key, FrameContext frame, ScreenSpaceShadowAndAoPass.CascadeParams cascades, bool field)
+    public static Ubo Camera(string key, FrameContext frame, ScreenSpaceShadowAndAoPass.CascadeParams cascades, bool field, bool single = false)
     {
         int count = cascades.ViewProj.Length;
         var viewToShadow = new Matrix4x4[count];
@@ -28,7 +28,7 @@ static class PreShadingCascades
         for (int c = 0; c < count; c++)
             viewToShadow[c] = frame.Setup.Cam.ViewInv * cascades.ViewProj[c] * ToTexture(cascades.Bias[c] + edgeTexels * cascades.TexelWorld[c] * cascades.InvDepthRange[c]);
 
-        return TotkCameraUniforms.BuildCascaded(key, frame.Setup.Cam, viewToShadow, Splits(frame, count), field);
+        return TotkCameraUniforms.BuildCascaded(key, frame.Setup.Cam, viewToShadow, single ? new Vector3(NoSplit) : Splits(frame, count), field);
     }
 
     // The cotangent of the sun's height is how far the ground it falls on changes depth across a texel, in texels.

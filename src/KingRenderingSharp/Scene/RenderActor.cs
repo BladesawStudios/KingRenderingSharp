@@ -28,6 +28,9 @@ public class RenderActor : IDisposable
 
     public bool Visible { get; set; } = true;
 
+    // Which shadow map this actor reads, when it is a character.
+    public ActorShadowMap ShadowMap { get; set; }
+
     public Vector4[]? TransformOverride { get; set; }
 
     public Matrix4x4[]? ExternalPose { get; set; }
@@ -130,7 +133,7 @@ public class RenderActor : IDisposable
     }
 
     public ActorRenderInput ToRenderInput(float deltaSeconds, ulong frameId) =>
-        new(Model, TransformRows(), EvaluatePosedSkeleton(deltaSeconds, frameId));
+        new(Model, TransformRows(), EvaluatePosedSkeleton(deltaSeconds, frameId), ShadowMap, this);
 
     public static List<ActorRenderInput> BuildRenderInputs(IEnumerable<RenderActor> actors, float deltaSeconds, ulong frameId) =>
         actors.Where(a => a.Visible).Select(a => a.ToRenderInput(deltaSeconds, frameId)).ToList();

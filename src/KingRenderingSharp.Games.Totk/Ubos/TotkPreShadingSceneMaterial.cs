@@ -14,6 +14,19 @@ static class TotkPreShadingSceneMaterial
     // Entries of the array, in vec4 slots from its start.
     const int CubeAmbientSlot = 1, SkySlot = 2, GroundSlot = 3, SlotBytes = 16;
 
+    // The character pass's copy: its filter is wider, and its toon edge steps at most one half-resolution texel, which the whole resolution
+    // ratio takes two or three into the shape as a dark line inside the rim.
+    public static Ubo ForCharacters(ReadOnlyMemory<byte> field, string key, float shadowFilterTexels)
+    {
+        var block = new UboWriter(Spec, field.Span);
+        block.SetAt(ConstDepthShadowCharaPcf, CharacterFilterScale * shadowFilterTexels);
+        block.SetAt(DynamicResolutionRatio, 1f);
+        return block.ToUbo(key);
+    }
+
+    // The game's filter width shows flecks without its temporal anti-aliasing, so characters are read through twice it.
+    const float CharacterFilterScale = 2f;
+
     // The scene's block with these slots set, kept apart so nothing else that reads the block sees them.
     public static Ubo From(ReadOnlyMemory<byte> sceneMaterial, string key, Vector3 sky, Vector3 ground, float shadowFilterTexels)
     {

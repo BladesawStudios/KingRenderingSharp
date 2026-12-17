@@ -64,7 +64,7 @@ internal sealed class ScreenSpaceShadowAndAoPass : IDisposable
     // them out and leaves the edge as crisp as the shading that reads it makes it. More runs only widen the penumbra.
     const int FilterRuns = 2;
 
-    // Smooths PreShadow with the game's separable 3-tap Gaussian (a blur of width 1), kept to the pixel's own surface, FilterRuns times.
+    // Smooths PreShadow with the game's separable 3-tap Gaussian (a blur of width 1), FilterRuns times.
     public void FilterPreShadow(GLResourceCache resources, RenderTargets targets)
     {
         using var zone = Probe.Zone("PreShadow filter");
@@ -149,7 +149,6 @@ internal sealed class ScreenSpaceShadowAndAoPass : IDisposable
         _gl.UseProgram(_preshadingFilterProgram);
         targets.BindColorTarget(tmp);
         _gl.BindTextureUniform(_preshadingFilterProgram, "tex_src", 0, preShadow.Handle);
-        _gl.BindTextureUniform(_preshadingFilterProgram, "tex_depth", 1, targets.LinearDepthHalf.Handle);
         _gl.SetVec2(_preshadingFilterProgram, "uStep", new Vector2(FilterTapOffset / preShadow.Width, 0f));
         resources.DrawFullscreenTriangle();
 

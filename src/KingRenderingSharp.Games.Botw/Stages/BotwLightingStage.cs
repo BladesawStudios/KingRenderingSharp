@@ -129,7 +129,8 @@ internal sealed class BotwLightingStage(StageServices services, BotwPasses passe
         frame.Shadow = new ShadowResult(light, lo, hi);
 
         resources.Bind(services.Profile.Camera(FrameUniformKeys.LightCamera, frame.Setup.Cam.ForLight(light.View, light.Proj)));
-        _shadow.Run(resources, frame.Targets, frame.Setup.CastingGroups, services.Drawer, cascade: 0);
+        frame.Targets.BindShadowCascadeTarget(0);
+        _shadow.Run(resources, frame.Setup.CastingGroups, services.Drawer);
         GLDiagnostics.CheckPass(services.Gl, "shadow cascade");
         resources.BindCamera(FrameUniformKeys.SceneCamera);
 

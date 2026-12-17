@@ -55,7 +55,16 @@ public sealed class TotkSettings
     public float ShadowSlopeOffset { get; set; }
 
     // How many texels the side of a sun shadow cascade is: more keeps the edges of shadows sharp, at the cost of the card's memory and the time to draw them.
-    public int ShadowResolution { get; set; } = RenderTargets.DefaultCascadeSize;
+    public int ShadowResolution { get; set; } = 4096;
+
+    // Whether characters may have shadow maps of their own, fine enough that their shadows do not crawl as they or the camera move. Each actor says which it wants.
+    public bool CharacterShadows { get; set; } = true;
+
+    // How many of the characters left on automatic have a map of their own at once, the nearest first.
+    public int AutomaticCharacterShadowMaps { get; set; } = 3;
+
+    // The side of a character's map in texels while the scene asks for four or fewer; more are each made smaller.
+    public int CharacterShadowResolution { get; set; } = 4096;
 
     // Whether every cascade that has changed is drawn again for this frame, and under the sun as it is, as a picture that is kept needs; otherwise the kept ones are redrawn one a frame.
     public bool ExactShadows { get; set; }

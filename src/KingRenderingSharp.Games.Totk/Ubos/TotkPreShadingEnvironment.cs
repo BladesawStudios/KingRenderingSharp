@@ -16,8 +16,8 @@ static class TotkPreShadingEnvironment
     // The depth a shadow lookup is compared at less than the surface's own, in the cascade's depth range.
     public const float DepthBias = 0.0005f;
 
-    // The tangent offset at grazing light, which keeps a surface from shadowing itself.
-    const float GrazingOffsetMetres = 0.3f;
+    // The tangent offset at grazing light. Millimetres only: centimetres move the lookup off a face and light parts that should be shaded.
+    const float GrazingOffsetMetres = 0.004f;
 
     // The share of the shadow normal that comes from the G-buffer, against the one derived from depth, and the exponent on the grazing falloff.
     const float GBufferNormalShare = 1f, GrazingExponent = 2f;
@@ -87,6 +87,8 @@ static class TotkPreShadingEnvironment
 
         block.Set(ShadowDepthBias, 0, GrazingOffsetMetres);
         block.Set(ShadowDepthBias, 1, DepthBias);
+        // The field and water programs read their bias from a slot of their own, and take no grazing offset from it.
+        block.Set(FieldShadowDepthBias, 0f, 0f, DepthBias, 0f);
         float texel = 1f / cascadeSize;
         block.Set(ShadowTexel, 0, texel);
         block.Set(ShadowTexel, 1, texel);

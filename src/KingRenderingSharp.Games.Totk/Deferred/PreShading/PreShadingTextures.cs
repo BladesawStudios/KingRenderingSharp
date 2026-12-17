@@ -65,6 +65,9 @@ internal sealed class PreShadingTextures(GpuApi gl) : IDisposable
             gl.BindTextureAt(unit, _black);
     }
 
+    // Puts another depth array where the programs read the cascades from.
+    public void BindCascades(uint texture) => gl.BindTextureAt(ShadowCascades, texture, TextureTarget.Texture2DArray);
+
     public void Unbind() => gl.BindSampler((uint)ShadowCascades, 0);
 
     public void Dispose()
