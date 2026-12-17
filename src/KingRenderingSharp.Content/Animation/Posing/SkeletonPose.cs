@@ -36,11 +36,16 @@ internal static class SkeletonPose
         return World(skel, locals, sscOverride: null);
     }
 
-    public static Matrix4x4[] AnimatedWorldMatrices(SkeletonManifest skel, SkeletalAnimManifest anim, float frame)
+    public static Matrix4x4[] AnimatedWorldMatrices(SkeletonManifest skel, SkeletalAnimManifest anim, float frame) =>
+        AnimatedWorldMatrices(skel, [(anim, frame)]);
+
+    // Clips in order, each replacing the bones it animates in those before it, as a face clip does over a body clip.
+    public static Matrix4x4[] AnimatedWorldMatrices(SkeletonManifest skel, IReadOnlyList<(SkeletalAnimManifest Clip, float Frame)> layers)
     {
-        var byName = new Dictionary<string, BoneAnimManifestEntry>(anim.BoneAnims.Count, StringComparer.Ordinal);
-        foreach (var ba in anim.BoneAnims)
-            byName[ba.BoneName] = ba;
+        var byName = new Dictionary<string, (BoneAnimManifestEntry Bone, bool Quaternion, float Frame)>(StringComparer.Ordinal);
+        foreach (var (clip, at) in layers)
+            foreach (var ba in clip.BoneAnims)
+                byName[ba.BoneName] = (ba, clip.RotationIsQuaternion, at);
 
         var locals = new BoneLocal[skel.Bones.Count];
         // An animated bone's segment-scale-compensate state comes from the anim: ApplyToImpl copies the anim result's flag bits 23-27 over the bone's own.
@@ -48,9 +53,10 @@ internal static class SkeletonPose
         for (int i = 0; i < skel.Bones.Count; i++)
         {
             var b = skel.Bones[i];
-            if (byName.TryGetValue(b.Name, out var boneAnim))
+            if (byName.TryGetValue(b.Name, out var layer))
             {
-                locals[i] = ComposeAnimatedLocal(b, boneAnim, anim.RotationIsQuaternion, frame);
+                var boneAnim = layer.Bone;
+                locals[i] = ComposeAnimatedLocal(b, boneAnim, layer.Quaternion, layer.Frame);
                 if (boneAnim.SegmentScaleCompensate != b.SegmentScaleCompensate)
                 {
                     ssc ??= DefaultSsc(skel);

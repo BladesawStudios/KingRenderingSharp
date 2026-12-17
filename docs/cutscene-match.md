@@ -9,7 +9,9 @@ is missing. Values come from the game's files or code; do not add an effect fitt
 ```
 dotnet run -c Release --project tests/KingRenderingSharp.TestBench -- --game totk --romfs <romfs> --actor Dm_Npc_Zelda_AncientHyrule \
   --cascades 1 --size 1920 --fov 30 --grid 0 --hide Eye_Iris,Eye_Pupil,Eye_Rim,Eye_Highlight --background sky \
-  --palette Dm_ZE_0010 --shot Dm_ZE_0010_C19 --clip Default_Wait --eye 0.05,1.62,1.91 --look 0.05,1.608,0 --azimuth -0.75 --out shot.png
+  --palette Dm_ZE_0010 --shot Dm_ZE_0010_C19 --clip Default_Wait --eye 0.05,1.62,1.91 --look 0.05,1.608,0 --azimuth -0.75 \
+  --face Face_Default_Surprise_Talk_Wait=0,Face_Default_Normal_Wait=0@Lip+Chin+Cheek+Teeth \
+  --palette-set "BgDifColor=1,0.9075,0.738,0.6" --bloom 0.75 --saturation 1.1 --out shot.png
 ```
 
 Crop `1920:1080:0:420` to line up with the movie. For Sonia use `--actor Dm_Npc_Sonia`, `--azimuth -2.15 --sun 0.5` and the bone and
@@ -18,6 +20,13 @@ option crashes the bench.
 
 The shot palette sets the sun's elevation (`--sun` would override it). Its azimuth is relative to where the actor stands in the game's
 scene, which is not known, so `--azimuth` is chosen for the comparison only. No animation or camera file for either cutscene ships.
+
+The expression is chosen the same way: the surprised clip's eyes, opened as wide as the movie's, with the neutral clip's mouth, which
+`@` keeps to the bones whose names start with the prefixes given. The last three options are the user's own, not the game's, and are tuned to the movie:
+- `--palette-set` (`TotkSettings.PaletteOverrides`) gives the sun colour an alpha of 0.6, which turns on the two wide bloom levels.
+  `Dm_ZE_0004` sets it to 0, which turns them off in the game's code (see `game-research.md`). The movie's soft glow, lighter pupils
+  and warmer cast match them, so the prerender most likely ran with another palette state, which does not ship.
+- `--bloom` and `--saturation` keep the skin's yellow under that glow. The cutscene palettes author no colour correction.
 
 ## Settled
 
@@ -65,3 +74,18 @@ volumes, so with the room missing it is empty and the tint cannot show.
 ### 7. Shadow cascades
 The game's splits, map sizes and fades are traced but not applied (see `game-research.md`). The `cascades` regression scene now runs the
 game's pre-shading, so a change to them shows up there.
+
+### 8. The circlet's shadow
+The movie has a soft dark band under the circlet's ornaments. The circlet (`Aprom_Ace`) is in the character map and casts: its side bands
+shadow the temples under a high sun. But its front lies almost flat on the forehead, and no sun direction, resolution or depth bias gives
+the band. It may be the game's screen-space contact shadow, or the room's lights.
+
+### 9. Hair shape
+`Hair_A_Cloth` and `Hair_Front_Cloth` are Havok cloth (`Npc_Zelda_AncientHyrule.bphcl`), which the game simulates every frame. The host
+(Prism) simulates hair, not KRS, so on the bench it hangs as the model leaves it, and its strands fall differently from the movie's. A higher sun also has
+the hair shadow the face, as in the movie, but none matches its shapes.
+
+### 10. Hair brightness and shade
+Our hair is brighter, and its blue clips to 0 where the movie's keeps some (240, 170, 0 against 202, 152, 20). More of the movie's hair
+is in shade. No sun direction gives that and keeps the face lit as the movie does, and smaller shadow offsets change nothing visible, so
+it is not yet explained (see issue 9 for the strands' shape).

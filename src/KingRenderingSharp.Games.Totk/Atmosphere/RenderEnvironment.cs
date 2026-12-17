@@ -46,6 +46,8 @@ public sealed class RenderEnvironment
         var shot = Shots.Get(settings.ShotName);
         if (shot is not null)
             palette = shot.ApplyFog(palette);
+        if (settings.PaletteOverrides.Count > 0)
+            palette = palette.With(settings.PaletteOverrides);
         return new(palette, SkyPostFx, CloudPostFx, terrain, settings, CloudWeather, HdrCompose, DungeonEntrance, gloom, shot, PaletteStatic);
     }
 

@@ -78,9 +78,13 @@ public class RenderActor : IDisposable
         Skeletal = null;
     }
 
+    // Clips drawn over the skeletal clip in order, each replacing only the bones it animates, such as a face expression over a body clip.
+    public AnimChannel<SkeletalAnimManifest> SkeletalLayers { get; } = new();
+
     public void ResetAnimations()
     {
         StopSkeletal();
+        SkeletalLayers.Clear();
         ShaderParam.Clear();
         TextureSrt.Clear();
         TexturePattern.Clear();
@@ -92,6 +96,7 @@ public class RenderActor : IDisposable
     public virtual bool AdvanceAnimation(float deltaSeconds, float framesPerSecond = DefaultFramesPerSecond)
     {
         bool moved = Skeletal?.Advance(deltaSeconds, framesPerSecond) ?? false;
+        moved |= SkeletalLayers.Advance(deltaSeconds, framesPerSecond);
         moved |= ShaderParam.Advance(deltaSeconds, framesPerSecond);
         moved |= TextureSrt.Advance(deltaSeconds, framesPerSecond);
         moved |= TexturePattern.Advance(deltaSeconds, framesPerSecond);
@@ -168,14 +173,18 @@ public class RenderActor : IDisposable
             return null;
 
         bool modifies = ModifiesPose;
-        if (Skeletal == null && !modifies)
+        if (Skeletal == null && SkeletalLayers.Slots.Count == 0 && !modifies)
             return null;
 
         if (_lastPosedFrameId == frameId)
             return _lastPosedResult;
 
-        Matrix4x4[] world = Skeletal is { } skeletal
-            ? SkeletonPose.AnimatedWorldMatrices(skel, skeletal.Clip, skeletal.Frame)
+        var layers = SkeletalLayers.Slots.Select(s => (s.Clip, s.Frame));
+        if (Skeletal is { } skeletal)
+            layers = layers.Prepend((skeletal.Clip, skeletal.Frame));
+        var playing = layers.ToList();
+        Matrix4x4[] world = playing.Count > 0
+            ? SkeletonPose.AnimatedWorldMatrices(skel, playing)
             : SkeletonPose.BindPoseWorldMatrices(skel);
 
         if (modifies)

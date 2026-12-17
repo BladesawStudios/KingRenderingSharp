@@ -26,7 +26,7 @@ if (!options.TryGetValue("romfs", out var romfs) || !options.TryGetValue("actor"
 {
     Console.Error.WriteLine("usage: --game totk|botw --romfs <dir> --actor <name> [--cache <dir>] [--out <png>] [--size <px>] " +
         "[--background sky|color] [--sun <radians>] [--azimuth <radians>] [--lookup <degrees>] [--exposure <x>] [--probe 1] [--slices <m,m>] [--gloom <box size>] [--frames <n>] [--instances <n> [--spacing <x>]] " +
-        "[--crowd <n> [--crowd-spacing <m>]] [--shadowmap automatic|shared|own] [--motion <frames> [--step x,y,z] [--follow 1] [--measure <view>] [--motion-map <png>]] [--grid 0|1] [--floor <actor> [--floor-at x,y,z]] [--clip <name>] [--bones <bone>=<x,y,z degrees>;...] [--bone-points 1] [--effect <file>:<set>;... [--effect-at x,y,z] [--effect-frames <n>]] [--with <model>,...] [--eye x,y,z] [--look x,y,z] [--fov <degrees>] [--only <shape>] [--hide <shape>,...] [--variations 0|1] [--hold <animation>=<frame>,...] " +
+        "[--crowd <n> [--crowd-spacing <m>]] [--shadowmap automatic|shared|own] [--motion <frames> [--step x,y,z] [--follow 1] [--measure <view>] [--motion-map <png>]] [--grid 0|1] [--floor <actor> [--floor-at x,y,z]] [--clip <name>] [--bones <bone>=<x,y,z degrees>;...] [--bone-points 1] [--effect <file>:<set>;... [--effect-at x,y,z] [--effect-frames <n>]] [--with <model>,...] [--eye x,y,z] [--look x,y,z] [--fov <degrees>] [--only <shape>] [--hide <shape>,...] [--variations 0|1] [--hold <animation>=<frame>,...] [--background color [--background-color r,g,b]] [--face <clip>=<frame>[@<bone prefix>+...],...] " +
         (Option("game", "totk") == "totk" ? TotkBenchOptions.Usage : ""));
     return 2;
 }
@@ -168,6 +168,9 @@ if (options.ContainsKey("check-terrain-programs"))
 using var rom = TotkRom.Open(romfs);
 var renderer = new KingRenderer(gl, cache, rom, initialWidth: size, initialHeight: size);
 renderer.Lighting.Background = Option("background", "sky") == "color" ? BackgroundMode.Color : BackgroundMode.Sky;
+// The colour backdrop's linear HDR colour, standing in for scenery that is not drawn.
+if (options.TryGetValue("background-color", out var backgroundColor))
+    renderer.Lighting.BackgroundColor = ParseOrigin(backgroundColor);
 // The largest side a texture is kept at, as the World view sets it; zero keeps them whole.
 renderer.TextureMaxSize = int.Parse(Option("texmax", "0"));
 int instanceCount = int.Parse(Option("instances", "0"));
@@ -314,6 +317,31 @@ if (options.TryGetValue("clip", out var clipName))
     {
         animated[i].PlaySkeletal(clip);
         animated[i].AdvanceAnimation(i * 0.17f);
+    }
+}
+// Face clips and the like, held over the body clip at the given frame; each replaces only the bones it animates.
+if (options.TryGetValue("face", out var faceClips))
+{
+    var actor = renderer.Actors[0];
+    foreach (string entry in faceClips.Split(',', StringSplitOptions.RemoveEmptyEntries))
+    {
+        // clip=frame@Prefix+Prefix keeps only the bones whose names start with one of the prefixes, such as the mouth's.
+        string[] at = entry.Split('@');
+        string[] part = at[0].Split('=');
+        var clip = actor.Model.LoadSkeletalAnim(part[0]);
+        if (at.Length > 1)
+        {
+            string[] prefixes = at[1].Split('+');
+            clip = new KingRenderingSharp.Content.Animation.Clips.SkeletalAnimManifest
+            {
+                Name = clip.Name, FrameCount = clip.FrameCount, Loop = clip.Loop, RotationIsQuaternion = clip.RotationIsQuaternion,
+                ScalingMode = clip.ScalingMode, BoneAnims = clip.BoneAnims.Where(b => prefixes.Any(p => b.BoneName.StartsWith(p, StringComparison.Ordinal))).ToList(),
+            };
+        }
+        var slot = actor.SkeletalLayers.Add(clip);
+        slot.Playing = false;
+        slot.Seek(part.Length > 1 ? float.Parse(part[1]) : 0f);
+        Console.WriteLine($"layering {part[0]} over the clip: {clip.BoneAnims.Count} bones");
     }
 }
 if (options.TryGetValue("bones", out var boneTurns))
