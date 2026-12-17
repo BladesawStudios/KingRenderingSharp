@@ -24,6 +24,9 @@ internal sealed partial class ShadowStage(StageServices services, TerrainRendere
     // The constant part of the cascades' polygon offset, in the depth buffer's own units, which goes with the slope-scaled part the settings hold.
     const float ConstantOffset = 2f;
 
+    // How many of a cascade's texels a mover's radius has to span to be drawn into it.
+    const float SmallestMoverTexels = 2f;
+
     readonly ShadowPass _shadow = new(services.Gl);
     readonly CharacterShadowTargets _characterTargets = new(services.Gl);
     readonly CharacterShadowFit _characterFit = new();
@@ -194,6 +197,8 @@ internal sealed partial class ShadowStage(StageServices services, TerrainRendere
         // not make every cascade redraw its whole map.
         var movers = ActorGroups(frame);
         bool hasMovers = movers.Any(g => g.Shapes.Count > 0);
+        // Actors stand first in the casting groups, in the request's order.
+        var moverSizes = request.Actors.Select(ShadowSignatures.ActorBounds).Select(b => (b.Hi - b.Lo).Length() * 0.5f).ToArray();
         long moverSignature = (uint)HashCode.Combine(ShadowSignatures.ActorSignature(request.Actors), movers.Sum(g => g.Shapes.Count), frame.TotkEnvironment().Settings.ShadowSlopeOffset);
 
         for (int c = 0; c < count; c++)
@@ -219,7 +224,7 @@ internal sealed partial class ShadowStage(StageServices services, TerrainRendere
                     using (Probe.Zone("Shadow.CopyStatic"))
                         targets.CopyStaticShadowCascade(c);
                     if (hasMovers)
-                        DrawMovers(frame, c, lights[c], movers);
+                        DrawMovers(frame, c, lights[c], Seen(movers, moverSizes, focus, targets.CascadeSize));
                     cache.CascadeMovers[c] = moverSignature;
                     drew = true;
                 }
@@ -250,7 +255,7 @@ internal sealed partial class ShadowStage(StageServices services, TerrainRendere
                 using (Probe.Zone("Shadow.CopyStatic"))
                     targets.CopyStaticShadowCascade(c);
                 if (hasMovers)
-                    DrawMovers(frame, c, cache.CascadeLight[c], movers);
+                    DrawMovers(frame, c, cache.CascadeLight[c], Seen(movers, moverSizes, focus, targets.CascadeSize));
                 cache.CascadeHasActors[c] = hasMovers;
                 drew = true;
             }
@@ -373,6 +378,13 @@ internal sealed partial class ShadowStage(StageServices services, TerrainRendere
         _shadow.Run(Resources, movers, services.Drawer, clear: false);
         gl.Disable(EnableCap.PolygonOffsetFill);
         gl.Disable(EnableCap.DepthClamp);
+    }
+
+    // The movers large enough to show in a cascade: one only a texel or two across casts nothing that can be made out, and is not drawn into it.
+    static List<ActorDrawGroup> Seen(List<ActorDrawGroup> movers, float[] sizes, ShadowFocus focus, int cascadeSize)
+    {
+        float texel = (focus.Max - focus.Min).Length() / cascadeSize;
+        return movers.Where((_, i) => sizes[i] >= SmallestMoverTexels * texel).ToList();
     }
 
     // The placed actors' casters, without the shapes that read the scene colour.

@@ -60,8 +60,9 @@ public sealed class TotkSettings
     // Whether characters may have shadow maps of their own, fine enough that their shadows do not crawl as they or the camera move. Each actor says which it wants.
     public bool CharacterShadows { get; set; } = true;
 
-    // How many of the characters left on automatic have a map of their own at once, the nearest first.
-    public int AutomaticCharacterShadowMaps { get; set; } = 3;
+    // How many of the characters left on automatic have a map of their own at once, the nearest first. All of them by default: one on the shared cascades shimmers
+    // at its shadow edges as it moves. Fewer is faster.
+    public int AutomaticCharacterShadowMaps { get; set; } = 64;
 
     // The side of a character's map in texels while the scene asks for four or fewer; more are each made smaller.
     public int CharacterShadowResolution { get; set; } = 4096;

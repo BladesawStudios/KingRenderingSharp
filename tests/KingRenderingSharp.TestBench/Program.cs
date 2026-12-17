@@ -2,6 +2,7 @@ using KingRenderingSharp.Gpu;
 using System.Numerics;
 using Silk.NET.Windowing;
 using KingRenderingSharp;
+using KingRenderingSharp.Scene;
 using KingRenderingSharp.Content.Graphics;
 using KingRenderingSharp.Hosting;
 using KingRenderingSharp.Hosting.Preparers;
@@ -25,7 +26,7 @@ if (!options.TryGetValue("romfs", out var romfs) || !options.TryGetValue("actor"
 {
     Console.Error.WriteLine("usage: --game totk|botw --romfs <dir> --actor <name> [--cache <dir>] [--out <png>] [--size <px>] " +
         "[--background sky|color] [--sun <radians>] [--azimuth <radians>] [--lookup <degrees>] [--exposure <x>] [--probe 1] [--slices <m,m>] [--gloom <box size>] [--frames <n>] [--instances <n> [--spacing <x>]] " +
-        "[--crowd <n> [--crowd-spacing <m>]] [--shadowmap automatic|shared|own] [--motion <frames> [--step x,y,z]] [--effect <file>:<set>;... [--effect-at x,y,z] [--effect-frames <n>]] [--with <model>,...] [--eye x,y,z] [--look x,y,z] [--fov <degrees>] [--only <shape>] [--hide <shape>] " +
+        "[--crowd <n> [--crowd-spacing <m>]] [--shadowmap automatic|shared|own] [--motion <frames> [--step x,y,z] [--follow 1] [--measure <view>] [--motion-map <png>]] [--grid 0|1] [--floor <actor> [--floor-at x,y,z]] [--clip <name>] [--effect <file>:<set>;... [--effect-at x,y,z] [--effect-frames <n>]] [--with <model>,...] [--eye x,y,z] [--look x,y,z] [--fov <degrees>] [--only <shape>] [--hide <shape>] " +
         (Option("game", "totk") == "totk" ? TotkBenchOptions.Usage : ""));
     return 2;
 }
@@ -56,6 +57,8 @@ if (options.TryGetValue("mix", out var mixNames))
         mixModels.Add(await preparer.PrepareAsync(new PrepareRequest(romfs, name, cache), Console.WriteLine));
 string? behindModel = options.TryGetValue("behind", out var behindActor)
     ? await preparer.PrepareAsync(new PrepareRequest(romfs, behindActor, cache), Console.WriteLine) : null;
+string? floorModel = options.TryGetValue("floor", out var floorName)
+    ? await preparer.PrepareAsync(new PrepareRequest(romfs, floorName, cache), Console.WriteLine) : null;
 Console.WriteLine($"prepared: {model}");
 var effects = EffectBench.Parse(Option("effect", ""));
 await EffectBench.PrepareAsync(romfs, cache, effects);
@@ -184,6 +187,7 @@ if (instanceCount == 0 && mixModels.Count == 0)
 }
 if (game == "totk")
     TotkBenchOptions.Apply(renderer, options);
+renderer.Lighting.ShowGrid = Option("grid", "1") != "0";
 if (options.TryGetValue("bloom", out var bloom))
     renderer.Lighting.BloomIntensity = float.Parse(bloom);
 if (options.TryGetValue("azimuth", out var azimuth))
@@ -289,6 +293,27 @@ if (effects.Length > 0)
 
 var crowd = options.TryGetValue("crowd", out var crowdSize)
     ? MotionBench.AddCrowd(renderer, int.Parse(crowdSize), float.Parse(Option("crowd-spacing", "1.6"))) : [];
+// A floor to take the characters' shadows: a prepared actor whose top is put under their feet, which moves with them.
+var floor = new List<RenderActor>();
+if (floorModel is not null)
+{
+    var placed = renderer.AddActor(floorModel!);
+    placed.Position = ParseOrigin(Option("floor-at", "0,0,0")) - Vector3.UnitY * placed.Model.BoundsMax.Y;
+    floor.Add(placed);
+}
+// Every character plays the named clip of the first actor's model, each started a little after the one before it.
+if (options.TryGetValue("clip", out var clipName))
+{
+    var animated = renderer.Actors.Except(floor).ToList();
+    var names = animated[0].Model.AvailableAnims;
+    var clip = animated[0].Model.LoadSkeletalAnim(names.FirstOrDefault(n => n.Equals(clipName, StringComparison.OrdinalIgnoreCase))
+        ?? throw new ArgumentException($"no clip {clipName}; the model has: {string.Join(", ", names)}"));
+    for (int i = 0; i < animated.Count; i++)
+    {
+        animated[i].PlaySkeletal(clip);
+        animated[i].AdvanceAnimation(i * 0.17f);
+    }
+}
 if (options.TryGetValue("shadowmap", out var shadowMap))
     MotionBench.SetShadowMaps(renderer, shadowMap);
 
@@ -302,7 +327,8 @@ if (options.TryGetValue("frames", out var frames))
     Timing.Report(renderer, gl, camera, size, int.Parse(frames));
 
 if (options.TryGetValue("motion", out var motion))
-    MotionBench.Report(renderer, camera, size, int.Parse(motion), ParseOrigin(Option("step", "0.0037,0,0")));
+    MotionBench.Report(renderer, camera, size, int.Parse(motion), ParseOrigin(Option("step", "0.0037,0,0")), floor, options.ContainsKey("follow"),
+        Enum.Parse<KingRenderingSharp.Hosting.Views.SceneViewMode>(Option("measure", "Final"), ignoreCase: true), options.GetValueOrDefault("motion-map"));
 
 var errors = new List<GLEnum>();
 for (var e = gl.GetError(); e != GLEnum.NoError; e = gl.GetError())

@@ -83,7 +83,6 @@ internal sealed class GamePreShading(StageServices services, DeferredScene scene
         Sky = new ForwardSkyInputs(cubeEnvironment.Handle, skyBake.BakedInscatter, _textures.VolumeMaskHandle);
 
         _gl.Disable(EnableCap.DepthTest);
-        bool culling = _gl.IsEnabled(EnableCap.CullFace);
         _gl.Disable(EnableCap.CullFace);
         ClipOrigin.Game(_gl, true);
 
@@ -98,8 +97,6 @@ internal sealed class GamePreShading(StageServices services, DeferredScene scene
         DrawUntiled(frame, cascades, lit, _water, DeferredScene.WaterPass);
 
         ClipOrigin.Game(_gl, false);
-        if (culling)
-            _gl.Enable(EnableCap.CullFace);
 
         _fogExpand.Run(resources, targets);
         _shadowFade.Run(resources, targets, frame.Camera.NearPlane, frame.Camera.FarPlane);
