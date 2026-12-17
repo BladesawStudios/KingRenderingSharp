@@ -84,6 +84,7 @@ public sealed class SceneEffects : ISceneEffects, IDisposable
         _renderer.Environment.SunDirection = view.SunWorld;
         _renderer.Environment.SunColor = view.SunColor;
         _renderer.Environment.Ambient = view.Ambient;
+        _renderer.EnvironmentCube = view.EnvironmentCube;
         _renderer.Begin(new ParticleView
         {
             View = view.Camera.View,

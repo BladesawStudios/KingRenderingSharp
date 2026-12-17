@@ -52,7 +52,7 @@ public abstract class ModelView : IDisposable
     public bool Supersample { get; set; }
 
     // Tears of the Kingdom's veil of outdoor haze; Breath of the Wild has none.
-    public bool FieldHaze { get; set; }
+    public bool FieldHaze { get; set; } = true;
 
     /// <summary>Leaves these materials out of every part from now on.</summary>
     public void Hide(IEnumerable<string> materials)
