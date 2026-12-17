@@ -8,7 +8,7 @@ internal sealed class PreShadingTextures(GpuApi gl) : IDisposable
 {
     // The programs' sampler bindings.
     const int Albedo = 0, Normal = 1, MaterialId = 2, Emission = 3, LinearDepth = 4, HalfLinearDepth = 5, ShadowCascades = 6,
-        DepthBuffer = 7, ScreenVolumeMask = 8, CubeEnvironment = 9, WorldVolumeMask = 11, SkyInscatter = 12, Projection = 13, SkyIslandShadow = 14, Darkness = 15,
+        DepthBuffer = 7, WorldShadowHeight = 8, CubeEnvironment = 9, ScreenVolumeMask = 11, SkyInscatter = 12, Projection = 13, SkyIslandShadow = 14, Darkness = 15,
         PreShadow = 16, PreMisc = 18, LocalReflection = 25,
         CloudNoise = 26, SkyColor = 27, LightPrePass = 28;
 
@@ -17,9 +17,9 @@ internal sealed class PreShadingTextures(GpuApi gl) : IDisposable
     readonly uint _white = ConstantTextures.Rgba(gl, 1f, 1f, 1f, 1f);
     readonly uint _blackArray = ConstantTextures.RgbaArray(gl, 0f, 0f, 0f, 0f);
 
-    // The screen-space volume mask as one texel, which the field program samples at the pixel's own coordinates: its green channel weighs the low fog (YFog)
-    // and its blue the fx fog and the palette's volume tint. The game's pass that fills it is not run, so one share stands for the whole scene.
-    readonly uint _volumeMask = ConstantTextures.Rgba(gl, 0f, 0f, 0f, 0f);
+    // The screen-space volume mask as one texel, sampled at the pixel's own coordinates: red is how much of the air is sunlit, green weighs the low fog (YFog)
+    // and blue the fx fog and the palette's volume tint. Without the mask pass the air is all lit and one share stands for the whole scene.
+    readonly uint _volumeMask = ConstantTextures.Rgba(gl, 1f, 0f, 0f, 0f);
     float _volumeShare = -1f;
 
     // Past a cascade's edge the depth is the far plane's, so a lookup there is lit rather than shadowed by the edge texel. The array keeps its own sampling.
@@ -36,7 +36,7 @@ internal sealed class PreShadingTextures(GpuApi gl) : IDisposable
         if (volumeShare != _volumeShare)
         {
             _volumeShare = volumeShare;
-            float* texel = stackalloc float[] { 0f, volumeShare, volumeShare, 0f };
+            float* texel = stackalloc float[] { 1f, volumeShare, volumeShare, 0f };
             gl.BindTexture(TextureTarget.Texture2D, _volumeMask);
             gl.TexSubImage2D(TextureTarget.Texture2D, 0, 0, 0, 1, 1, PixelFormat.Rgba, PixelType.Float, texel);
         }
@@ -58,7 +58,7 @@ internal sealed class PreShadingTextures(GpuApi gl) : IDisposable
         gl.BindTextureAt(SkyInscatter, skyInscatter != 0 ? skyInscatter : _black);
         VolumeMaskHandle = volumeMask != 0 ? volumeMask : _volumeMask;
         gl.BindTextureAt(ScreenVolumeMask, VolumeMaskHandle);
-        gl.BindTextureAt(WorldVolumeMask, _blackArray, TextureTarget.Texture2DArray);
+        gl.BindTextureAt(WorldShadowHeight, _black);
         gl.BindTextureAt(DepthBuffer, targets.GBufferDepth.Handle);
         gl.BindTextureAt(LocalReflection, entranceThickness != 0 ? entranceThickness : _black);
         foreach (int unit in new[] { SkyIslandShadow, Darkness, CloudNoise })
