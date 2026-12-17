@@ -18,6 +18,7 @@ static class TotkBenchOptions
             totk.ShotName = shot;
             var found = renderer.Environment.Shots.Get(shot);
             Console.WriteLine(found?.ToString() ?? $"no cutscene shot named {shot}");
+            found?.ApplySun(renderer.Lighting);
         }
         if (options.TryGetValue("atmosphere", out var atmosphere))
             totk.AtmosphereIntensity = float.Parse(atmosphere);

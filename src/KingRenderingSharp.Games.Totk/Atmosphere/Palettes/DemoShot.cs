@@ -1,4 +1,5 @@
 using System.Numerics;
+using KingRenderingSharp.Content.Rendering.Lighting;
 
 namespace KingRenderingSharp.Games.Totk.Atmosphere.Palettes;
 
@@ -8,7 +9,7 @@ namespace KingRenderingSharp.Games.Totk.Atmosphere.Palettes;
 /// </summary>
 public sealed record DemoShot(
     string Name, float? FogDensity, float? FogStart, float? FogEnd, float? YFogDensity,
-    float? SunAzimuthDegrees, float? SunElevationDegrees, Vector3? CharacterSunScale, float? CharacterAmbientScale)
+    float? SunAzimuthDegrees, float? SunElevationDegrees, float? SunElevationFloorDegrees, Vector3? CharacterSunScale, float? CharacterAmbientScale)
 {
     internal static DemoShot From(string name, EnvPalette raw)
     {
@@ -16,6 +17,7 @@ public sealed record DemoShot(
         return new DemoShot(name,
             Gated("IsFog", "FogDensity"), Gated("IsFogNear", "FogNear"), Gated("IsFogFar", "FogFar"), Gated("IsYFog", "YFogDensity"),
             Gated("IsDirectSunAzimuth", "DirectSunAzimuth"), Gated("IsDirectSunElevation", "DirectSunElevation"),
+            Gated("IsDirectSunElevationClamp", "DirectSunElevationClamp"),
             SunScale(raw), Gated("IsCharAmbScale", "CharAmbScale"));
     }
 
@@ -29,6 +31,19 @@ public sealed record DemoShot(
             scale *= new Vector3(
                 raw.GetFloat("CharMainLightScaleR", 1f), raw.GetFloat("CharMainLightScaleG", 1f), raw.GetFloat("CharMainLightScaleB", 1f));
         return scale;
+    }
+
+    // Aims the host's sun as the shot does. The game turns its azimuth from +Z toward +X, a quarter turn from the renderer's, and
+    // keeps the sun at least as high as the floor.
+    public void ApplySun(LightingContext lighting)
+    {
+        const float Radians = MathF.PI / 180f;
+        if (SunAzimuthDegrees is { } azimuth)
+            lighting.SunAzimuth = (azimuth - 90f) * Radians;
+        if (SunElevationDegrees is { } elevation)
+            lighting.SunElevation = elevation * Radians;
+        if (SunElevationFloorDegrees is { } floor)
+            lighting.SunElevation = MathF.Max(lighting.SunElevation, floor * Radians);
     }
 
     // The palette with this shot's fog in place of its own.

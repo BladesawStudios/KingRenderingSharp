@@ -1,3 +1,4 @@
+using KingRenderingSharp.Content.Rendering.Lighting;
 using KingRenderingSharp.Games.Totk.Atmosphere.Palettes;
 
 namespace KingRenderingSharp.Games.Totk.Tests;
@@ -41,5 +42,29 @@ public class DemoShotSunScaleTests
         Assert.Equal(new System.Numerics.Vector3(2f), Shot(("IsCharMainLightScale", true), ("CharMainLightScale", 2.0)).CharacterSunScale);
         Assert.Equal(new System.Numerics.Vector3(1f, 2f, 4f), Shot(("IsCharMainLightScale", true), ("CharMainLightScale", 2.0),
             ("IsCharMainLightScaleRGB", true), ("CharMainLightScaleR", 0.5), ("CharMainLightScaleB", 2.0)).CharacterSunScale);
+    }
+}
+
+public class DemoShotSunTests
+{
+    // The game aims the sun at (cos e sin a, sin e, cos e cos a); the renderer's azimuth turns from +X toward -Z.
+    [Fact]
+    public void TheShotsSunPointsWhereTheGamesDoes()
+    {
+        var shot = DemoShot.From("shot", new EnvPalette("shot", new Dictionary<string, object?>
+        {
+            ["IsDirectSunAzimuth"] = true, ["DirectSunAzimuth"] = 30.0,
+            ["IsDirectSunElevation"] = true, ["DirectSunElevation"] = 10.0,
+            ["IsDirectSunElevationClamp"] = true, ["DirectSunElevationClamp"] = 20.0,
+        }));
+        var lighting = new LightingContext();
+
+        shot.ApplySun(lighting);
+
+        float a = float.DegreesToRadians(30f), e = float.DegreesToRadians(20f);
+        var direction = SunDirection.FromElevationAzimuth(lighting.SunElevation, lighting.SunAzimuth);
+        Assert.Equal(MathF.Cos(e) * MathF.Sin(a), direction.X, 5);
+        Assert.Equal(MathF.Sin(e), direction.Y, 5);
+        Assert.Equal(MathF.Cos(e) * MathF.Cos(a), direction.Z, 5);
     }
 }
