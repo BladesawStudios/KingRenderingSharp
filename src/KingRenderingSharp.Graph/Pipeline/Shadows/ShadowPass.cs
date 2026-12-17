@@ -61,14 +61,17 @@ internal sealed class ShadowPass
         _gl.DepthFunc(DepthFunction.Less);
         _gl.DepthMask(true);
 
-        // Depth only: a shape with a Z-only program uses it (the game's own cheap variant, still alpha-testing cutouts), the rest fall back to the G-buffer program.
+        // Depth only: a shape whose vertices move for shadows has a program of its own, one with a Z-only program uses that (the game's own cheap variant,
+        // still alpha-testing cutouts), and the rest fall back to the G-buffer program.
+
         drawer.Merged.BeginCollecting();
         foreach (var group in groups)
         {
             group.BindUbos(resources);
             foreach (var sh in group.Shapes)
             {
-                group.Draw(drawer, sh, sh.HasZOnly ? ShapeProgram.ZOnly : ShapeProgram.GBuffer);
+                group.Draw(drawer, sh, sh.ShadowProgram != 0 ? ShapeProgram.Shadow : sh.HasZOnly ? ShapeProgram.ZOnly : ShapeProgram.GBuffer);
+
             }
         }
         drawer.Merged.Flush();

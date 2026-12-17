@@ -19,7 +19,8 @@ namespace KingRenderingSharp.Packing;
 static class PackPreparer
 {
     static readonly object ExportGate = new();
-    static readonly string[] Passes = ["gsys_assign_gbuffer", "gsys_assign_zonly", "gsys_assign_material"];
+    static readonly string[] Passes = ["gsys_assign_gbuffer", "gsys_assign_zonly", "gsys_assign_material", PackModelSource.MovedShadowAssign];
+
 
     // A host names a model file for the file it came from and the hash of its bytes (Animal_Bass-3BFC81E3A401); the stem of the file is what the game's Tex files are named for.
     static string OriginalStem(string name)

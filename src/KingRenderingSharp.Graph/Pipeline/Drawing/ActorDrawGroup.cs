@@ -44,12 +44,23 @@ internal readonly record struct ActorDrawGroup(IReadOnlyList<Ubo> Uniforms, Vect
     public void Draw(ShapeDrawer drawer, LoadedShape shape, ShapeProgram which)
     {
         // Asked for only where it is used: a shape given up for the merged draw has its vertex arrays made again by being asked.
-        uint Vao() => which switch { ShapeProgram.ZOnly => shape.ZOnlyVao, ShapeProgram.Forward => shape.ForwardVao, _ => shape.GBufferVao };
-        var samplers = which switch { ShapeProgram.ZOnly => shape.ZOnlySamplers, ShapeProgram.Forward => shape.ForwardSamplers, _ => shape.GBufferSamplers };
+        uint Vao() => which switch
+        {
+            ShapeProgram.ZOnly => shape.ZOnlyVao, ShapeProgram.Shadow => shape.ShadowVao, ShapeProgram.Forward => shape.ForwardVao, _ => shape.GBufferVao,
+        };
+        var samplers = which switch
+        {
+            ShapeProgram.ZOnly => shape.ZOnlySamplers, ShapeProgram.Shadow => shape.ShadowSamplers, ShapeProgram.Forward => shape.ForwardSamplers, _ => shape.GBufferSamplers,
+        };
+
 
         if (Batch is not { } batch)
         {
-            uint program = which switch { ShapeProgram.ZOnly => shape.ZOnlyProgram, ShapeProgram.Forward => shape.ForwardProgram, _ => shape.GBufferProgram };
+            uint program = which switch
+            {
+                ShapeProgram.ZOnly => shape.ZOnlyProgram, ShapeProgram.Shadow => shape.ShadowProgram, ShapeProgram.Forward => shape.ForwardProgram, _ => shape.GBufferProgram,
+            };
+
             drawer.Draw(program, Vao(), shape.MaterialBlock, samplers, shape.IndexCount, shape.SamplerOverrides);
             return;
         }
@@ -60,7 +71,12 @@ internal readonly record struct ActorDrawGroup(IReadOnlyList<Ubo> Uniforms, Vect
         if (drawer.Merged.TryAdd(which, shape, batch, runs))
             return;
         EnsureInstancedPrograms(drawer.Programs, shape);
-        uint instanced = which switch { ShapeProgram.ZOnly => shape.InstancedZOnlyProgram, ShapeProgram.Forward => shape.InstancedForwardProgram, _ => shape.InstancedGBufferProgram };
+        uint instanced = which switch
+        {
+            ShapeProgram.ZOnly => shape.InstancedZOnlyProgram, ShapeProgram.Shadow => shape.InstancedShadowProgram,
+            ShapeProgram.Forward => shape.InstancedForwardProgram, _ => shape.InstancedGBufferProgram,
+        };
+
         drawer.DrawInstanced(instanced, Vao(), shape, samplers, batch, runs);
     }
 
@@ -73,6 +89,9 @@ internal readonly record struct ActorDrawGroup(IReadOnlyList<Ubo> Uniforms, Vect
             shape.InstancedGBufferProgram = programs.LoadInstanced(shape.GBufferShaderName);
         if (!string.IsNullOrEmpty(shape.ZOnlyShaderName))
             shape.InstancedZOnlyProgram = programs.LoadInstanced(shape.ZOnlyShaderName);
+        if (!string.IsNullOrEmpty(shape.ShadowShaderName))
+            shape.InstancedShadowProgram = programs.LoadInstanced(shape.ShadowShaderName);
+
         if (!string.IsNullOrEmpty(shape.ForwardShaderName))
             shape.InstancedForwardProgram = programs.LoadInstanced(shape.ForwardShaderName, isForwardProgram: true);
     }

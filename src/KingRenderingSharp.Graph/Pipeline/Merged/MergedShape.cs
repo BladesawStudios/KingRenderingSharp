@@ -24,8 +24,14 @@ internal sealed class MergedShape(MergedDrawing owner, GeometrySlice geometry, i
 
     public int ZOnlyTextures { get; set; } = -1;
 
+    public int ShadowTextures { get; set; } = -1;
+
+
     // The merged program of each variant, 0 where it has none: null until asked for.
     public uint? GBufferProgram { get; set; }
 
     public uint? ZOnlyProgram { get; set; }
+
+    public uint? ShadowProgram { get; set; }
+
 }

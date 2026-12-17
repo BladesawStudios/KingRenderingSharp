@@ -135,6 +135,8 @@ internal sealed unsafe partial class MergedDrawing : IDisposable
             _materials!.Remove(shape.MaterialBlock, merged.MaterialBase);
             if (merged.GBufferTextures >= 0) _textures!.Remove(merged.GBufferTextures);
             if (merged.ZOnlyTextures >= 0) _textures!.Remove(merged.ZOnlyTextures);
+            if (merged.ShadowTextures >= 0) _textures!.Remove(merged.ShadowTextures);
+
             shape.Merged = null;
         }
     }

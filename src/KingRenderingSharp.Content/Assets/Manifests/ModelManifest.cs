@@ -17,7 +17,8 @@ internal sealed class ModelManifest
     internal void ClampEyes()
     {
         foreach (var shape in Shapes.Where(s => s.Material.Contains("eye", StringComparison.OrdinalIgnoreCase)))
-            foreach (var sampler in shape.Samplers.Concat(shape.ZOnlySamplers).Concat(shape.MaterialSamplers))
+            foreach (var sampler in shape.Samplers.Concat(shape.ZOnlySamplers).Concat(shape.ShadowSamplers).Concat(shape.MaterialSamplers))
+
                 (sampler.WrapU, sampler.WrapV) = ("Clamp", "Clamp");
     }
 

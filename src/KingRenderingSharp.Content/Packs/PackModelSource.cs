@@ -26,6 +26,11 @@ internal sealed partial class PackModelSource : IModelSource
 {
     static readonly string[] Passes = ["gbuffer", "zonly", "material"];
 
+    // The variant that draws the shadow of a material whose vertex program moves it for shadows only; the plain depth program leaves it where it is.
+    internal const string MovedShadowAssign = "gsys_assign_dynamic2";
+    const string MovesShadowOption = "o_vtx_position_modify_shadow_only", ShadowPassName = "dynamic2";
+
+
     // o_material_behave to the deferred pass whose materials carry that value; 1 is shared by chara_metal, clear and debug_simple and 2 by the field family.
     static readonly Dictionary<string, string> BehaveToPass = new()
     {
@@ -135,8 +140,10 @@ internal sealed partial class PackModelSource : IModelSource
             else Problems.Add($"{materialName}: no shader file holds the shading model {shading}");
         }
 
-        foreach (string pass in Passes)
+        bool movesShadow = material.Choices.Any(c => c.Key == MovesShadowOption && c.Value == "1");
+        foreach (string pass in movesShadow ? [.. Passes, ShadowPassName] : Passes)
         {
+
             int program = preparedModel is not null && lookup is not null ? Select(lookup, material, shape.SkinCount, pass) : -1;
             if (program >= 0 && _programs.Text(shading, program) is (null, null))
             {
@@ -148,8 +155,12 @@ internal sealed partial class PackModelSource : IModelSource
             samplers[pass] = program >= 0 ? Samplers(preparedModel!, program, material) : [];
         }
 
+        int shadow = selected.GetValueOrDefault(ShadowPassName, -1);
         List<(int Location, string Name)> inputs = selected["gbuffer"] >= 0 ? Inputs(_programs.Text(shading, selected["gbuffer"]).Vertex) : [];
+        // The shadow variant reads the vertex colour it moves by, which the G-buffer program may not.
+        if (shadow >= 0) inputs = [.. inputs.UnionBy(Inputs(_programs.Text(shading, shadow).Vertex), i => i.Location).OrderBy(i => i.Location)];
         inputs = [.. inputs.Where(i => KingVertexLayout.Attributes.Any(a => a.Location == i.Location))];
+
         string behave = ResolveOption(material, lookup, "o_material_behave");
         string materialFile = RegisterMaterial(material, materialName, shading, selected);
 
@@ -177,6 +188,10 @@ internal sealed partial class PackModelSource : IModelSource
             MaterialFile = materialFile,
             Samplers = samplers["gbuffer"],
             ZOnlySamplers = samplers["zonly"],
+            ShadowShader = shadow >= 0 ? $"{shading}_prog{shadow}_extracted" : "",
+            ShadowSamplers = samplers.GetValueOrDefault(ShadowPassName) ?? [],
+            CastsShadow = RenderInfo(material, "gsys_dynamic_depth_shadow") != "0" || RenderInfo(material, "gsys_static_depth_shadow") == "1",
+
             MaterialShader = $"{shading}_prog{selected["material"]}_extracted",
             MaterialSamplers = samplers["material"],
             RenderState = RenderStateOf(material),

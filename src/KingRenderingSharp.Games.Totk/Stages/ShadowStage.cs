@@ -24,6 +24,9 @@ internal sealed partial class ShadowStage(StageServices services, TerrainRendere
     // The constant part of the cascades' polygon offset, in the depth buffer's own units, which goes with the slope-scaled part the settings hold.
     const float ConstantOffset = 2f;
 
+    // The slope-scaled offset a character's own map is drawn with: the game's is not known.
+    const float CharacterSlopeOffset = 2f;
+
     // How many of a cascade's texels a mover's radius has to span to be drawn into it.
     const float SmallestMoverTexels = 2f;
 
