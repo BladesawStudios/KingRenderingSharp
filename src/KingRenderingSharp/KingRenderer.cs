@@ -250,6 +250,10 @@ public sealed class KingRenderer : IDisposable
         foreach (var actor in _actors)
             actor.ApplyMaterialAnimations();
         var inputs = RenderActor.BuildRenderInputs(_actors, deltaSeconds, FrameId);
+        if (Totk.UseFieldHaze && Lighting.Background == BackgroundMode.Sky)
+            Effects.Surround(FieldHazeEffect.File, FieldHazeEffect.Sets, camera.Eye);
+        else
+            Effects.ClearSurroundings();
         return new FrameRequest(camera, Lighting, Environment.Resolve(Totk, Terrain, Gloom), inputs,
             AoRadius, ShadowBias, Highlight, _instances, ShadowFocus, ShadowCascades, ShadowSliceEnds) { Effects = Effects };
     }

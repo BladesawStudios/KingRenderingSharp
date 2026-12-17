@@ -50,8 +50,8 @@ internal static class SystemExporter
             Step("terrain water", () => log($"{TerrainWaterExporter.Export(opened, romfs, layout, log)} terrain water files written to {layout.Shaders}"));
             Step("effects", () =>
             {
-                (int emitters, int haze) = EffectExporter.Export(opened, layout, log);
-                log($"{emitters} effect emitters and {haze} field haze levels written to {layout.Effects}");
+                int emitters = EffectExporter.Export(opened, layout, log);
+                log($"{emitters} effect emitters written to {layout.Effects}");
             });
             // The renderer cannot start without the HDR compose shader.
             if (!File.Exists(Path.Combine(layout.Shaders, "agl_hdr_compose.vert")))
