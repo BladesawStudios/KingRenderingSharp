@@ -20,7 +20,9 @@ internal sealed class BloomPass : IDisposable
         new(1f, 0.48f, 0.30f, 0.00f),
     ];
     public static readonly Vector3 ComposeColor = new(1.0f, 0.935f, 0.833f);
-    public static readonly Vector3 Balance = Vector3.One;
+    // Rec. 601 luma, as agl weighs the threshold; the width is master_field.baglblm's.
+    static readonly Vector3 Balance = new(0.298912f, 0.586611f, 0.114478f);
+    const float ThresholdWidth = 0.1f;
 
     static readonly string BrightFragmentSource = GlslFiles.Load("Pipeline/Bloom/Bright.frag");
     static readonly string BlurFragmentSource = GlslFiles.Load("Pipeline/Bloom/Blur.frag");
@@ -69,6 +71,7 @@ internal sealed class BloomPass : IDisposable
         _gl.UseProgram(_brightProgram);
         _gl.SetVec3(_brightProgram, "uBalance", Balance);
         _gl.SetFloat(_brightProgram, "uThreshold", threshold);
+        _gl.SetFloat(_brightProgram, "uWidth", ThresholdWidth);
         _gl.SetFloat(_brightProgram, "uClamp", clamp);
         _gl.BindTextureUniform(_brightProgram, "t", 0, source.Handle);
         resources.DrawFullscreenTriangle();

@@ -14,6 +14,7 @@ Conclusions only, from the game binary (Ghidra), GPU captures (RenderDoc) and th
 ## Environment palettes
 
 - About 130 palettes in `Pack/EnvPalette.pack.zs` (BYML, one per place, weather and time of day) author the sky's look: fog colours and a second height fog, bloom, sun colour, two cloud shading sets, the Rayleigh and Mie amplifiers, and exposure.
+- agl's bloom mask is `c * min(clamp / lum, 1) * saturate((lum - threshold) / width)` with Rec. 601 luma, not a subtraction, so a bright colour blooms at nearly full strength. The width is 0.1 (`master_field.baglblm`); the palette gives threshold, clamp and intensity. Its blur and level colours are the ones `BloomPass` already used.
 - `EnvPaletteTimeTable.pack.zs` holds the schedule that picks a palette by time of day.
 - The sun moves with the clock, so a palette is never lit from a different sun (`PaletteSun`).
 
