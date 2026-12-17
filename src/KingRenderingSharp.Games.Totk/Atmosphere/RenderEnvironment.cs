@@ -18,8 +18,6 @@ public sealed class RenderEnvironment
 
     public CloudPostFx CloudPostFx { get; private set; } = CloudPostFx.Default;
 
-    public ColorCorrectionPostFx ColorCorrection { get; private set; } = ColorCorrectionPostFx.Default;
-
     public CloudWeather CloudWeather { get; private set; } = CloudWeather.Empty;
 
     public HdrComposeParam HdrCompose { get; private set; } = HdrComposeParam.Default;
@@ -34,7 +32,7 @@ public sealed class RenderEnvironment
         DungeonEntrance = DungeonEntranceParam.Load(rom);
         Palettes = EnvPaletteLibrary.Load(rom);
         Shots = DemoShotLibrary.Load(rom);
-        (SkyPostFx, CloudPostFx, ColorCorrection) = SkyPostFxLibrary.Load(rom);
+        (SkyPostFx, CloudPostFx) = SkyPostFxLibrary.Load(rom);
         CloudWeather = CloudWeather.Load(rom);
     }
 
@@ -44,7 +42,7 @@ public sealed class RenderEnvironment
         var shot = Shots.Get(settings.ShotName);
         if (shot is not null)
             palette = shot.ApplyFog(palette);
-        return new(palette, SkyPostFx, CloudPostFx, ColorCorrection, terrain, settings, CloudWeather, HdrCompose, DungeonEntrance, gloom, shot);
+        return new(palette, SkyPostFx, CloudPostFx, terrain, settings, CloudWeather, HdrCompose, DungeonEntrance, gloom, shot);
     }
 
 

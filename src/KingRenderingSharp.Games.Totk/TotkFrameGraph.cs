@@ -79,7 +79,6 @@ internal sealed class TotkFrameGraph : IFrameGraph, IDeferredDebug
             Own(new LensFlareStage(services)),
             new SnapshotStage(2),
             Own(new TonemapStage(services)),
-            Own(new ColorCorrectionStage(services)),
             Own(new HighlightStage(services)),
         ];
     }

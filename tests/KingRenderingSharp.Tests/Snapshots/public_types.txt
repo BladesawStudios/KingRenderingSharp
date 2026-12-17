@@ -73,7 +73,6 @@ Games.Totk.Atmosphere.Clouds.CloudWeather
 Games.Totk.Atmosphere.Clouds.CloudWeatherValue
 Games.Totk.Atmosphere.DungeonEntranceParam
 Games.Totk.Atmosphere.HdrComposeParam
-Games.Totk.Atmosphere.Palettes.ColorCorrectionPostFx
 Games.Totk.Atmosphere.Palettes.DemoShot
 Games.Totk.Atmosphere.Palettes.DemoShotLibrary
 Games.Totk.Atmosphere.Palettes.EnvPalette
