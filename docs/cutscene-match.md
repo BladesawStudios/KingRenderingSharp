@@ -8,13 +8,14 @@ is missing. Values come from the game's files or code; do not add an effect fitt
 
 ```
 dotnet run -c Release --project tests/KingRenderingSharp.TestBench -- --game totk --romfs <romfs> --actor Dm_Npc_Zelda_AncientHyrule \
-  --cascades 1 --size 1920 --fov 30 --grid 0 --hide Eye_Iris,Eye_Pupil,Eye_Rim,Eye_Highlight --background sky \
+  --cascades 1 --size 1920 --height 1080 --fov 17.14 --grid 0 --hide Eye_Iris,Eye_Pupil,Eye_Rim,Eye_Highlight --background sky \
   --palette Dm_ZE_0010 --shot Dm_ZE_0010_C19 --clip Default_Wait --eye 0.05,1.62,1.91 --look 0.05,1.608,0 --azimuth -0.75 \
   --face Face_Default_Surprise_Talk_Wait=0,Face_Default_Normal_Wait=0@Lip+Chin+Cheek+Teeth \
   --palette-set "BgDifColor=1,0.9075,0.738,0.6" --bloom 0.75 --saturation 1.1 --out shot.png
 ```
 
-Crop `1920:1080:0:420` to line up with the movie. For Sonia use `--actor Dm_Npc_Sonia`, `--azimuth -2.15 --sun 0.5` and the bone and
+This renders the movie's own 1920x1080 frame. Render it at that height, not as a square cropped to it: the game sizes its toon edge by the view's height
+(`DynamicResolutionRatio` is the height over 900), so a 1920 square draws the hair's rim and edge shading 1.78 times as wide as the movie's. For Sonia use `--actor Dm_Npc_Sonia`, `--azimuth -2.15 --sun 0.5` and the bone and
 camera values in the git history of this file. `--hide` takes a comma list; `--view Normal` shows the surface normals; a repeated
 option crashes the bench.
 
@@ -85,7 +86,12 @@ the band. It may be the game's screen-space contact shadow, or the room's lights
 (Prism) simulates hair, not KRS, so on the bench it hangs as the model leaves it, and its strands fall differently from the movie's. A higher sun also has
 the hair shadow the face, as in the movie, but none matches its shapes.
 
-### 10. Hair brightness and shade
-Our hair is brighter, and its blue clips to 0 where the movie's keeps some (240, 170, 0 against 202, 152, 20). More of the movie's hair
-is in shade. No sun direction gives that and keeps the face lit as the movie does, and smaller shadow offsets change nothing visible, so
-it is not yet explained (see issue 9 for the strands' shape).
+### 10. Hair brightness, rim and shade
+Our hair is brighter, and its blue clips to 0 where the movie's keeps some (240, 170, 0 against 202, 152, 20).
+
+The pale lines along the hair's edges, and its small dark edge patches, are one screen-space term of `deferred_chara_hair`: it reads the
+depth a few pixels along the surface's screen normal and along the light, and lights or darkens the edge by what it finds. The hair's
+G-buffer program hard-codes the width (bits 2 to 4 of the normal buffer's flag byte, `232`, code 2), and the resolve scales it by
+`DynamicResolutionRatio` over the view depth and `tan(fovy / 2)`. Rendered at the movie's 1080 lines, the inner rims thin out much as the
+movie's do. The larger dark areas on the movie's hair are shadow-map shadows from the strands above, and their size follows the strands'
+shape (issue 9).

@@ -24,7 +24,7 @@ string Option(string key, string fallback) => options.TryGetValue(key, out var v
 
 if (!options.TryGetValue("romfs", out var romfs) || !options.TryGetValue("actor", out var actorName))
 {
-    Console.Error.WriteLine("usage: --game totk|botw --romfs <dir> --actor <name> [--cache <dir>] [--out <png>] [--size <px>] " +
+    Console.Error.WriteLine("usage: --game totk|botw --romfs <dir> --actor <name> [--cache <dir>] [--out <png>] [--size <px>] [--height <px>] " +
         "[--background sky|color] [--sun <radians>] [--azimuth <radians>] [--lookup <degrees>] [--exposure <x>] [--probe 1] [--slices <m,m>] [--gloom <box size>] [--frames <n>] [--instances <n> [--spacing <x>]] " +
         "[--crowd <n> [--crowd-spacing <m>]] [--shadowmap automatic|shared|own] [--motion <frames> [--step x,y,z] [--follow 1] [--measure <view>] [--motion-map <png>]] [--grid 0|1] [--floor <actor> [--floor-at x,y,z]] [--clip <name>] [--bones <bone>=<x,y,z degrees>;...] [--bone-points 1] [--effect <file>:<set>;... [--effect-at x,y,z] [--effect-frames <n>]] [--with <model>,...] [--eye x,y,z] [--look x,y,z] [--fov <degrees>] [--only <shape>] [--hide <shape>,...] [--variations 0|1] [--hold <animation>=<frame>,...] [--background color [--background-color r,g,b]] [--face <clip>=<frame>[@<bone prefix>+...],...] " +
         (Option("game", "totk") == "totk" ? TotkBenchOptions.Usage : ""));
@@ -33,6 +33,8 @@ if (!options.TryGetValue("romfs", out var romfs) || !options.TryGetValue("actor"
 
 string game = Option("game", "totk").ToLowerInvariant();
 int size = int.Parse(Option("size", "768"));
+// The picture's height, for a frame that is not square; the size is then its width. The game sizes some screen-space offsets by the height.
+int height = int.Parse(Option("height", size.ToString()));
 string outPath = Path.GetFullPath(Option("out", $"{game}_{actorName}.png"));
 var cache = options.TryGetValue("cache", out var cacheDir) ? new CacheLayout(cacheDir) : CacheLayout.Default;
 
@@ -66,7 +68,7 @@ await EffectBench.PrepareAsync(romfs, cache, effects);
 var window = Window.Create(WindowOptions.Default with
 {
     IsVisible = false,
-    Size = new(size, size),
+    Size = new(size, height),
     API = new GraphicsAPI(ContextAPI.OpenGL, ContextProfile.Core, ContextFlags.ForwardCompatible, new APIVersion(4, 5)),
 });
 window.Initialize();
@@ -166,7 +168,7 @@ if (options.ContainsKey("check-terrain-programs"))
 }
 
 using var rom = TotkRom.Open(romfs);
-var renderer = new KingRenderer(gl, cache, rom, initialWidth: size, initialHeight: size);
+var renderer = new KingRenderer(gl, cache, rom, initialWidth: size, initialHeight: height);
 renderer.Lighting.Background = Option("background", "sky") == "color" ? BackgroundMode.Color : BackgroundMode.Sky;
 // The colour backdrop's linear HDR colour, standing in for scenery that is not drawn.
 if (options.TryGetValue("background-color", out var backgroundColor))
@@ -353,7 +355,7 @@ if (options.TryGetValue("shadowmap", out var shadowMap))
 
 // Several frames: the sky bake, shadow cache and exposure probe settle over the first few.
 for (int i = 0; i < 4; i++)
-    renderer.Render(camera, size, size, 1f / 60f);
+    renderer.Render(camera, size, height, 1f / 60f);
 if (effects.Length > 0)
     EffectBench.Report(renderer);
 
@@ -379,7 +381,7 @@ if (options.ContainsKey("gloom"))
     GloomBench.Report(renderer);
 
 byte[] rgba = renderer.View.ReadOutputRgba8();
-PngWriter.WriteRgba(outPath, size, size, rgba);
+PngWriter.WriteRgba(outPath, size, height, rgba);
 
 var draws = renderer.Pipeline.DrawCounts;
 Console.WriteLine($"actor draws: {draws.Calls} calls with {draws.Commands} commands, {draws.TextureBinds} texture binds, {draws.ProgramSwitches} program switches");
