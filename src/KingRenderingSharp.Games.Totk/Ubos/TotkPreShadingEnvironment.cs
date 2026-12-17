@@ -16,17 +16,20 @@ static class TotkPreShadingEnvironment
     // The depth a shadow lookup is compared at less than the surface's own, in the cascade's depth range.
     public const float DepthBias = 0.0005f;
 
-    // The tangent offset at grazing light. Millimetres only: centimetres move the lookup off a face and light parts that should be shaded.
-    const float GrazingOffsetMetres = 0.004f;
+    // How far a character's lookup is moved along its normal's tangent, in metres: more through a long lens than a wide one, between two half-angles.
+    const float LongLensOffset = 0.01f, WideLensOffset = 0.005f, LongLensDegrees = 5f, WideLensDegrees = 25f;
 
-    // The share of the shadow normal that comes from the G-buffer, against the one derived from depth, and the exponent on the grazing falloff.
-    const float GBufferNormalShare = 1f, GrazingExponent = 2f;
+    // The field's offset at grazing light in metres, its growth per metre of depth, and the exponent on its falloff. A character's has no falloff.
+    const float FieldGrazingOffset = 0.05f, FieldOffsetGrowth = 0.15f, FieldGrazingExponent = 2f, CharacterGrazingExponent = 0f;
+
+    // The shadow normal is the G-buffer's and the one derived from depth, added and normalised.
+    const float GBufferNormalShare = 1f, DepthNormalShare = 1f;
 
     // The scene's environment block with these slots set, kept apart so nothing else that reads the block sees them.
-    public static Ubo From(ReadOnlyMemory<byte> environment, string key, PreShadingFog fog, Vector3 entranceSky, Vector3 entranceGround, DungeonEntranceParam entrance, int cascadeSize)
+    public static Ubo From(ReadOnlyMemory<byte> environment, string key, PreShadingFog fog, Vector3 entranceSky, Vector3 entranceGround, DungeonEntranceParam entrance, int cascadeSize, float fovRadians)
     {
         var block = new UboWriter(Spec, environment.Span);
-        Write(block, cascadeSize);
+        Write(block, cascadeSize, fovRadians);
         WriteFog(block, fog);
         WriteEntrance(block, entranceSky, entranceGround, entrance);
         WriteVolumeFog(block, fog);
@@ -77,7 +80,7 @@ static class TotkPreShadingEnvironment
         block.Set(EntranceHazeShape, -param.FogStart * scale, scale, param.FogDamp, 0f);
     }
 
-    static void Write(UboWriter block, int cascadeSize)
+    static void Write(UboWriter block, int cascadeSize, float fovRadians)
     {
         block.Set(HeightFade, 0f, 0f, 0f, 0f);
         block.Set(DarknessMapTransform, 0f, 0f, 0f, 0f);
@@ -85,15 +88,20 @@ static class TotkPreShadingEnvironment
         float fadeScale = 1f / (SunShadowFade.End - SunShadowFade.Start), fadeBias = -SunShadowFade.Start * fadeScale;
         block.Set(ShadowFarFade, fadeScale, fadeBias, fadeScale, fadeBias);
 
-        block.Set(ShadowDepthBias, 0, GrazingOffsetMetres);
+        block.Set(ShadowDepthBias, 0, CharacterOffset(fovRadians));
         block.Set(ShadowDepthBias, 1, DepthBias);
-        // The field and water programs read their bias from a slot of their own, and take no grazing offset from it.
-        block.Set(FieldShadowDepthBias, 0f, 0f, DepthBias, 0f);
+        // The field and water programs read their offset and bias from a slot of their own.
+        block.Set(FieldShadowDepthBias, FieldGrazingOffset, FieldOffsetGrowth, DepthBias, 0f);
         float texel = 1f / cascadeSize;
         block.Set(ShadowTexel, 0, texel);
         block.Set(ShadowTexel, 1, texel);
-        block.Set(ShadowNormalBlend, 0, GBufferNormalShare);
-        block.Set(ShadowNormalBlend, 1, 1f - GBufferNormalShare);
-        block.Set(ShadowNormalBlend, 2, GrazingExponent);
+        block.Set(ShadowNormalBlend, GBufferNormalShare, DepthNormalShare, CharacterGrazingExponent, FieldGrazingExponent);
+    }
+
+    static float CharacterOffset(float fovRadians)
+    {
+        float narrow = MathF.Tan(float.DegreesToRadians(LongLensDegrees)), wide = MathF.Tan(float.DegreesToRadians(WideLensDegrees));
+        float widening = Math.Clamp((MathF.Tan(fovRadians * 0.5f) - narrow) / (wide - narrow), 0f, 1f);
+        return float.Lerp(LongLensOffset, WideLensOffset, widening);
     }
 }

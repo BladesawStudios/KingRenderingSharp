@@ -41,11 +41,11 @@ static class TotkEnvironmentLayout
     public const int DarknessBlend = 46;                      // .x keeps the surface lit; .y and .z bound the darkness map <- read
     public const int ShadowFarFade = 48;                      // .xy for the nearer cascades, .zw for the last: scale and bias of the fade to lit  <- read
     public const int AmbientHeightAttenuation = 47;
-    public const int ShadowDepthBias = 50;                    // .x the tangent offset at grazing light, in metres; .y the depth bias <- read
+    public const int ShadowDepthBias = 50;                    // .x a character's tangent offset, in metres; .y the depth bias <- read
     public const int FieldShadowDepthBias = 51;               // .x grazing offset, .y its growth per metre of depth, .z depth bias <- read by preshading_field
     public const int ShadowMapDimensions = 52;
     public const int ShadowTexel = 56;                        // .xy one cascade texel in uv                                <- read
-    public const int ShadowNormalBlend = 57;                  // .x the G-buffer normal's share, .y the depth-derived one's, .z the grazing exponent <- read
+    public const int ShadowNormalBlend = 57;                  // .x the G-buffer normal's share, .y the depth-derived one's, .z a character's grazing exponent, .w the field's <- read
     public const int Unknown70 = 70;
     public const int VolumeMaskTint = 81;
 

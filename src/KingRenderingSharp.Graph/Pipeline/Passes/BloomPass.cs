@@ -7,8 +7,8 @@ using KingRenderingSharp.Content.Shaders;
 namespace KingRenderingSharp.Graph.Pipeline.Passes;
 
 /// <summary>
-/// A bright pass, four downsampled and blurred levels, and a weighted compose that feeds the game's own <c>agl_hdr_compose</c> through its
-/// <c>cBloom</c> sampler.
+/// agl's bloom: a bright mask, four halved and blurred levels, and a sum from the smallest level up, each enlarged into the next. It feeds the game's
+/// own <c>agl_hdr_compose</c> through its <c>cBloom</c> sampler.
 /// </summary>
 internal sealed class BloomPass : IDisposable
 {
@@ -43,15 +43,16 @@ internal sealed class BloomPass : IDisposable
     {
         _gl.Disable(EnableCap.DepthTest);
 
-        var source = hdrSource;
+        targets.BindColorTarget(targets.BloomMask);
+        DrawBright(resources, hdrSource, threshold, clamp);
+
+        var source = targets.BloomMask;
         for (int i = 0; i < RenderTargets.BloomLevelCount; i++)
         {
             var level = targets.BloomLevels[i];
             targets.BindColorTarget(level);
-            if (i == 0)
-                DrawBright(resources, source, threshold, clamp);
-            else
-                DrawBlur(resources, source, new Vector2(1f / level.Width, 0f));
+            // With no step the blur is a copy, and the filtered fetch averages the four texels each one covers.
+            DrawBlur(resources, source, Vector2.Zero);
             BlurLevel(resources, targets, level, targets.BloomTmp[i]);
             source = level;
         }
@@ -96,15 +97,26 @@ internal sealed class BloomPass : IDisposable
 
     void Compose(GLResourceCache resources, RenderTargets targets, float intensity)
     {
-        targets.BindColorTarget(targets.Bloom);
-        _gl.UseProgram(_composeProgram);
-        for (int i = 0; i < RenderTargets.BloomLevelCount; i++)
+        int last = RenderTargets.BloomLevelCount - 1;
+        var (coarse, coarseColor) = (targets.BloomLevels[last], Weighted(LevelColors[last]));
+        for (int i = last - 1; i >= 0; i--)
         {
-            _gl.BindTextureUniform(_composeProgram, $"l{i}", i, targets.BloomLevels[i].Handle);
-            _gl.SetVec4(_composeProgram, $"c{i}", LevelColors[i]);
+            DrawSum(resources, targets, targets.BloomTmp[i], targets.BloomLevels[i], Weighted(LevelColors[i]), coarse, coarseColor);
+            (coarse, coarseColor) = (targets.BloomTmp[i], Vector3.One);
         }
-        _gl.SetVec3(_composeProgram, "uCompose", ComposeColor);
-        _gl.SetFloat(_composeProgram, "uIntensity", intensity);
+        DrawSum(resources, targets, targets.Bloom, coarse, ComposeColor * intensity, coarse, Vector3.Zero);
+    }
+
+    static Vector3 Weighted(Vector4 color) => new Vector3(color.X, color.Y, color.Z) * color.W;
+
+    void DrawSum(GLResourceCache resources, RenderTargets targets, GpuTexture output, GpuTexture fine, Vector3 fineColor, GpuTexture coarse, Vector3 coarseColor)
+    {
+        targets.BindColorTarget(output);
+        _gl.UseProgram(_composeProgram);
+        _gl.BindTextureUniform(_composeProgram, "uFine", 0, fine.Handle);
+        _gl.BindTextureUniform(_composeProgram, "uCoarse", 1, coarse.Handle);
+        _gl.SetVec3(_composeProgram, "uFineColor", fineColor);
+        _gl.SetVec3(_composeProgram, "uCoarseColor", coarseColor);
         resources.DrawFullscreenTriangle();
     }
 }

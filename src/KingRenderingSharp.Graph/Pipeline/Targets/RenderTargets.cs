@@ -74,7 +74,8 @@ public sealed class RenderTargets : IDisposable
     public GpuTexture Behind { get; private set; }
     public GpuTexture MaterialIdCopy { get; private set; }
 
-    // Bloom pyramid: four levels, halved per level.
+    // Bloom: the bright mask at a quarter of the frame, then four levels, each half the one before.
+    public GpuTexture BloomMask { get; private set; }
     public GpuTexture[] BloomLevels { get; private set; } = [];
     public GpuTexture[] BloomTmp { get; private set; } = [];
 
@@ -278,13 +279,15 @@ public sealed class RenderTargets : IDisposable
     {
         BloomLevels = new GpuTexture[BloomLevelCount];
         BloomTmp = new GpuTexture[BloomLevelCount];
-        int levelWidth = width / 2, levelHeight = height / 2;
+        // agl rounds the mask up to a multiple of four.
+        int levelWidth = (width / 4 + 3) & ~3, levelHeight = (height / 4 + 3) & ~3;
+        BloomMask = _textures.Color(levelWidth, levelHeight, InternalFormat.Rgba16f, repeat: false);
         for (int i = 0; i < BloomLevelCount; i++)
         {
-            BloomLevels[i] = _textures.Color(levelWidth, levelHeight, InternalFormat.Rgba16f, repeat: false);
-            BloomTmp[i] = _textures.Color(levelWidth, levelHeight, InternalFormat.Rgba16f, repeat: false);
             levelWidth = Math.Max(1, levelWidth / 2);
             levelHeight = Math.Max(1, levelHeight / 2);
+            BloomLevels[i] = _textures.Color(levelWidth, levelHeight, InternalFormat.Rgba16f, repeat: false);
+            BloomTmp[i] = _textures.Color(levelWidth, levelHeight, InternalFormat.Rgba16f, repeat: false);
         }
     }
 }

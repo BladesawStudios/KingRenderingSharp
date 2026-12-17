@@ -26,7 +26,7 @@ if (!options.TryGetValue("romfs", out var romfs) || !options.TryGetValue("actor"
 {
     Console.Error.WriteLine("usage: --game totk|botw --romfs <dir> --actor <name> [--cache <dir>] [--out <png>] [--size <px>] " +
         "[--background sky|color] [--sun <radians>] [--azimuth <radians>] [--lookup <degrees>] [--exposure <x>] [--probe 1] [--slices <m,m>] [--gloom <box size>] [--frames <n>] [--instances <n> [--spacing <x>]] " +
-        "[--crowd <n> [--crowd-spacing <m>]] [--shadowmap automatic|shared|own] [--motion <frames> [--step x,y,z] [--follow 1] [--measure <view>] [--motion-map <png>]] [--grid 0|1] [--floor <actor> [--floor-at x,y,z]] [--clip <name>] [--effect <file>:<set>;... [--effect-at x,y,z] [--effect-frames <n>]] [--with <model>,...] [--eye x,y,z] [--look x,y,z] [--fov <degrees>] [--only <shape>] [--hide <shape>] " +
+        "[--crowd <n> [--crowd-spacing <m>]] [--shadowmap automatic|shared|own] [--motion <frames> [--step x,y,z] [--follow 1] [--measure <view>] [--motion-map <png>]] [--grid 0|1] [--floor <actor> [--floor-at x,y,z]] [--clip <name>] [--bones <bone>=<x,y,z degrees>;...] [--bone-points 1] [--effect <file>:<set>;... [--effect-at x,y,z] [--effect-frames <n>]] [--with <model>,...] [--eye x,y,z] [--look x,y,z] [--fov <degrees>] [--only <shape>] [--hide <shape>] " +
         (Option("game", "totk") == "totk" ? TotkBenchOptions.Usage : ""));
     return 2;
 }
@@ -314,6 +314,10 @@ if (options.TryGetValue("clip", out var clipName))
         animated[i].AdvanceAnimation(i * 0.17f);
     }
 }
+if (options.TryGetValue("bones", out var boneTurns))
+    BonePosing.Apply(renderer.Actors[0], boneTurns);
+if (options.ContainsKey("bone-points"))
+    BonePosing.Print(renderer.Actors[0], camera, size);
 if (options.TryGetValue("shadowmap", out var shadowMap))
     MotionBench.SetShadowMaps(renderer, shadowMap);
 
