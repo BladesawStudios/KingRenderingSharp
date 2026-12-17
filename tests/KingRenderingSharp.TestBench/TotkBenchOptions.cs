@@ -31,6 +31,16 @@ static class TotkBenchOptions
             totk.UseSkyFog = true;
             totk.SkyFogStrength = float.Parse(fog);
         }
+        // Key=value;... with a colour as r,g,b,a.
+        if (options.TryGetValue("palette-set", out var paletteSet))
+            foreach (string entry in paletteSet.Split(';', StringSplitOptions.RemoveEmptyEntries))
+            {
+                string[] part = entry.Split('=');
+                double[] values = part[1].Split(',').Select(double.Parse).ToArray();
+                totk.PaletteOverrides[part[0]] = values.Length == 1 ? values[0] : values.Cast<object?>().ToArray();
+            }
+        if (options.TryGetValue("saturation", out var saturation))
+            totk.Saturation = float.Parse(saturation);
         if (options.TryGetValue("cloud-brightness", out var cloudBrightness))
             totk.CloudBrightness = float.Parse(cloudBrightness);
         if (options.TryGetValue("flare-threshold", out var flareThreshold))

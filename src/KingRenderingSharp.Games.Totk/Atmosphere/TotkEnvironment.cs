@@ -57,7 +57,14 @@ public sealed class TotkEnvironment(
 
     public bool HasOwnGeometry => Terrain is not null;
 
-    public PresentGrade PresentGrade => Palette.ColorCorrectEnable
-        ? new PresentGrade(Palette.ColorCorrectSaturation, Palette.ColorCorrectBrightness, Palette.ColorCorrectGamma)
-        : PresentGrade.Neutral;
+    public PresentGrade PresentGrade
+    {
+        get
+        {
+            var grade = Palette.ColorCorrectEnable
+                ? new PresentGrade(Palette.ColorCorrectSaturation, Palette.ColorCorrectBrightness, Palette.ColorCorrectGamma)
+                : PresentGrade.Neutral;
+            return grade with { Saturation = grade.Saturation * Settings.Saturation };
+        }
+    }
 }

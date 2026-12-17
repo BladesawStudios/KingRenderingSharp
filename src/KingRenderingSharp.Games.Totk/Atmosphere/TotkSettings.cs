@@ -13,6 +13,10 @@ public sealed class TotkSettings
     // The cutscene shot laid over the palette, or null outside one.
     public string? ShotName { get; set; }
 
+    // Palette fields the user replaces, by the game's own key names, laid over the palette and shot: a number, or a colour as [r, g, b, a].
+    // TODO: the sky table is baked once for each palette name, so an override of the sky's fields does not reach it.
+    public Dictionary<string, object?> PaletteOverrides { get; } = new(StringComparer.Ordinal);
+
     public bool EnableKnownMaterialFixes { get; set; } = true;
 
     public float AtmosphereIntensity { get; set; } = 1.0f;
@@ -72,6 +76,9 @@ public sealed class TotkSettings
     public bool MergedDraws { get; set; }
 
     public float SkyFogStrength { get; set; } = 1f;
+
+    // The user's own saturation, multiplying the palette's colour correction at present; 1 leaves the game's look.
+    public float Saturation { get; set; } = 1f;
 
     public float SkyPaletteTint { get; set; }
 
