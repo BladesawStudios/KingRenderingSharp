@@ -15,6 +15,10 @@ namespace KingRenderingSharp.Graph.Pipeline.Drawing;
 internal readonly record struct ActorDrawGroup(IReadOnlyList<Ubo> Uniforms, Vector4[] ModelMatrixRows, IReadOnlyList<LoadedShape> Shapes,
     InstanceBatch? Batch = null, bool ShadowRuns = false, int Cascade = -1, IReadOnlyList<UboSpec>? ZeroedBlocks = null)
 {
+    // A placed actor's group, with the blocks built for it.
+    public static ActorDrawGroup ForActor(ActorBlockCache blocks, ActorRenderInput actor, int index, IReadOnlyList<LoadedShape> shapes) =>
+        new(blocks.For(actor, index), actor.ModelMatrixRows, shapes);
+
     // A group that draws every instance of a batch, whose transforms come from the batch's buffer rather than the actor's blocks.
     public static ActorDrawGroup ForBatch(IGameProfile profile, InstanceBatch batch, IReadOnlyList<LoadedShape> shapes, bool shadowRuns = false, int cascade = -1) =>
         new([], GpuMatrix.Rows(Matrix4x4.Identity, 3), shapes, batch, shadowRuns, cascade, profile.InstancedActorBlocks);

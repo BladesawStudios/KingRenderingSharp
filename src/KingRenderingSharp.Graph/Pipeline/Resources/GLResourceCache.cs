@@ -105,7 +105,11 @@ internal sealed class GLResourceCache : IDisposable
             return buffer.Handle;
 
         _gl.BindBuffer(BufferTargetARB.UniformBuffer, buffer.Handle);
-        _gl.BufferData(BufferTargetARB.UniformBuffer, bytes, BufferUsageARB.DynamicDraw);
+        // A block that only differs near its start, as a skeleton's does past its last bone, is uploaded up to there.
+        if (buffer.Contents.Length == bytes.Length)
+            _gl.BufferSubData(BufferTargetARB.UniformBuffer, 0, bytes[..buffer.ChangedLength(bytes)]);
+        else
+            _gl.BufferData(BufferTargetARB.UniformBuffer, bytes, BufferUsageARB.DynamicDraw);
         buffer.Remember(bytes);
         return buffer.Handle;
     }
@@ -122,6 +126,16 @@ internal sealed class GLResourceCache : IDisposable
         public ReadOnlyMemory<byte> Contents => _contents;
 
         public bool Holds(ReadOnlySpan<byte> bytes) => bytes.SequenceEqual(_contents);
+
+        // How far into bytes of the same length the last difference reaches.
+        public int ChangedLength(ReadOnlySpan<byte> bytes)
+        {
+            const int Step = 256;
+            int end = bytes.Length;
+            while (end > Step && bytes[(end - Step)..end].SequenceEqual(_contents.AsSpan(end - Step, Step)))
+                end -= Step;
+            return end;
+        }
 
         public void Remember(ReadOnlySpan<byte> bytes)
         {

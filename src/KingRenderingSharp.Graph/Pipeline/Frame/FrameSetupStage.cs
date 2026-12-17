@@ -12,6 +12,8 @@ namespace KingRenderingSharp.Graph.Pipeline.Frame;
 /// <summary>Derives the camera, sun and draw groups for the frame and uploads the uniforms every pass shares.</summary>
 internal sealed class FrameSetupStage(StageServices services) : IFrameStage
 {
+    readonly ActorBlockCache _blocks = new(services.Profile);
+
     public void Run(FrameContext frame)
     {
         var profile = services.Profile;
@@ -52,9 +54,8 @@ internal sealed class FrameSetupStage(StageServices services) : IFrameStage
     {
         var profile = services.Profile;
 
-        var casting = frame.Request.Actors.Select(a => new ActorDrawGroup(
-            profile.Actor(new SkinningData(a.ModelMatrixRows, a.Model.Skeleton, a.BoneWorldMatrices)),
-            a.ModelMatrixRows,
+        _blocks.Trim(frame.Request.Actors.Count);
+        var casting = frame.Request.Actors.Select((a, i) => ActorDrawGroup.ForActor(_blocks, a, i,
             a.Model.Shapes.Where(s => s.Enabled && !s.LeftOutOfOrdinaryPasses && (!s.Hidden || s.CastsShadow)).ToList())).ToList();
 
         foreach (var batch in frame.Instances.Where(b => b.Visible.Count > 0))
