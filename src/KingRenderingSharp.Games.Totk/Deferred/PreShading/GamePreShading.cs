@@ -49,6 +49,7 @@ internal sealed class GamePreShading(StageServices services, DeferredScene scene
     readonly TileFlagsBuffer _tileFlags = new(services.Gl, TileFlagsBuffer.PreShadingWord);
     PreShadingPass? _chara, _field, _leaf, _entrance, _water;
     VolumeMaskPass? _volumeMask;
+    VolumeRaymarchPass? _raymarch;
     bool _loaded, _volumeMaskLoaded;
 
     // The sky inputs the pre-shading last bound, for the forward programs whose own fog reads the same ones; null before the first frame.
@@ -78,11 +79,14 @@ internal sealed class GamePreShading(StageServices services, DeferredScene scene
             targets.PreShadowScratch.Handle, CopyImageSubDataTarget.Texture2D, 0, 0, 0, 0, (uint)targets.PreShadow.Width, (uint)targets.PreShadow.Height, 1);
         FillStaticShadow(targets, targets.PreShadowScratch);
         uint volumeMask = totk.Settings.UseVolumeMaskEffect && VolumeMask() is { } mask ? mask.Run(resources, targets, frame.Setup).Handle : 0;
+        if (volumeMask == 0)
+            volumeMask = FlatVolumeMask(targets, fog.VolumeMask);
         _textures.Bind(targets, targets.PreShadowScratch, cubeEnvironment.Handle, skyBake.BakedInscatter, fog.VolumeMask, volumeMask, interior.Thickness);
         Sky = new ForwardSkyInputs(cubeEnvironment.Handle, skyBake.BakedInscatter, _textures.VolumeMaskHandle);
 
         _gl.Disable(EnableCap.DepthTest);
         _gl.Disable(EnableCap.CullFace);
+        (_raymarch ??= new VolumeRaymarchPass(_gl)).Run(resources, frame, cascades);
         ClipOrigin.Game(_gl, true);
 
         var lit = TotkPreShadingSceneMaterial.From(sceneMaterial, SceneMaterialKey, frame.Setup.HemiSky, frame.Setup.HemiGround, totk.Settings.ShadowFilterTexels);
@@ -117,6 +121,7 @@ internal sealed class GamePreShading(StageServices services, DeferredScene scene
         _entrance?.Dispose();
         _water?.Dispose();
         _volumeMask?.Dispose();
+        _raymarch?.Dispose();
         _textures.Dispose();
         _fogExpand.Dispose();
         _dilate.Dispose();
@@ -197,6 +202,14 @@ internal sealed class GamePreShading(StageServices services, DeferredScene scene
         _gl.ClearColor(0f, 1f, 0f, 0f);
         _gl.Clear(ClearBufferMask.ColorBufferBit);
         _gl.ColorMask(true, true, true, true);
+    }
+
+    // A mask with all its air sunlit and the given share of the screen covered, for the march to shade where no effect draws one.
+    unsafe uint FlatVolumeMask(RenderTargets targets, float share)
+    {
+        float* texel = stackalloc float[] { 1f, share, share, 0f };
+        _gl.ClearTexImage(targets.VolumeMask.Handle, 0, PixelFormat.Rgba, PixelType.Float, texel);
+        return targets.VolumeMask.Handle;
     }
 
     // The game's volume-mask effect, or null when it was not prepared.
