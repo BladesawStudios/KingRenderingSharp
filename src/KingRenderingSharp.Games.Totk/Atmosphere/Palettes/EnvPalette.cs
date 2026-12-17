@@ -22,6 +22,15 @@ public sealed class EnvPalette
 
     public IReadOnlyCollection<string> Keys => _raw.Keys.ToArray();
 
+    // A copy with some fields replaced.
+    public EnvPalette With(IReadOnlyDictionary<string, object?> overrides)
+    {
+        var merged = new Dictionary<string, object?>(_raw, StringComparer.Ordinal);
+        foreach (var (key, value) in overrides)
+            merged[key] = value;
+        return new EnvPalette(Name, merged);
+    }
+
     public bool TryGetFloat(string key, out float value)
     {
         if (_raw.TryGetValue(key, out var raw))

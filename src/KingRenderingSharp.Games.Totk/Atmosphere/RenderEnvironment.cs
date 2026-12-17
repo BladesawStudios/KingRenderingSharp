@@ -26,17 +26,25 @@ public sealed class RenderEnvironment
 
     public DungeonEntranceParam DungeonEntrance { get; private set; } = DungeonEntranceParam.Default;
 
+    public DemoShotLibrary Shots { get; private set; } = new();
+
     public void LoadFrom(IRomAccess? rom)
     {
         HdrCompose = HdrComposeParam.Load(rom);
         DungeonEntrance = DungeonEntranceParam.Load(rom);
         Palettes = EnvPaletteLibrary.Load(rom);
+        Shots = DemoShotLibrary.Load(rom);
         (SkyPostFx, CloudPostFx, ColorCorrection) = SkyPostFxLibrary.Load(rom);
         CloudWeather = CloudWeather.Load(rom);
     }
 
-    public TotkEnvironment Resolve(TotkSettings settings, ITerrainHost? terrain = null, IGloomSource? gloom = null) =>
-        new(Palettes.Get(settings.PaletteName), SkyPostFx, CloudPostFx, ColorCorrection, terrain, settings, CloudWeather, HdrCompose, DungeonEntrance, gloom);
+    public TotkEnvironment Resolve(TotkSettings settings, ITerrainHost? terrain = null, IGloomSource? gloom = null)
+    {
+        var palette = Palettes.Get(settings.PaletteName);
+        if (Shots.Get(settings.ShotName) is { } shot)
+            palette = shot.ApplyFog(palette);
+        return new(palette, SkyPostFx, CloudPostFx, ColorCorrection, terrain, settings, CloudWeather, HdrCompose, DungeonEntrance, gloom);
+    }
 
 
     public static RenderEnvironment Load(IRomAccess? rom)

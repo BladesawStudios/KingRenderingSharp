@@ -10,6 +10,9 @@ public sealed class TotkSettings
 {
     public string PaletteName { get; set; } = EnvPaletteLibrary.StudioLightPaletteName;
 
+    // The cutscene shot laid over the palette, or null outside one.
+    public string? ShotName { get; set; }
+
     public bool EnableKnownMaterialFixes { get; set; } = true;
 
     public float AtmosphereIntensity { get; set; } = 1.0f;
