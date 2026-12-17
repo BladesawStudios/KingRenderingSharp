@@ -36,30 +36,32 @@ scene, which is not known, so `--azimuth` is chosen for the comparison only. No 
 
 ### 1. Cast shadows from the scene
 At 57.5 s the movie has large shadow shapes on Zelda's hair and on the left of her face. No sun direction reproduces them on the actor
-alone; they look cast by the room she stands in, which the bench does not draw.
+alone; they look cast by the room she stands in. That room does not ship: there are no `Dm_ZE_0010` models, and no model of the old
+castle's interior.
 
 ### 2. Colour of shade
 Shaded skin and the gems take a green tint in the movie, from the green room. Our ambient cube holds only the open sky and a flat ground.
-Drawing the scenery into the cube, as the game's `CubeMap(Opa)` pass does, would cover it.
+Drawing the scenery into the cube, as the game's `CubeMap(Opa)` pass does, would cover it, but the room's models do not ship (issue 1).
 
 ### 3. Clouds
-Our clouds are crisper and whiter than the movie's, which are softer and hazier. `Dm_ZE_0004` turns off `Cloud0` and sets `Cloud1`; the
-open-sky frames may use another palette, since no cut information ships for a prerendered cutscene.
+Our clouds are crisper and whiter than the movie's, which are softer and hazier. `Dm_ZE_0004` sets `Cloud0NoUse`, and our first layer then
+takes `Cloud1`'s colours. The game resolves each layer's colours inside `TransitionPalette::getColorParam`, which is not traced, so what it
+does for `NoUse` is unknown. The open-sky frames may also use another palette, since no cut information ships for a prerendered cutscene.
 
 ### 4. Haze density
-The sky's ad hoc fog keeps the noon capture's density (0.0895) as a floor, because the palette's alpha is 0 there and the game's other
-source is not traced (the `0x38` and `0x42` colour parameters in `applyEnvironment` are candidates). With the colour now taken as it is,
-that floor greys the sunset regression scenes; no sunset reference has been compared.
+`applyEnvironment` gives the sky's ad hoc fog a fog object's start and end (its `adhoc_fog_near` and `adhoc_fog_far`), not a density, and
+the draw turns them into the density the shader reads. The formula is in agl's sky draw, which is not named in the executable, so the noon
+capture's 0.0895 stays as a floor. Noon and sunset author the same start and end (0 and 300), so the sunset scenes most likely get the same
+density as noon, and their greyer haze is then right.
 
-### 5. Ground below the horizon
-`SkyStage.GroundColour` still scales the ground by `BgDifIntensity / 5`, which is not the game's.
-
-### 6. Hair self-shadow and hatching
+### 5. Hair self-shadow and hatching
 The movie's hair shadow edges are jagged and follow the grain. Hatch strokes looked close once the shot scale was right; check again with
 the scene's shadows in place.
 
-### 7. Volume tint
-`Dm_ZE_0004` turns on `VolumeMaskColor` (intensity 6), which the resolve weighs by the mask's blue. Not compared at this setup.
+### 6. Volume tint
+`Dm_ZE_0004` turns on `VolumeMaskColor` (intensity 6), which the resolve weighs by the mask's blue. The mask is drawn by the scene's fog
+volumes, so with the room missing it is empty and the tint cannot show.
 
-### 8. Shadow cascades
-The game's splits, map sizes and fades are traced but not applied (see `game-research.md`). No regression scene turns on `--cascades`.
+### 7. Shadow cascades
+The game's splits, map sizes and fades are traced but not applied (see `game-research.md`). The `cascades` regression scene now runs the
+game's pre-shading, so a change to them shows up there.
