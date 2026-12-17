@@ -93,5 +93,12 @@ The pale lines along the hair's edges, and its small dark edge patches, are one 
 depth a few pixels along the surface's screen normal and along the light, and lights or darkens the edge by what it finds. The hair's
 G-buffer program hard-codes the width (bits 2 to 4 of the normal buffer's flag byte, `232`, code 2), and the resolve scales it by
 `DynamicResolutionRatio` over the view depth and `tan(fovy / 2)`. Rendered at the movie's 1080 lines, the inner rims thin out much as the
-movie's do. The larger dark areas on the movie's hair are shadow-map shadows from the strands above, and their size follows the strands'
+movie's do.
+
+`preshading_chara` has the same edge term, written to PreShadow's blue channel as `1 - s^2`, and the hair resolve cuts it at 0.75. It steps
+by the pixel size of its own camera block. The pass draws at half size, and its vertex program finds a texel's parity as `pixel * 0.5 + 0.5`,
+which only works with its own half-size pixel there. We gave it the frame's pixel, so the step was half as long and the term drew a dark line
+at every strand overlap inside the hair's shade. With the half-size pixel those lines go, and the shade is flat as in the movie.
+
+The larger dark areas on the movie's hair are shadow-map shadows from the strands above, and their size follows the strands'
 shape (issue 9).
