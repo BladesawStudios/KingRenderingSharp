@@ -67,9 +67,8 @@ internal sealed class SkyStage(StageServices services, SkyBake bake) : IFrameSta
         return new SkyPostFxPass.Look(environment.SkyPostFx, intensity, hazeColor, settings.SkyHorizonHaze, fog);
     }
 
-    // TODO: the ground's scale by the sun's brightness over 5 is not the game's; find what the game passes the ground pass.
-    internal static Vector3 GroundColour(FrameContext frame) =>
-        frame.Setup.SkyGround * frame.TotkEnvironment().Palette.BgDifIntensity / 5.0f;
+    // The game draws terrain below the horizon. With none, the view there shows the ground as the ambient light from below sees it, already lit by the sun.
+    internal static Vector3 GroundColour(FrameContext frame) => frame.Setup.SkyGround;
 
     void DrawSky(FrameContext frame)
     {
