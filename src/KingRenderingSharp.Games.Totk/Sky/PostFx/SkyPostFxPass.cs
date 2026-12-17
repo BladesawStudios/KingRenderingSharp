@@ -79,31 +79,22 @@ internal sealed class SkyPostFxPass : IDisposable
     // The four values the USE_ADHOC_FOG=1 sky program reads, resolved into the units it wants.
     public readonly record struct AdhocFog(float AttenSky, float ZenithScale, float Density, Vector3 Color);
 
-    public static AdhocFog Resolve(EnvPalette palette, SkyPostFx postfx, float skyIntensity, float strength,
-        bool normaliseHue = true)
+    public static AdhocFog Resolve(EnvPalette palette, float skyIntensity, float strength)
     {
         // The palette's authored alpha where it has one, the captured noon value as the floor, so a palette that authors nothing keeps the haze the game has.
         float density = MathF.Max(Math.Clamp(palette.FogDensity, 0f, 1f), CapturedNoonDensity)
             * MathF.Max(0f, strength);
 
-        // The captured value, not the file's 0.764 (see the remarks). Guarded strictly positive: it is a pow() exponent (see AttenSky).
-        float atten = CapturedAttenSky > 1e-4f ? CapturedAttenSky : 0.5f;
+        float atten = MathF.Max(palette.AdhocFogAttenSky, LeastAttenSky);
 
-        // Raw, per the capture, but in this renderer's sky units: the game runs this against the same raw table with
-        // Context[13].x = 1, and skyIntensity stands in for that one.
-        var colour = palette.FogColor;
-        if (normaliseHue)
-        {
-            float peak = MathF.Max(colour.X, MathF.Max(colour.Y, colour.Z));
-            if (peak > 1e-6f) colour /= peak;
-        }
-        return new AdhocFog(atten, Math.Clamp(postfx.AdhocFogAttenMinScaleSky, 0f, 1f), density,
-            colour * skyIntensity);
+        return new AdhocFog(atten, ZenithScale, density, palette.FogColor * skyIntensity);
     }
 
     public const float CapturedNoonDensity = 0.089538f;
 
-    public const float CapturedAttenSky = 0.5f;
+    // The game writes both over its scene file's in WorldEnvMgr::applyEnvironment: the least exponent it lets a palette have, and the haze left overhead.
+    const float LeastAttenSky = 0.5f;
+    const float ZenithScale = 0.3f;
 
     // What the sky looks like this frame: the game's coefficients, the overall intensity, the haze colour and tint, and the ad hoc fog.
     public readonly record struct Look(SkyPostFx PostFx, float Intensity, Vector3? FogColor, float PaletteTint, AdhocFog Fog);

@@ -1,4 +1,4 @@
-using BymlLibrary;
+using BymlSharp;
 using SarcLibrary;
 
 namespace KingRenderingSharp.Core.Rom;
@@ -9,5 +9,5 @@ public static class RomExtensions
     public static Sarc ReadSarc(this IRomAccess rom, string path) =>
         Sarc.FromBinary(new ArraySegment<byte>(rom.ReadAllBytesNested(path).ToArray()));
 
-    public static Byml ReadByml(this IRomAccess rom, string path) => Byml.FromBinary(rom.ReadAllBytesNested(path).ToArray());
+    public static Byml ReadByml(this IRomAccess rom, string path) => Byml.FromBinary(rom.ReadAllBytesNested(path));
 }

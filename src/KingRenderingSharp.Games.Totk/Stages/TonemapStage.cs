@@ -26,7 +26,9 @@ internal sealed class TonemapStage(StageServices services) : IFrameStage, IDispo
 
         // The palette owns bloom's shape and authored strength; the viewer's intensity scales it.
         float bloomIntensity = palette.BloomEnable ? palette.BloomIntensity * lighting.BloomIntensity : 0f;
-        _bloom.Run(services.Resources, targets, exposed, palette.BloomThreshold, palette.BloomClampedLuminance, bloomIntensity);
+        var shared = frame.TotkEnvironment().PaletteStatic;
+        _bloom.Run(services.Resources, targets, exposed, new BloomPass.Look(palette.BloomThreshold, palette.BloomClampedLuminance, bloomIntensity,
+            shared.BloomComposeColor, [.. shared.BloomLevelColors.Select(colour => colour ?? palette.BgDifColorAlpha)]));
         GLDiagnostics.CheckPass(services.Gl, "bloom");
 
         _tonemap.RunHdrComposite(services.Resources, targets, _hdrComposeProgram, exposed, targets.Bloom,

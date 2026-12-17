@@ -70,7 +70,9 @@ sealed record PackCurve(int Type, float[] Frames, IReadOnlyList<float[]> Rows, f
             return null;
         }
 
-        return new PackCurve(type, frames, rows, curve.Scale, curve.Offset);
+        // The file holds an integer curve's offset as an integer, in the field the other kinds hold a float in.
+        float offset = type is 0x40 or 0x50 ? BitConverter.SingleToInt32Bits(curve.Offset) : curve.Offset;
+        return new PackCurve(type, frames, rows, curve.Scale, offset);
     }
 
     public static string F(float v) => v.ToString("R", CultureInfo.InvariantCulture);

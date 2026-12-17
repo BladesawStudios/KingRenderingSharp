@@ -86,8 +86,8 @@ public sealed class DeferredPipeline : IDisposable
 
     public void InvalidateShadowCache(ShadowCache? cache = null) => (cache ?? _mainShadowCache).SunWorld = null;
 
-    public void PrepareEnvironment(IFrameEnvironment environment) =>
-        Graph.PrepareEnvironment(environment);
+    public void PrepareEnvironment(IFrameEnvironment environment, float sunElevation = MathF.PI / 2f) =>
+        Graph.PrepareEnvironment(environment, sunElevation);
 
     public FrameResult RenderFrame(FrameRequest request, RenderTargets? targetsOverride = null, ShadowCache? shadowCacheOverride = null,
         GpuTexture? shadowMapOverride = null)
@@ -97,7 +97,7 @@ public sealed class DeferredPipeline : IDisposable
         Drawer.BeginFrame();
         _gl.Statistics.Take();
         ShadowCounts = default;
-        PrepareEnvironment(request.Environment);
+        PrepareEnvironment(request.Environment, request.Lighting.SunElevation);
 
         // The sky is a frame of its own: a host showing it behind an empty scene has nothing placed, and that is not a mistake.
         bool skyOnly = request.Lighting.Background == Content.Rendering.Lighting.BackgroundMode.Sky;

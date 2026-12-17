@@ -73,8 +73,6 @@ public sealed class TotkSettings
 
     public float SkyFogStrength { get; set; } = 1f;
 
-    public bool SkyFogNormaliseHue { get; set; } = true;
-
     public float SkyPaletteTint { get; set; }
 
     // How far the sky shader blends the haze colour (the palette's fog colour) into the table where the table is thick, which is toward the horizon.

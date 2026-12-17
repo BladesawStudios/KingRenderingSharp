@@ -16,6 +16,8 @@ public sealed class RenderEnvironment
 
     public SkyPostFx SkyPostFx { get; private set; } = SkyPostFx.Default;
 
+    public EnvPaletteStatic PaletteStatic { get; private set; } = EnvPaletteStatic.Default;
+
     public CloudPostFx CloudPostFx { get; private set; } = CloudPostFx.Default;
 
     public CloudWeather CloudWeather { get; private set; } = CloudWeather.Empty;
@@ -32,7 +34,9 @@ public sealed class RenderEnvironment
         DungeonEntrance = DungeonEntranceParam.Load(rom);
         Palettes = EnvPaletteLibrary.Load(rom);
         Shots = DemoShotLibrary.Load(rom);
+        PaletteStatic = EnvPaletteStatic.Load(rom);
         (SkyPostFx, CloudPostFx) = SkyPostFxLibrary.Load(rom);
+        SkyPostFx = SkyPostFx.With(PaletteStatic);
         CloudWeather = CloudWeather.Load(rom);
     }
 
@@ -42,7 +46,7 @@ public sealed class RenderEnvironment
         var shot = Shots.Get(settings.ShotName);
         if (shot is not null)
             palette = shot.ApplyFog(palette);
-        return new(palette, SkyPostFx, CloudPostFx, terrain, settings, CloudWeather, HdrCompose, DungeonEntrance, gloom, shot);
+        return new(palette, SkyPostFx, CloudPostFx, terrain, settings, CloudWeather, HdrCompose, DungeonEntrance, gloom, shot, PaletteStatic);
     }
 
 

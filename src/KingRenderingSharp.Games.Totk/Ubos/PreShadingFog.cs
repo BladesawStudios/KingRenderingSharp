@@ -29,17 +29,14 @@ internal readonly record struct PreShadingFog(
         float far = palette.TryGetFloat("SfParam_far", out float authoredFar) ? authoredFar : sky.ScatterFogFar;
         return new PreShadingFog(near, far, palette.ScatterFogAttenuation, palette.ScatterFogHorizontal, density,
             palette.FogStart, palette.FogEnd, palette.AdhocFogAttenGrd,
-            SkyPostFxPass.Resolve(palette, sky, skyIntensity, strength, normaliseHue: false), LeafRange(sky),
+            SkyPostFxPass.Resolve(palette, skyIntensity, strength), LeafRange(sky),
             palette.YFogColor * skyIntensity, palette.YFogDensity, palette.YFogStart,
-            palette.TryGetFloat("YFogEnd", out float yFogEnd) ? yFogEnd : DefaultYFogEnd, environment.Settings.VolumeFogMask);
+            palette.TryGetFloat("YFogEnd", out float yFogEnd) ? yFogEnd : environment.PaletteStatic.YFogEnd, environment.Settings.VolumeFogMask);
     }
 
     // Off is the same fog with nothing in it.
     public static PreShadingFog Off(TotkEnvironment environment) =>
         default(PreShadingFog) with { ScatterFar = 1f, GroundEnd = 1f, VolumeEnd = 1f, LeafFogEnd = LeafRange(environment.SkyPostFx) };
-
-    // The end of the low fog's ramp when the palette authors none: the world fog object's own, in genvb's master_field.
-    const float DefaultYFogEnd = 240f;
 
     // Where the leaf pass has wholly replaced a leaf with the sky behind it: past where one can be seen, and whether or not the fog is on.
     static float LeafRange(SkyPostFx sky) => MathF.Max(sky.ScatterFogFar, 1f);

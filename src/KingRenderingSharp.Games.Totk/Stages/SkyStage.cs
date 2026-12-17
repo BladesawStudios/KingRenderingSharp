@@ -50,14 +50,8 @@ internal sealed class SkyStage(StageServices services, SkyBake bake) : IFrameSta
             DrawClouds(frame);
     }
 
-    // The game's sky shader sampling the baked atmosphere, scaled by the palette's sky brightness (relative to 5) and by SkyGain.
-    // The shader mixes the ground colour in unscaled, so it arrives pre-scaled.
-    // Measured against a TotK screenshot at the game's exposure: the sky is 1.4 times too bright with the previous 0.6, which was set at an exposure 2.2 times lower.
-    const float SkyGain = 0.43f;
-
-    // The brightness the sky and the fog that fades the scene into it share.
-    internal static float Intensity(FrameContext frame) =>
-        frame.TotkEnvironment().Settings.AtmosphereIntensity * SkyGain * frame.TotkEnvironment().Palette.BgDifIntensity / 5.0f;
+    // The brightness the sky and the fog that fades the scene into it share. The baked table holds the sky as bright as the game draws it.
+    internal static float Intensity(FrameContext frame) => frame.TotkEnvironment().Settings.AtmosphereIntensity;
 
     internal static SkyPostFxPass.Look SkyLook(FrameContext frame)
     {
@@ -68,11 +62,12 @@ internal sealed class SkyStage(StageServices services, SkyBake bake) : IFrameSta
         float intensity = Intensity(frame);
         Vector3 hazeColor = palette.FogColor * intensity;
         var fog = settings.UseSkyFog
-            ? SkyPostFxPass.Resolve(palette, environment.SkyPostFx, intensity, settings.SkyFogStrength, settings.SkyFogNormaliseHue)
+            ? SkyPostFxPass.Resolve(palette, intensity, settings.SkyFogStrength)
             : default;
         return new SkyPostFxPass.Look(environment.SkyPostFx, intensity, hazeColor, settings.SkyHorizonHaze, fog);
     }
 
+    // TODO: the ground's scale by the sun's brightness over 5 is not the game's; find what the game passes the ground pass.
     internal static Vector3 GroundColour(FrameContext frame) =>
         frame.Setup.SkyGround * frame.TotkEnvironment().Palette.BgDifIntensity / 5.0f;
 

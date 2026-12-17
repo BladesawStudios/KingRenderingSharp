@@ -37,7 +37,7 @@ internal sealed class BotwFrameGraph : IFrameGraph
     {
     }
 
-    public void PrepareEnvironment(IFrameEnvironment environment)
+    public void PrepareEnvironment(IFrameEnvironment environment, float sunElevation)
     {
     }
 

@@ -6,20 +6,20 @@ using KingRenderingSharp.Games.Totk.Atmosphere.Palettes;
 
 namespace KingRenderingSharp.Games.Totk.Sky.Precompute;
 
-/// <summary>Runs the atmosphere precompute once per palette.</summary>
+/// <summary>Runs the atmosphere precompute again whenever the palette, or the sun's height in whole degrees, changes.</summary>
 internal sealed class SkyBake(StageServices services) : IDisposable
 {
     readonly SkyPrecomputePass _precompute = new(services.Gl, services.Programs);
-    readonly Vector3 _sun = Vector3.UnitY;
-
     string _key = "\0never";
 
     public uint BakedInscatter => _precompute.BakedInscatter;
 
-    public void Ensure(SkyPostFx postFx, EnvPalette? palette, string? paletteName, float tint)
+    public void Ensure(SkyPostFx postFx, EnvPalette? palette, string? paletteName, float tint, float sunElevation)
     {
         float tintStep = MathF.Round(Math.Clamp(tint, 0f, 1f) * 20f) / 20f;
-        string key = $"{paletteName}|{tintStep:F2}";
+        // The bake reads only the sun's height, so the degree it is rounded to is the only part of the sun the table depends on.
+        float degrees = MathF.Round(float.RadiansToDegrees(sunElevation));
+        string key = $"{paletteName}|{tintStep:F2}|{degrees}";
         if (key == _key || !_precompute.Available)
             return;
 
@@ -27,7 +27,8 @@ internal sealed class SkyBake(StageServices services) : IDisposable
         _key = key;
         Log.Info($"[SkyBake] baking sky LUT for palette '{key}' (rayleigh x{look.RayleighAmplifier:G4}, mie x{look.MieAmplifier:G4})");
 
-        _precompute.Run(services.Resources, postFx, _sun, TintColor(palette, tintStep), look);
+        var sun = new Vector3(MathF.Cos(float.DegreesToRadians(degrees)), MathF.Sin(float.DegreesToRadians(degrees)), 0f);
+        _precompute.Run(services.Resources, postFx, sun, TintColor(palette, tintStep), look);
         GLDiagnostics.CheckPass(services.Gl, "sky precompute");
         _precompute.Verify();
     }

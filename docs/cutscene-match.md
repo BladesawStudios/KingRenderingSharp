@@ -1,79 +1,65 @@
 # Matching the prerendered cutscenes: open issues
 
-The reference is `Event/Movie/Dm_ZE_0004_PreRender.webm` at 57 s (1920x1080, decoded as BT.709), a close shot of Sonia. The aim is to
-find what the renderer is missing. Values come from the game's files or code; do not add an effect fitted to the video by eye.
+The references are `Event/Movie/Dm_ZE_0004_PreRender.webm` at 57 s (Sonia, close) and `Event/Movie/Dm_ZE_0010_PreRender.webm` at
+57.5 s (Zelda indoors), 116 s and 140 s (Zelda under open sky), all 1920x1080 and decoded as BT.709. The aim is to find what the renderer
+is missing. Values come from the game's files or code; do not add an effect fitted to the video by eye.
 
 ## Comparison setup
 
 ```
-dotnet run -c Release --project tests/KingRenderingSharp.TestBench -- --game totk --romfs <romfs> --actor Dm_Npc_Sonia \
-  --cascades 1 --size 1920 --fov 30 --grid 0 --noclouds 1 --background sky --azimuth -2.15 --sun 0.5 --clip Default_Wait \
-  --bones "Head=-4,-8.4,-0.5;Hair_4_Center_Front_L=0,0,18;Hair_4_Center_Front_R=0,0,9;Hair_2_A_L=0,0,-5;Hair_2_B_L=0,0,-5;Hair_2_A_R=0,0,4;Hair_2_B_R=0,0,4" \
-  --eye -0.128,1.748,2.234 --look 0.0125,1.731,0 --palette Dm_ZE_0010 --out shot.png
+dotnet run -c Release --project tests/KingRenderingSharp.TestBench -- --game totk --romfs <romfs> --actor Dm_Npc_Zelda_AncientHyrule \
+  --cascades 1 --size 1920 --fov 30 --grid 0 --hide Eye_Iris,Eye_Pupil,Eye_Rim,Eye_Highlight --background sky \
+  --palette Dm_ZE_0010 --shot Dm_ZE_0010_C19 --clip Default_Wait --eye 0.05,1.62,1.91 --look 0.05,1.608,0 --azimuth -0.75 --out shot.png
 ```
 
-Crop `1920:1080:0:420` to line up with the movie; landmarks on the face then land within about 10 px. `--view Normal` shows the surface
-normals, and `--bone-points 1` prints where each bone lands in the image. A repeated option crashes the bench.
+Crop `1920:1080:0:420` to line up with the movie. For Sonia use `--actor Dm_Npc_Sonia`, `--azimuth -2.15 --sun 0.5` and the bone and
+camera values in the git history of this file. `--hide` takes a comma list; `--view Normal` shows the surface normals; a repeated
+option crashes the bench.
 
-The pose, camera and sun are set by hand, for the comparison only: no animation or camera file for `Dm_ZE_0004` was found
-(`Dm_ZE_0001` and `0012` to `0014` have camera files). The mouth is closed here and open in the movie. A capture of a real-time cutscene
-that ships its animation would be a better test of shadow shapes.
+The shot palette sets the sun's elevation (`--sun` would override it). Its azimuth is relative to where the actor stands in the game's
+scene, which is not known, so `--azimuth` is chosen for the comparison only. No animation or camera file for either cutscene ships.
 
 ## Settled
 
-- **Sun direction.** It comes from the upper **left**, azimuth about `-2.15` and elevation about `0.5`. That one direction explains the gem
-  shading, the cast shadows, the shadow on the chest and neck, and most of the shade on the back hair. There is no second light.
-- **Shadow lookup.** The offsets and exponents of environment slots 50, 51 and 57 are the game's (see `game-research.md`).
-- **Bloom width.** The mask and level sizes and the way the levels are summed are the game's. Ours was four times too narrow.
-- **Volume mask channels.** The game's `merge_mask` moves the effect target's RGB to the mask's GBA. Both fog emitters draw
-  equal red, green and blue and no pre-shading program reads alpha, so drawing them straight into the mask gives the same result.
+- **Shot palette.** `--shot Dm_ZE_0010_C19` gives the character light and ambient scales and the sun's elevation; without it lit hair is far
+  too bright.
+- **Cutscene textures.** Event actors hold their `EventColorVariationParam` clips (`Dm_HighResolutionTex` at frame 1), which swap in the
+  high-resolution textures. That is what gives the earrings their leaf facets. Integer curves of a texture-pattern clip keep their offset.
+- **Sky.** The heights and Mie coefficient come from the static palette, the brightness from `SkySunColor` alone, and the table is baked
+  under the frame's sun. Seen from below with clouds, as at 140 s, the sky is (83, 215, 219) against the movie's (122, 201, 209).
+- **Bloom.** Level and compose colours come from the static palette and the sun's colour (see `game-research.md`). `Dm_ZE_0004`'s sun alpha
+  is 0, so the wide levels drop out and the halo on the shoulders is as narrow as the movie's.
+- **Sun direction for Sonia.** Upper left, azimuth about `-2.15`, elevation about `0.5`, one light.
+- **Shadow lookup, bloom width, volume mask channels.** The game's (see `game-research.md`).
 
 ## Issues
 
-Average colour at the setup above:
-
-| Region (crop `w:h:x:y`) | Movie | Ours | Ours, `--bloom 0` |
-|---|---|---|---|
-| Lock, left of frame (`20:40:755:560`) | 218 196 121 | 255 240 191 | 252 229 169 |
-| Crown (`30:15:860:140`) | 215 198 133 | 254 238 188 | 248 229 171 |
-| Back hair in shade, right (`30:30:1220:640`) | 150 145 85 | 223 196 131 | 202 186 127 |
-| Shade under the parting (`30:15:860:185`) | 153 148 92 | 173 161 100 | 150 153 100 |
-| Cheek (`40:30:990:500`) | 188 154 111 | 201 155 118 | 192 152 119 |
-| Chest (`40:30:930:860`) | 187 150 106 | 199 153 116 | 194 150 117 |
-| Neck in shade (`20:20:960:615`) | 108 96 67 | 116 100 84 | 110 98 84 |
-
-### 1. Hair brightness
-- Lit hair is brighter and paler than the movie's before bloom is added, and the shaded back hair more so. The two images may differ in
-  which strand a crop lands on, but the direction is the same everywhere on the hair.
-- Too bright a source also makes the bloom too strong, so fix this before judging the halo on the rim lines.
+### 1. Cast shadows from the scene
+At 57.5 s the movie has large shadow shapes on Zelda's hair and on the left of her face. No sun direction reproduces them on the actor
+alone; they look cast by the room she stands in, which the bench does not draw.
 
 ### 2. Colour of shade
-Shaded skin has about the movie's red and green but too much blue (neck 84 against 67), with or without bloom. The ambient's colour, or a
-backdrop that differs (forest in the movie, open sky here), would both do that. Try a green backdrop before changing the ambient.
+Shaded skin and the gems take a green tint in the movie, from the green room. Our ambient cube holds only the open sky and a flat ground.
+Drawing the scenery into the cube, as the game's `CubeMap(Opa)` pass does, would cover it.
 
-### 3. Hair self-shadow
-- The movie's shadow edges are jagged and follow the grain of the hair. Ours are smooth.
-- Our G-buffer normals on the hair show only its large curves, although `Npc_Sonia_Hair_Nrm` ships. Check that the hair material
-  samples it, what the texture holds, and whether the normal reaches the toon and shadow terms.
+### 3. Clouds
+Our clouds are crisper and whiter than the movie's, which are softer and hazier. `Dm_ZE_0004` turns off `Cloud0` and sets `Cloud1`; the
+open-sky frames may use another palette, since no cut information ships for a prerendered cutscene.
 
-### 4. Gem facets
-The movie's earrings have crisp two-tone facets, white and dark green. Ours are paler and flatter, and the right one sits partly in the
-ear's shadow. `CharacterFinishPass` is not the cause: without it the facets are brighter still.
+### 4. Haze density
+The sky's ad hoc fog keeps the noon capture's density (0.0895) as a floor, because the palette's alpha is 0 there and the game's other
+source is not traced (the `0x38` and `0x42` colour parameters in `applyEnvironment` are candidates). With the colour now taken as it is,
+that floor greys the sunset regression scenes; no sunset reference has been compared.
 
-### 5. Hatching
-The hatch strokes on the forehead, cheek and shoulders are much stronger than the movie's.
+### 5. Ground below the horizon
+`SkyStage.GroundColour` still scales the ground by `BgDifIntensity / 5`, which is not the game's.
 
-### 6. Edge lines
-Our bright rim lines look heavier than the movie's. A 1080-line render has much the same lines, so the bench's size is not the cause.
+### 6. Hair self-shadow and hatching
+The movie's hair shadow edges are jagged and follow the grain. Hatch strokes looked close once the shot scale was right; check again with
+the scene's shadows in place.
 
 ### 7. Volume tint
-`Dm_ZE_0004` turns on `VolumeMaskColor` (intensity 6), which the resolve weighs by the mask's blue. That is not tried at this setup.
+`Dm_ZE_0004` turns on `VolumeMaskColor` (intensity 6), which the resolve weighs by the mask's blue. Not compared at this setup.
 
-### 8. The shot's palette
-`Dm_ZE_0004` sets `BgDifIntensity` 14 and renders much too bright (cheek 224 177 141, movie 189 153 110). Its parent,
-`Prequel_MainField_Bluesky_2_Morning2` at 7.5, renders 187 146 106. Both were measured with the sun on the wrong side. Why the game's file
-says 14 is unknown.
-
-### 9. Shadow cascades
-The game's splits, map sizes and fades are traced but not applied (see `game-research.md`).
-The regression scenes never turn on `--cascades`, so none of them runs the game's pre-shading. One that does would cover it.
+### 8. Shadow cascades
+The game's splits, map sizes and fades are traced but not applied (see `game-research.md`). No regression scene turns on `--cascades`.

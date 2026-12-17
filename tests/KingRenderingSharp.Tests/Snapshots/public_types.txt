@@ -77,6 +77,7 @@ Games.Totk.Atmosphere.Palettes.DemoShot
 Games.Totk.Atmosphere.Palettes.DemoShotLibrary
 Games.Totk.Atmosphere.Palettes.EnvPalette
 Games.Totk.Atmosphere.Palettes.EnvPaletteLibrary
+Games.Totk.Atmosphere.Palettes.EnvPaletteStatic
 Games.Totk.Atmosphere.Palettes.SkyPostFx
 Games.Totk.Atmosphere.RenderEnvironment
 Games.Totk.Atmosphere.TotkEnvironment
