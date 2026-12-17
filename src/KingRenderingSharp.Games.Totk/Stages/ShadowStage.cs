@@ -10,12 +10,13 @@ using KingRenderingSharp.Graph.Pipeline.Resources;
 using KingRenderingSharp.Graph.Pipeline.Shadows;
 using KingRenderingSharp.Graph.Pipeline.Targets;
 using KingRenderingSharp.Games.Totk.Deferred;
+using KingRenderingSharp.Games.Totk.Deferred.PreShading;
 using KingRenderingSharp.Games.Totk.Terrain;
 
 namespace KingRenderingSharp.Games.Totk.Stages;
 
 /// <summary>Draws the sun's shadow map, or its cascades.</summary>
-internal sealed class ShadowStage(StageServices services, TerrainRenderer terrain, GBufferControlInputs control) : IFrameStage
+internal sealed partial class ShadowStage(StageServices services, TerrainRenderer terrain, GBufferControlInputs control) : IFrameStage
 {
     // The bias a cascade is given at least, in its own texels: the 0.0015 m an actor scene uses over its 0.00125 m texels.
     const float CascadeBiasTexels = 1.2f;
@@ -24,6 +25,8 @@ internal sealed class ShadowStage(StageServices services, TerrainRenderer terrai
     const float ConstantOffset = 2f;
 
     readonly ShadowPass _shadow = new(services.Gl);
+    readonly CharacterShadowTargets _characterTargets = new(services.Gl);
+    readonly CharacterShadowFit _characterFit = new();
 
     // How long a frame may spend finding which instances each shadow draws: a little in the view, and as long as it takes for a picture that is kept.
     const double ViewRunsMs = 3.0, ExactRunsMs = 3_600_000.0;
@@ -52,7 +55,8 @@ internal sealed class ShadowStage(StageServices services, TerrainRenderer terrai
         if (cascadeParams is not null)
         {
             var first = new ShadowFocus(request.ShadowCascades![0].Center, cache.CascadeRadius[0]);
-            frame.Shadow = new ShadowResult(cache.CascadeLight[0], first.Min, first.Max, cascadeParams);
+            var characters = frame.TotkEnvironment().Settings.CharacterShadows ? RenderCharacters(frame, request.ShadowCascades![0].Center) : null;
+            frame.Shadow = new ShadowResult(cache.CascadeLight[0], first.Min, first.Max, cascadeParams, characters);
         }
         else if (frame.ShadowMapOverride is null && CachedMapIsCurrent(frame, modelRowsPerActor))
         {
@@ -91,7 +95,8 @@ internal sealed class ShadowStage(StageServices services, TerrainRenderer terrai
             return;
 
         Resources.Bind(services.Profile.Camera(FrameUniformKeys.LightCamera, frame.Setup.Cam.ForLight(light.View, light.Proj)));
-        _shadow.Run(Resources, frame.Targets, ShadowGroups(frame, request.ShadowFocus), services.Drawer);
+        frame.Targets.BindShadowTarget();
+        _shadow.Run(Resources, ShadowGroups(frame, request.ShadowFocus), services.Drawer);
         GLDiagnostics.CheckPass(services.Gl, "shadow pass");
         Resources.BindCamera(FrameUniformKeys.SceneCamera);
 
@@ -164,7 +169,7 @@ internal sealed class ShadowStage(StageServices services, TerrainRenderer terrai
             var (lo, hi) = (focus.Min, focus.Max);
             bool live = c < fitted;
             suns[c] = live || exact ? frame.Setup.SunWorld : HeldSun(cache, c, frame.Setup.SunWorld);
-            lights[c] = ShadowPass.BuildLightMatrices(lo, hi, suns[c], live ? targets.CascadeSize : 0);
+            lights[c] = ShadowPass.BuildLightMatrices(lo, hi, suns[c], targets.CascadeSize);
             var light = lights[c];
             var right = new Vector3(light.View.M11, light.View.M21, light.View.M31);
             var up = new Vector3(light.View.M12, light.View.M22, light.View.M32);
@@ -342,7 +347,10 @@ internal sealed class ShadowStage(StageServices services, TerrainRenderer terrai
         gl.Enable(EnableCap.PolygonOffsetFill);
         gl.PolygonOffset(slope, slope > 0f ? ConstantOffset : 0f);
         using (Probe.Zone("Shadow.Actors"))
-            _shadow.Run(Resources, frame.Targets, groups, services.Drawer, cascade, statics: true);
+        {
+            frame.Targets.BindShadowCascadeTarget(cascade, statics: true);
+            _shadow.Run(Resources, groups, services.Drawer);
+        }
 
         if (frame.TotkEnvironment().Terrain is { } host && terrain.Available)
             using (Probe.Zone("Shadow.Terrain"))
@@ -361,7 +369,8 @@ internal sealed class ShadowStage(StageServices services, TerrainRenderer terrai
         float slope = frame.TotkEnvironment().Settings.ShadowSlopeOffset;
         gl.Enable(EnableCap.PolygonOffsetFill);
         gl.PolygonOffset(slope, slope > 0f ? ConstantOffset : 0f);
-        _shadow.Run(Resources, frame.Targets, movers, services.Drawer, cascade, clear: false);
+        frame.Targets.BindShadowCascadeTarget(cascade);
+        _shadow.Run(Resources, movers, services.Drawer, clear: false);
         gl.Disable(EnableCap.PolygonOffsetFill);
         gl.Disable(EnableCap.DepthClamp);
     }

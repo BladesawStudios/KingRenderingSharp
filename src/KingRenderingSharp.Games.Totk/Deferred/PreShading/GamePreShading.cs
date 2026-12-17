@@ -30,7 +30,10 @@ internal sealed class GamePreShading(StageServices services, DeferredScene scene
     const string CharaPass = "preshading_chara", FieldPass = "preshading_field", LeafPass = "preshading_field_leaf", EntrancePass = "preshading_field_entrance",
         WaterPass = "preshading_field_water", LeafResolvePass = "field_leaf", EntranceResolvePass = "field_entrance", CharaCameraKey = "ctx_preshading",
         FieldCameraKey = "ctx_preshading_field",
-        EnvironmentKey = "env_preshading", SceneMaterialKey = "scenemat_preshading", CharaResolvePrefix = "chara_";
+        EnvironmentKey = "env_preshading", SceneMaterialKey = "scenemat_preshading", CharaSceneMaterialKey = "scenemat_preshading_chara",
+        CharaResolvePrefix = "chara_";
+
+    static readonly string[] CharacterCameraKeys = [.. Enumerable.Range(0, CharacterShadowFit.MostMaps).Select(i => $"{CharaCameraKey}_{i}")];
 
     // The field programs read their tiles' flags from a storage buffer at this binding.
     const uint TileFlagsBinding = 0;
@@ -42,6 +45,7 @@ internal sealed class GamePreShading(StageServices services, DeferredScene scene
     readonly FogExpandPass _fogExpand = new(services.Gl);
     readonly DilatePass _dilate = new(services.Gl);
     readonly ShadowFadePass _shadowFade = new(services.Gl);
+    readonly CharacterFinishPass _characterFinish = new(services.Gl);
     readonly TileFlagsBuffer _tileFlags = new(services.Gl, TileFlagsBuffer.PreShadingWord);
     PreShadingPass? _chara, _field, _leaf, _entrance, _water;
     VolumeMaskPass? _volumeMask;
@@ -84,7 +88,7 @@ internal sealed class GamePreShading(StageServices services, DeferredScene scene
         ClipOrigin.Game(_gl, true);
 
         var lit = TotkPreShadingSceneMaterial.From(sceneMaterial, SceneMaterialKey, frame.Setup.HemiSky, frame.Setup.HemiGround, totk.Settings.ShadowFilterTexels);
-        DrawChara(frame, cascades, lit);
+        DrawChara(frame, cascades, TotkPreShadingSceneMaterial.ForCharacters(lit.Bytes, CharaSceneMaterialKey, totk.Settings.ShadowFilterTexels));
         DrawField(frame, cascades, lit);
         DrawUntiled(frame, cascades, lit, _leaf, LeafResolvePass);
         // The hall seen through a shrine's doorway is under the ground, out of the world's fog, and only the entrance's own haze is over it.
@@ -99,6 +103,7 @@ internal sealed class GamePreShading(StageServices services, DeferredScene scene
 
         _fogExpand.Run(resources, targets);
         _shadowFade.Run(resources, targets, frame.Camera.NearPlane, frame.Camera.FarPlane);
+        _characterFinish.Run(resources, frame);
         _dilate.Run(resources, targets);
         _textures.Unbind();
         resources.BindCamera(FrameUniformKeys.SceneCamera);
@@ -120,12 +125,13 @@ internal sealed class GamePreShading(StageServices services, DeferredScene scene
         _fogExpand.Dispose();
         _dilate.Dispose();
         _shadowFade.Dispose();
+        _characterFinish.Dispose();
         _tileFlags.Dispose();
         _charaFramebuffer.Dispose();
         _fieldFramebuffer.Dispose();
     }
 
-    // The character passes' pixels are the ones their shapes stamp.
+    // The character passes' pixels are the ones their shapes stamp: once on the cascades for those outside every character's box, and once inside each on its map.
     void DrawChara(FrameContext frame, ScreenSpaceShadowAndAoPass.CascadeParams cascades, Ubo sceneMaterial)
     {
         HashSet<int> passIds = [.. scene.ResolvedPasses.Where(p => p.Name.StartsWith(CharaResolvePrefix, StringComparison.Ordinal)).Select(p => p.PassIndex + 1)];
@@ -136,7 +142,21 @@ internal sealed class GamePreShading(StageServices services, DeferredScene scene
         resources.Bind(PreShadingCascades.Camera(CharaCameraKey, frame, cascades, field: false));
         resources.Bind(sceneMaterial);
         _charaFramebuffer.Bind(frame.Targets);
-        _chara.Draw(resources, Mask(frame, passIds, claimsUnstamped: false));
+        var maps = frame.Shadow.Characters ?? [];
+        var mask = Mask(frame, passIds, claimsUnstamped: false);
+        var boxes = maps.Count == 0 ? null : new CharacterBoxes(maps, -1, frame.Targets.LinearDepthHalf.Handle, frame.Setup.Cam.ViewInv,
+            frame.Setup.Cam.TanHalf, frame.Camera.NearPlane, frame.Camera.FarPlane);
+        _chara.Draw(resources, mask with { Boxes = boxes });
+        if (boxes is null)
+            return;
+
+        for (int i = 0; i < maps.Count; i++)
+        {
+            resources.Bind(PreShadingCascades.Camera(CharacterCameraKeys[i], frame, maps[i].Cascades, field: false, single: true));
+            _textures.BindCascades(maps[i].Cascades.Texture);
+            _chara.Draw(resources, mask with { Boxes = boxes with { Only = i } });
+        }
+        _textures.BindCascades(frame.Targets.ShadowCascades.Handle);
     }
 
     // The field pass lights what its resolve pass does: the pixels stamped with it, and the terrain, which no shape stamps.

@@ -55,12 +55,13 @@ sealed unsafe class TargetTextureFactory(GpuApi gl)
         return texture;
     }
 
-    // A fixed-size depth array, one layer per shadow cascade.
+    // A fixed-size depth array, one layer per shadow cascade. It is fixed-point so that the compare clamps its reference: a surface past a
+    // cascade's far end then passes against an empty texel instead of being shadowed by nothing.
     public GpuTexture ShadowCascadeArray(int size, int layers)
     {
         uint handle = gl.GenTexture();
         gl.BindTexture(TextureTarget.Texture2DArray, handle);
-        gl.TexImage3D(TextureTarget.Texture2DArray, 0, InternalFormat.DepthComponent32f, (uint)size, (uint)size, (uint)layers, 0,
+        gl.TexImage3D(TextureTarget.Texture2DArray, 0, InternalFormat.DepthComponent24, (uint)size, (uint)size, (uint)layers, 0,
             PixelFormat.DepthComponent, PixelType.Float, null);
         gl.TexParameter(TextureTarget.Texture2DArray, TextureParameterName.TextureCompareMode, (int)GLEnum.CompareRefToTexture);
         gl.TexParameter(TextureTarget.Texture2DArray, TextureParameterName.TextureCompareFunc, (int)GLEnum.Lequal);

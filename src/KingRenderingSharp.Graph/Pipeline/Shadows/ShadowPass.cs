@@ -2,7 +2,6 @@ using KingRenderingSharp.Gpu;
 using System.Numerics;
 using KingRenderingSharp.Graph.Pipeline.Drawing;
 using KingRenderingSharp.Graph.Pipeline.Resources;
-using KingRenderingSharp.Graph.Pipeline.Targets;
 using KingRenderingSharp.Content.Rendering.Cameras;
 
 namespace KingRenderingSharp.Graph.Pipeline.Shadows;
@@ -50,14 +49,9 @@ internal sealed class ShadowPass
         return center + right * (MathF.Round(x / texel) * texel - x) + above * (MathF.Round(y / texel) * texel - y);
     }
 
-    // statics draws into the cascade's array of unmoving casters; clear false draws over what the target holds.
-    public void Run(GLResourceCache resources, RenderTargets targets, IReadOnlyList<ActorDrawGroup> groups, ShapeDrawer drawer, int cascade = -1,
-        bool statics = false, bool clear = true)
+    // Draws into the depth target the caller has bound; clear false draws over what it holds.
+    public void Run(GLResourceCache resources, IReadOnlyList<ActorDrawGroup> groups, ShapeDrawer drawer, bool clear = true)
     {
-        if (cascade >= 0)
-            targets.BindShadowCascadeTarget(cascade, statics);
-        else
-            targets.BindShadowTarget();
         if (clear)
         {
             _gl.ClearDepth(1.0);

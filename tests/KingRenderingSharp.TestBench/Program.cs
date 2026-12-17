@@ -25,7 +25,7 @@ if (!options.TryGetValue("romfs", out var romfs) || !options.TryGetValue("actor"
 {
     Console.Error.WriteLine("usage: --game totk|botw --romfs <dir> --actor <name> [--cache <dir>] [--out <png>] [--size <px>] " +
         "[--background sky|color] [--sun <radians>] [--azimuth <radians>] [--lookup <degrees>] [--exposure <x>] [--probe 1] [--slices <m,m>] [--gloom <box size>] [--frames <n>] [--instances <n> [--spacing <x>]] " +
-        "[--effect <file>:<set>;... [--effect-at x,y,z] [--effect-frames <n>]] [--with <model>,...] [--eye x,y,z] [--look x,y,z] [--fov <degrees>] [--only <shape>] [--hide <shape>] " +
+        "[--crowd <n> [--crowd-spacing <m>]] [--shadowmap automatic|shared|own] [--motion <frames> [--step x,y,z]] [--effect <file>:<set>;... [--effect-at x,y,z] [--effect-frames <n>]] [--with <model>,...] [--eye x,y,z] [--look x,y,z] [--fov <degrees>] [--only <shape>] [--hide <shape>] " +
         (Option("game", "totk") == "totk" ? TotkBenchOptions.Usage : ""));
     return 2;
 }
@@ -287,6 +287,11 @@ if (options.TryGetValue("gloom", out var gloomSize))
 if (effects.Length > 0)
     EffectBench.Play(renderer, effects, options.TryGetValue("effect-at", out var effectAt) ? ParseOrigin(effectAt) : center, int.Parse(Option("effect-frames", "20")));
 
+var crowd = options.TryGetValue("crowd", out var crowdSize)
+    ? MotionBench.AddCrowd(renderer, int.Parse(crowdSize), float.Parse(Option("crowd-spacing", "1.6"))) : [];
+if (options.TryGetValue("shadowmap", out var shadowMap))
+    MotionBench.SetShadowMaps(renderer, shadowMap);
+
 // Several frames: the sky bake, shadow cache and exposure probe settle over the first few.
 for (int i = 0; i < 4; i++)
     renderer.Render(camera, size, size, 1f / 60f);
@@ -295,6 +300,9 @@ if (effects.Length > 0)
 
 if (options.TryGetValue("frames", out var frames))
     Timing.Report(renderer, gl, camera, size, int.Parse(frames));
+
+if (options.TryGetValue("motion", out var motion))
+    MotionBench.Report(renderer, camera, size, int.Parse(motion), ParseOrigin(Option("step", "0.0037,0,0")));
 
 var errors = new List<GLEnum>();
 for (var e = gl.GetError(); e != GLEnum.NoError; e = gl.GetError())
@@ -320,6 +328,9 @@ int distinct = new HashSet<uint>(Enumerable.Range(0, rgba.Length / 4).Select(i =
 double luma = Enumerable.Range(0, rgba.Length / 4).Average(i => (rgba[i * 4] + rgba[i * 4 + 1] + rgba[i * 4 + 2]) / 765.0);
 Console.WriteLine($"wrote {outPath}: {distinct} distinct colours, mean luminance {luma:F3}, GL errors: {(errors.Count == 0 ? "none" : string.Join(", ", errors))}");
 
+// The crowd shares the first actor's model, which is disposed with that one.
+foreach (var actor in crowd)
+    renderer.RemoveActor(actor, dispose: false);
 renderer.Dispose();
 window.Dispose();
 return errors.Count > 0 ? 5 : distinct < 64 ? 4 : 0;

@@ -75,14 +75,20 @@ internal static class ShadowSignatures
         return hash.ToHashCode();
     }
 
+    // The world box of an actor as it is posed and placed.
+    public static (Vector3 Lo, Vector3 Hi) ActorBounds(ActorRenderInput actor)
+    {
+        var (lo, hi) = PosedBounds(actor);
+        return RotateBounds(lo, hi, actor.ModelMatrixRows);
+    }
+
     public static (Vector3 Lo, Vector3 Hi) CombinedBounds(IReadOnlyList<ActorRenderInput> actors, IReadOnlyList<InstanceBatch> instances)
     {
         var lo = new Vector3(float.MaxValue);
         var hi = new Vector3(float.MinValue);
         foreach (var actor in actors)
         {
-            var (posedLo, posedHi) = PosedBounds(actor);
-            var (actorLo, actorHi) = RotateBounds(posedLo, posedHi, actor.ModelMatrixRows);
+            var (actorLo, actorHi) = ActorBounds(actor);
             lo = Vector3.Min(lo, actorLo);
             hi = Vector3.Max(hi, actorHi);
         }

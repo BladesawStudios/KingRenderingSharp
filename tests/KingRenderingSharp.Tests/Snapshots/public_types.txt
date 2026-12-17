@@ -101,6 +101,7 @@ Gpu.GpuTexture
 Graph.Debug.IProfileSink
 Graph.Debug.Probe
 Graph.Pipeline.ActorRenderInput
+Graph.Pipeline.ActorShadowMap
 Graph.Pipeline.DeferredPipeline
 Graph.Pipeline.Drawing.InstanceBatch
 Graph.Pipeline.Drawing.InstanceShadowRuns
