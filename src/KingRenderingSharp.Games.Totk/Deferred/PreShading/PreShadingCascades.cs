@@ -1,4 +1,5 @@
 using System.Numerics;
+using KingRenderingSharp.Content.Graphics.Data;
 using KingRenderingSharp.Content.Graphics.Ubos;
 using KingRenderingSharp.Graph.Pipeline.Frame;
 using KingRenderingSharp.Graph.Pipeline.Passes;
@@ -28,8 +29,13 @@ static class PreShadingCascades
         int count = cascades.ViewProj.Length;
         var viewToShadow = ViewToShadow(frame, cascades, single ? CharacterEdgeTexels : EdgeTexels(frame.Setup.SunWorld));
 
-        return TotkCameraUniforms.BuildCascaded(key, frame.Setup.Cam, viewToShadow, single ? new Vector3(NoSplit) : Splits(frame, count), field);
+        return TotkCameraUniforms.BuildCascaded(key, PassCamera(frame), viewToShadow, single ? new Vector3(NoSplit) : Splits(frame, count), field);
     }
+
+    // The passes draw at PreShadow's size, and their programs take the pixel size as their own: the vertex program finds a texel's parity as
+    // pixel * 0.5 + 0.5, and the characters' edge term steps that many pixels of it.
+    static CameraData PassCamera(FrameContext frame) =>
+        frame.Setup.Cam with { TexelSize = new Vector2(1f / frame.Targets.PreShadow.Width, 1f / frame.Targets.PreShadow.Height) };
 
     // View space to each cascade's shadow texture, the depth compared moved toward the sun by so many of the cascade's texels.
     public static Matrix4x4[] ViewToShadow(FrameContext frame, ScreenSpaceShadowAndAoPass.CascadeParams cascades, float edgeTexels)
