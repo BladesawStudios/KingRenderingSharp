@@ -101,9 +101,8 @@ internal sealed partial class ShadowStage : IDisposable
         Resources.Bind(services.Profile.Camera(FrameUniformKeys.LightCamera, frame.Setup.Cam.ForLight(light.View, light.Proj)));
         var gl = services.Gl;
         gl.Enable(EnableCap.DepthClamp);
-        float slope = frame.TotkEnvironment().Settings.ShadowSlopeOffset;
         gl.Enable(EnableCap.PolygonOffsetFill);
-        gl.PolygonOffset(slope, slope > 0f ? ConstantOffset : 0f);
+        gl.PolygonOffset(CharacterSlopeOffset, ConstantOffset);
         _shadow.Run(Resources, casters, services.Drawer);
 
         if (frame.TotkEnvironment().Terrain is { } host && terrain.Available)

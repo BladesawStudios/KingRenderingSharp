@@ -14,7 +14,8 @@ readonly record struct ShapeBuildOptions(bool CompactVertices, bool DeferVertexA
 
 // The programs a shape draws with; zero where the shape has no such variant.
 /// <summary>The programs a shape draws with; zero where the shape has no such variant.</summary>
-readonly record struct ShapePrograms(uint GBuffer, uint ZOnly, uint Forward);
+readonly record struct ShapePrograms(uint GBuffer, uint ZOnly, uint Shadow, uint Forward);
+
 
 /// <summary>Builds the shapes of one model from its manifest: programs, buffers, samplers, material block and vertex arrays.</summary>
 sealed class ShapeBuilder(GpuApi gl, ShaderProgramCache programs, IModelSource source, TextureCache textures, ModelManifest manifest,
@@ -56,7 +57,9 @@ sealed class ShapeBuilder(GpuApi gl, ShaderProgramCache programs, IModelSource s
         uint zOnly = !string.IsNullOrEmpty(sh.ZOnlyShader) && programs.Exists(sh.ZOnlyShader) ? programs.Load(sh.ZOnlyShader) : 0;
         uint forward = !string.IsNullOrEmpty(sh.MaterialShader) && programs.Exists(sh.MaterialShader)
             ? programs.Load(sh.MaterialShader, isForwardProgram: options.ForwardCorrections) : 0;
-        return new ShapePrograms(programs.Load(sh.GBufferShader), zOnly, forward);
+        uint shadow = !string.IsNullOrEmpty(sh.ShadowShader) && programs.Exists(sh.ShadowShader) ? programs.Load(sh.ShadowShader) : 0;
+        return new ShapePrograms(programs.Load(sh.GBufferShader), zOnly, shadow, forward);
+
     }
 
     ShapeBuffers CreateBuffers(ShapeManifestEntry sh, byte[] vertexBytes, ShapePrograms shapePrograms)
@@ -67,7 +70,8 @@ sealed class ShapeBuilder(GpuApi gl, ShaderProgramCache programs, IModelSource s
         if (options.CompactVertices)
         {
             constantSkin = weightsInert && sh.VertexSkinCount >= 2;
-            var active = new[] { shapePrograms.GBuffer, shapePrograms.ZOnly, shapePrograms.Forward }.Where(p => p != 0).Select(_arrays.ActiveLocations);
+            var active = new[] { shapePrograms.GBuffer, shapePrograms.ZOnly, shapePrograms.Shadow, shapePrograms.Forward }
+.Where(p => p != 0).Select(_arrays.ActiveLocations);
             var used = VertexCompactor.UsedAttributes(layout, sh.VertexSkinCount, constantSkin, active);
             (layout, stride, vertexBytes) = VertexCompactor.Compact(layout, stride, vertexBytes, used);
         }
@@ -85,7 +89,8 @@ sealed class ShapeBuilder(GpuApi gl, ShaderProgramCache programs, IModelSource s
         return new LoadedShape
         {
             Hidden = shapeOptions.HidesNormalPass || sh.Samplers.Count == 0,
-            CastsShadow = !shapeOptions.HidesNormalPass && sh.RenderState.DepthWriteEnabled,
+            CastsShadow = sh.CastsShadow && !shapeOptions.HidesNormalPass && sh.RenderState.DepthWriteEnabled,
+
             Name = sh.Name,
             BoneIndex = sh.BoneIndex,
             Material = sh.Material,
@@ -108,6 +113,10 @@ sealed class ShapeBuilder(GpuApi gl, ShaderProgramCache programs, IModelSource s
             ZOnlyProgram = shapePrograms.ZOnly,
             ZOnlySamplers = SamplersFor(shapePrograms.ZOnly, sh.ZOnlySamplers),
             ZOnlyShaderName = shapePrograms.ZOnly != 0 ? sh.ZOnlyShader : "",
+            ShadowProgram = shapePrograms.Shadow,
+            ShadowSamplers = SamplersFor(shapePrograms.Shadow, sh.ShadowSamplers),
+            ShadowShaderName = shapePrograms.Shadow != 0 ? sh.ShadowShader : "",
+
             // The forward program is built for any shape that has one, not only blended surfaces: opaque materials read gsys_material
             // fields no other program touches, so it must never be gated on RenderState.Blend.
             ForwardProgram = shapePrograms.Forward,
@@ -135,6 +144,9 @@ sealed class ShapeBuilder(GpuApi gl, ShaderProgramCache programs, IModelSource s
         shape.GBufferVao = _arrays.ForProgram(shape.GBufferProgram, buffers);
         if (shape.ZOnlyProgram != 0)
             shape.ZOnlyVao = _arrays.ForProgram(shape.ZOnlyProgram, buffers);
+        if (shape.ShadowProgram != 0)
+            shape.ShadowVao = _arrays.ForProgram(shape.ShadowProgram, buffers);
+
         if (shape.ForwardProgram != 0)
             shape.ForwardVao = _arrays.ForProgram(shape.ForwardProgram, buffers);
         shape.PassIdVao = _arrays.ForPassId(buffers);

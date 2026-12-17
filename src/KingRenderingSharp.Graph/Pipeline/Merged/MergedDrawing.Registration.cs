@@ -29,8 +29,11 @@ internal sealed unsafe partial class MergedDrawing
             TexturesOf(shape, merged, ShapeProgram.GBuffer);
             if (shape.ZOnlyShaderName.Length > 0)
                 TexturesOf(shape, merged, ShapeProgram.ZOnly);
+            uint shadow = ProgramOf(shape, merged, ShapeProgram.Shadow);
+            if (shape.ShadowShaderName.Length > 0)
+                TexturesOf(shape, merged, ShapeProgram.Shadow);
             // Drawn from the copy in every pass it takes part in, so its own buffers would only be a second copy of the same vertices.
-            if (gBuffer != 0 && (shape.ZOnlyShaderName.Length == 0 || zOnly != 0) && !shape.Blend)
+            if (gBuffer != 0 && (shape.ZOnlyShaderName.Length == 0 || zOnly != 0) && (shape.ShadowShaderName.Length == 0 || shadow != 0) && !shape.Blend)
                 giveUp.Add(shape);
         }
 
@@ -61,7 +64,9 @@ internal sealed unsafe partial class MergedDrawing
         var arrays = new Content.Assets.Loading.VertexArrays(_gl);
         shape.Rebuilt(_gl, vbo, ibo, arrays.ForProgram(shape.GBufferProgram, buffers),
             shape.ZOnlyProgram != 0 ? arrays.ForProgram(shape.ZOnlyProgram, buffers) : 0,
+            shape.ShadowProgram != 0 ? arrays.ForProgram(shape.ShadowProgram, buffers) : 0,
             shape.ForwardProgram != 0 ? arrays.ForProgram(shape.ForwardProgram, buffers) : 0,
+
             arrays.ForPassId(buffers));
         _invalidate();
     }
@@ -122,7 +127,8 @@ internal sealed unsafe partial class MergedDrawing
         var merged = new MergedShape(this, _geometry!.Add(shape), _materials!.Add(shape.MaterialBlock))
         {
             // A shape that needs its back face culled is drawn on its own, with that state set, since a merged draw is issued later for every shape of a program at once.
-            Excluded = shape.CullsFaces || shape.GBufferSamplers.Concat(shape.ZOnlySamplers).Any(s => ExternalTextures.IsArraySampler(s.Key)),
+            Excluded = shape.CullsFaces || shape.GBufferSamplers.Concat(shape.ZOnlySamplers).Concat(shape.ShadowSamplers).Any(
+s => ExternalTextures.IsArraySampler(s.Key)),
         };
         shape.Merged = merged;
         return merged;
@@ -137,19 +143,26 @@ internal sealed unsafe partial class MergedDrawing
     {
         if (which == ShapeProgram.ZOnly)
             return merged.ZOnlyProgram ??= shape.ZOnlyShaderName.Length > 0 ? _programs.LoadMerged(shape.ZOnlyShaderName) : 0;
+        if (which == ShapeProgram.Shadow)
+            return merged.ShadowProgram ??= shape.ShadowShaderName.Length > 0 ? _programs.LoadMerged(shape.ShadowShaderName) : 0;
         return merged.GBufferProgram ??= shape.GBufferShaderName.Length > 0 ? _programs.LoadMerged(shape.GBufferShaderName) : 0;
+
     }
 
     int TexturesOf(LoadedShape shape, MergedShape merged, ShapeProgram which)
     {
-        int held = which == ShapeProgram.ZOnly ? merged.ZOnlyTextures : merged.GBufferTextures;
+        int held = which switch { ShapeProgram.ZOnly => merged.ZOnlyTextures, ShapeProgram.Shadow => merged.ShadowTextures, _ => merged.GBufferTextures };
+
         if (held >= 0)
             return held;
         lock (_sync)
         {
             if (which == ShapeProgram.ZOnly)
                 return merged.ZOnlyTextures = merged.ZOnlyTextures >= 0 ? merged.ZOnlyTextures : _textures!.Add(shape.ZOnlySamplers, _white!);
+            if (which == ShapeProgram.Shadow)
+                return merged.ShadowTextures = merged.ShadowTextures >= 0 ? merged.ShadowTextures : _textures!.Add(shape.ShadowSamplers, _white!);
             return merged.GBufferTextures = merged.GBufferTextures >= 0 ? merged.GBufferTextures : _textures!.Add(shape.GBufferSamplers, _white!);
+
         }
     }
 

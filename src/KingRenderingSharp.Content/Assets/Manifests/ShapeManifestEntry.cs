@@ -32,6 +32,12 @@ internal sealed class ShapeManifestEntry
     [JsonPropertyName("zonly_shader")] public string ZOnlyShader { get; set; } = "";
     [JsonPropertyName("alpha_test")] public bool AlphaTest { get; set; }
 
+    // The program that draws the shape's shadow where the game moves its vertices for it, and whether the material casts one at all.
+    [JsonPropertyName("shadow_shader")] public string ShadowShader { get; set; } = "";
+    [JsonPropertyName("shadow_samplers")] public List<SamplerBinding> ShadowSamplers { get; set; } = [];
+    [JsonPropertyName("casts_shadow")] public bool CastsShadow { get; set; } = true;
+
+
     // Path, relative to the data directory, of this material's resolved material block bytes.
     [JsonPropertyName("material_ubo")] public string MaterialFile { get; set; } = "";
 

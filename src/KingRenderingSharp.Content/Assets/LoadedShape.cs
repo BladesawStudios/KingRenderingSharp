@@ -27,9 +27,10 @@ public sealed class LoadedShape
 
     // The shape's own buffers and vertex arrays can be given up once the merged draw holds a copy of the geometry, which is most of what a scene's shapes
     // weigh. Anything that reads them after that finds them made again from the copy, so only a shape drawn the ordinary way ever has them back.
-    uint _vertexBuffer, _indexBuffer, _gBufferVao, _zOnlyVao, _forwardVao, _passIdVao;
+    uint _vertexBuffer, _indexBuffer, _gBufferVao, _zOnlyVao, _shadowVao, _forwardVao, _passIdVao;
 
-    internal bool Demoted { get; private set; }
+    internal bool Demoted
+ { get; private set; }
 
     void Revive()
     {
@@ -47,9 +48,11 @@ public sealed class LoadedShape
         Demoted = true;
     }
 
-    internal void Rebuilt(GpuApi gl, uint vertexBuffer, uint indexBuffer, uint gBufferVao, uint zOnlyVao, uint forwardVao, uint passIdVao)
+    internal void Rebuilt(GpuApi gl, uint vertexBuffer, uint indexBuffer, uint gBufferVao, uint zOnlyVao, uint shadowVao, uint forwardVao, uint passIdVao)
     {
         (_vertexBuffer, _indexBuffer, _gBufferVao, _zOnlyVao, _forwardVao, _passIdVao) = (vertexBuffer, indexBuffer, gBufferVao, zOnlyVao, forwardVao, passIdVao);
+        _shadowVao = shadowVao;
+
         gl.Memory.Shape(Buffers.VertexBytes + Buffers.IndexBytes);
     }
 
@@ -58,13 +61,16 @@ public sealed class LoadedShape
     {
         if (_gBufferVao != 0) gl.DeleteVertexArray(_gBufferVao);
         if (_zOnlyVao != 0) gl.DeleteVertexArray(_zOnlyVao);
+        if (_shadowVao != 0) gl.DeleteVertexArray(_shadowVao);
         if (_forwardVao != 0) gl.DeleteVertexArray(_forwardVao);
+
         if (_passIdVao != 0) gl.DeleteVertexArray(_passIdVao);
         if (_vertexBuffer != 0) gl.DeleteBuffer(_vertexBuffer);
         if (_indexBuffer != 0) gl.DeleteBuffer(_indexBuffer);
         if (_vertexBuffer != 0 && Buffers is not null)
             gl.Memory.Shape(-(Buffers.VertexBytes + Buffers.IndexBytes));
-        (_vertexBuffer, _indexBuffer, _gBufferVao, _zOnlyVao, _forwardVao, _passIdVao) = (0, 0, 0, 0, 0, 0);
+        (_vertexBuffer, _indexBuffer, _gBufferVao, _zOnlyVao, _shadowVao, _forwardVao, _passIdVao) = (0, 0, 0, 0, 0, 0, 0);
+
     }
 
     public required uint VertexBuffer { get { Revive(); return _vertexBuffer; } init => _vertexBuffer = value; }
@@ -87,7 +93,15 @@ public sealed class LoadedShape
     public uint ZOnlyVao { get { Revive(); return _zOnlyVao; } internal set => _zOnlyVao = value; }
     internal IReadOnlyList<ShapeSampler> ZOnlySamplers { get; init; } = [];
 
+    // The program that draws the shape's shadow where that differs from its depth, or 0.
+    internal uint ShadowProgram { get; init; }
+    internal uint ShadowVao { get { Revive(); return _shadowVao; } set => _shadowVao = value; }
+    internal IReadOnlyList<ShapeSampler> ShadowSamplers { get; init; } = [];
+    internal string ShadowShaderName { get; init; } = "";
+    internal uint InstancedShadowProgram { get; set; }
+
     public uint ForwardProgram { get; init; }
+
     public uint ForwardVao { get { Revive(); return _forwardVao; } internal set => _forwardVao = value; }
     internal IReadOnlyList<ShapeSampler> ForwardSamplers { get; init; } = [];
 

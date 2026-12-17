@@ -20,11 +20,14 @@ static class PreShadingCascades
     // texels: a base, and more as the sun comes lower, where the ground it falls on slants more.
     const float BaseEdgeTexels = 3f, SlantEdgeTexels = 3f, MaxSlant = 8f, LowestSun = 0.05f;
 
+    // A character's own map is drawn with a slope-scaled offset, so it needs only a texel: more would swallow the thin shadows of what is worn close to the skin.
+    const float CharacterEdgeTexels = 1f;
+
     public static Ubo Camera(string key, FrameContext frame, ScreenSpaceShadowAndAoPass.CascadeParams cascades, bool field, bool single = false)
     {
         int count = cascades.ViewProj.Length;
         var viewToShadow = new Matrix4x4[count];
-        float edgeTexels = EdgeTexels(frame.Setup.SunWorld);
+        float edgeTexels = single ? CharacterEdgeTexels : EdgeTexels(frame.Setup.SunWorld);
         for (int c = 0; c < count; c++)
             viewToShadow[c] = frame.Setup.Cam.ViewInv * cascades.ViewProj[c] * ToTexture(cascades.Bias[c] + edgeTexels * cascades.TexelWorld[c] * cascades.InvDepthRange[c]);
 
