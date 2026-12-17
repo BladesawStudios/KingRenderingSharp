@@ -32,7 +32,7 @@ internal sealed class BackgroundPass : IDisposable
     }
 
     // What the sky is drawn from this frame.
-    public readonly record struct Inputs(EnvPalette Palette, Vector3 SunWorld, Matrix4x4 ViewInv, Vector2 TanHalf, float SceneGain,
+    public readonly record struct Inputs(EnvPalette Palette, Vector3 SunWorld, Matrix4x4 ViewInv, Vector2 TanHalf,
         SkyPostFx PostFx, CloudPostFx CloudPostFx, float AtmosphereIntensity);
 
     public void Run(GLResourceCache resources, RenderTargets targets, BackgroundMode mode, Vector3 color, in Inputs inputs)
@@ -60,20 +60,20 @@ internal sealed class BackgroundPass : IDisposable
 
     void DrawSky(GLResourceCache resources, in Inputs inputs)
     {
-        var (palette, sunWorld, viewInv, tanHalf, sceneGain, postfx, cloudPostFx, atmosphereIntensity) = inputs;
+        var (palette, sunWorld, viewInv, tanHalf, postfx, cloudPostFx, atmosphereIntensity) = inputs;
 
-        // Anchored to the SceneGain-corrected BgDifIntensity, the magnitude the lit path targets.
-        float intensityScale = palette.BgDifIntensity * sceneGain * SkyColorAnchor;
+        // Anchored to BgDifIntensity, the magnitude the lit path targets.
+        float intensityScale = palette.BgDifIntensity * SkyColorAnchor;
 
         _gl.UseProgram(_skyProgram);
         _gl.SetMat4(_skyProgram, "uViewInv", viewInv);
         _gl.SetVec2(_skyProgram, "uTanHalf", tanHalf);
         _gl.SetVec3(_skyProgram, "uSunWorld", sunWorld);
         SetScattering(palette, postfx);
-        SetSun(palette, postfx, sceneGain, intensityScale, atmosphereIntensity);
+        SetSun(palette, postfx, intensityScale, atmosphereIntensity);
 
         // Anchors both cloud layers' roughly unit-scale colours to the sky's magnitude.
-        float cloudBrightness = MathF.Min(0.6f, palette.BgDifIntensity * sceneGain * 0.35f);
+        float cloudBrightness = MathF.Min(0.6f, palette.BgDifIntensity * 0.35f);
         _gl.SetFloat(_skyProgram, "uCloudBrightness", cloudBrightness);
         SetCloudLayer(0, palette.Cloud0, cloudPostFx.Layer0);
         SetCloudLayer(1, palette.Cloud1, cloudPostFx.Layer1);
@@ -107,10 +107,10 @@ internal sealed class BackgroundPass : IDisposable
         _gl.SetFloat(_skyProgram, "uCameraHeightKm", 0f);
     }
 
-    void SetSun(EnvPalette palette, SkyPostFx postfx, float sceneGain, float intensityScale, float atmosphereIntensity)
+    void SetSun(EnvPalette palette, SkyPostFx postfx, float intensityScale, float atmosphereIntensity)
     {
         Vector3 sunColorSrc = palette.SkySunColorNoUse ? Vector3.Zero : palette.SkySunColor * palette.SkySunColorIntensity;
-        Vector3 sunDiscColor = palette.SkySunColorNoUse ? Vector3.Zero : Vector3.Min(sunColorSrc * sceneGain, new Vector3(3f));
+        Vector3 sunDiscColor = palette.SkySunColorNoUse ? Vector3.Zero : Vector3.Min(sunColorSrc, new Vector3(3f));
 
         // Incoming sunlight uses the palette's sun colour (shared with the disc) scaled by the live
         // intensity. Not floored, so 0 means no contribution.

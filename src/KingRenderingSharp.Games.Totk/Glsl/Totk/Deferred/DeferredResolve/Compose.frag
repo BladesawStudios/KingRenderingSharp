@@ -8,7 +8,6 @@ uniform int uClaimEmpty;     // this pass also lights geometry no actor stamped 
 uniform float uId;
 uniform float uEmission;
 uniform float uEmissionExposureRcp; // see Run's remarks - keeps emission exposure-invariant
-uniform float uSceneGain;
 uniform int uAll;
 uniform int uGFlip;
 in vec2 vUV;
@@ -30,5 +29,5 @@ void main() {
     // rendered as "0.0 - x" has been mis-associated into a stray "v * 0.0", leaving an emission negative for every input. Enemy_MiasmaTentacle and
     // Npc_Ganondorf_Mummy write skin emission through one (material_prog10338, temp_40 <= -0.333 whatever the uniforms) and were darkened to black.
     vec3 emission = max(texture(tex_emis, g).rgb, vec3(0.0)) * enable * uEmission * uEmissionExposureRcp;
-    fragColor = vec4(lit_col * uSceneGain + emission, 1.0);
+    fragColor = vec4(lit_col + emission, 1.0);
 }

@@ -55,7 +55,7 @@ internal sealed class ResolveStage(
         // The pass that lights the terrain, which no actor stamps, in whichever half it runs in.
         int defaultPass = stamper.ClaimPass(frame);
 
-        _resolve.Run(resources, targets, scene.ResolvedPasses, lighting.EmissionScale, lighting.SceneGain, lighting.Exposure,
+        _resolve.Run(resources, targets, scene.ResolvedPasses, lighting.EmissionScale, lighting.Exposure,
             twoHalves ? name => !sceneColorPasses.Contains(name) : null, defaultPass);
         GLDiagnostics.CheckPass(services.Gl, "deferred resolve");
 
@@ -108,7 +108,7 @@ internal sealed class ResolveStage(
             terrain.DrawWater(waterHost, targets, frame.Camera, stamp: true);
             resources.BindCamera(FrameUniformKeys.SceneCamera);
         }
-        _resolve.Run(resources, targets, scene.ResolvedPasses, lighting.EmissionScale, lighting.SceneGain, lighting.Exposure,
+        _resolve.Run(resources, targets, scene.ResolvedPasses, lighting.EmissionScale, lighting.Exposure,
             sceneColorPasses.Contains, defaultPass);
         GLDiagnostics.CheckPass(gl, "scene-colour shapes resolve");
     }

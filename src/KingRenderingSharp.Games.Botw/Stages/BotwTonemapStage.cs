@@ -10,13 +10,16 @@ internal sealed class BotwTonemapStage(StageServices services) : IFrameStage, ID
 {
     readonly uint _program = GLProgramBuilder.Build(services.Gl, FullscreenShaders.Vertex450, GlslFiles.Load("Botw/Tonemap.frag"), "botw_tonemap");
 
+    // BotW's own exposure is not read from the game; this is chosen by eye.
+    const float BotwExposure = 4.72f;
+
     public void Run(FrameContext frame)
     {
         var gl = services.Gl;
         frame.Targets.BindColorTarget(frame.Targets.Ldr);
         gl.UseProgram(_program);
         gl.BindTextureUniform(_program, "t", 0, frame.Targets.Final.Handle);
-        gl.SetFloat(_program, "uExposure", frame.Lighting.Exposure);
+        gl.SetFloat(_program, "uExposure", frame.Lighting.Exposure * BotwExposure);
         services.Resources.DrawFullscreenTriangle();
         GLDiagnostics.CheckPass(gl, "BotW tonemap");
     }
