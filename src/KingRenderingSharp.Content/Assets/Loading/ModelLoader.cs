@@ -43,7 +43,7 @@ internal sealed class ModelLoader(GpuApi gl, ShaderProgramCache programs, Extern
         bool weightsInert = CompactVertices && VertexCompactor.SmoothPaletteIsIdentity(skeleton);
 
         var options = new ShapeBuildOptions(CompactVertices, DeferVertexArrays, enableKnownDecompilerCorrections);
-        var builder = new ShapeBuilder(gl, programs, source, textures, manifest, options, weightsInert);
+        var builder = new ShapeBuilder(gl, programs, source, textures, manifest, options, weightsInert, skeleton);
         var shapes = manifest.Shapes.Select(builder.Build).OfType<LoadedShape>().ToList();
         if (shapes.Count == 0)
         {

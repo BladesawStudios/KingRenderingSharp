@@ -18,7 +18,7 @@ readonly record struct ShapePrograms(uint GBuffer, uint ZOnly, uint Forward);
 
 /// <summary>Builds the shapes of one model from its manifest: programs, buffers, samplers, material block and vertex arrays.</summary>
 sealed class ShapeBuilder(GpuApi gl, ShaderProgramCache programs, IModelSource source, TextureCache textures, ModelManifest manifest,
-    ShapeBuildOptions options, bool weightsInert)
+    ShapeBuildOptions options, bool weightsInert, SkeletonManifest? skeleton)
 {
     readonly VertexArrays _arrays = new(gl);
 
@@ -42,6 +42,7 @@ sealed class ShapeBuilder(GpuApi gl, ShaderProgramCache programs, IModelSource s
         var shapePrograms = LinkPrograms(sh);
         var buffers = CreateBuffers(sh, vertexBytes, shapePrograms);
         var shape = Assemble(sh, shapePrograms, buffers);
+        shape.SkinBounds = new SkinBounds(skeleton, vertexBytes, manifest.VertexStride, manifest.VertexLayout, sh.VertexSkinCount);
 
         if (options.DeferVertexArrays)
             PendingVertexArrays.Add(() => CreateVertexArrays(shape, buffers));

@@ -73,6 +73,9 @@ public sealed class LoadedShape
 
     public IReadOnlyList<(int FirstIndex, int Count)> Lods { get; init; } = [];
 
+    // Where the surface is under a pose, for passes that only draw what can reach somewhere.
+    internal SkinBounds? SkinBounds { get; set; }
+
     public (int FirstIndex, int Count) Lod(int lod) =>
         Lods.Count == 0 ? (0, IndexCount) : Lods[Math.Clamp(lod, 0, Lods.Count - 1)];
 
