@@ -38,6 +38,14 @@ public sealed class SkyPostFx
 
     public static readonly SkyPostFx Default = new();
 
+    internal SkyPostFx With(EnvPaletteStatic shared)
+    {
+        var result = (SkyPostFx)MemberwiseClone();
+        (result.RayleighBaseHeight, result.MieBaseHeight, result.MieScatteringCoeff) = (shared.RayleighBaseHeight, shared.MieBaseHeight, shared.MieScatteringCoeff);
+        (result.ScatterFogFar, result.ScatterFogDensity) = (shared.ScatterFogFar, shared.ScatterFogDensity);
+        return result;
+    }
+
     internal static SkyPostFx FromJson(JsonElement sky)
     {
         var result = new SkyPostFx();

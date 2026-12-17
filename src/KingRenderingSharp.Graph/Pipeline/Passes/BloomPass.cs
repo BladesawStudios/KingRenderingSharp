@@ -12,14 +12,9 @@ namespace KingRenderingSharp.Graph.Pipeline.Passes;
 /// </summary>
 internal sealed class BloomPass : IDisposable
 {
-    public static readonly Vector4[] LevelColors =
-    [
-        new(1f, 1f, 1f, 0.50f),
-        new(1f, 1f, 1f, 1.00f),
-        new(1f, 0.48f, 0.30f, 1.00f),
-        new(1f, 0.48f, 0.30f, 0.00f),
-    ];
-    public static readonly Vector3 ComposeColor = new(1.0f, 0.935f, 0.833f);
+    // What the mask lets through and how the levels, finest first, are summed. A colour's alpha is its weight.
+    public readonly record struct Look(float Threshold, float Clamp, float Intensity, Vector4 ComposeColor, IReadOnlyList<Vector4> LevelColors);
+
     // Rec. 601 luma, as agl weighs the threshold; the width is master_field.baglblm's.
     static readonly Vector3 Balance = new(0.298912f, 0.586611f, 0.114478f);
     const float ThresholdWidth = 0.1f;
@@ -39,12 +34,12 @@ internal sealed class BloomPass : IDisposable
         _composeProgram = GLProgramBuilder.Build(gl, FullscreenShaders.Vertex450, ComposeFragmentSource, "bloom_compose");
     }
 
-    public void Run(GLResourceCache resources, RenderTargets targets, GpuTexture hdrSource, float threshold, float clamp, float intensity)
+    public void Run(GLResourceCache resources, RenderTargets targets, GpuTexture hdrSource, in Look look)
     {
         _gl.Disable(EnableCap.DepthTest);
 
         targets.BindColorTarget(targets.BloomMask);
-        DrawBright(resources, hdrSource, threshold, clamp);
+        DrawBright(resources, hdrSource, look.Threshold, look.Clamp);
 
         var source = targets.BloomMask;
         for (int i = 0; i < RenderTargets.BloomLevelCount; i++)
@@ -57,7 +52,7 @@ internal sealed class BloomPass : IDisposable
             source = level;
         }
 
-        Compose(resources, targets, intensity);
+        Compose(resources, targets, look);
     }
 
     public void Dispose()
@@ -95,16 +90,16 @@ internal sealed class BloomPass : IDisposable
         DrawBlur(resources, scratch, new Vector2(0f, 1f / level.Height));
     }
 
-    void Compose(GLResourceCache resources, RenderTargets targets, float intensity)
+    void Compose(GLResourceCache resources, RenderTargets targets, in Look look)
     {
         int last = RenderTargets.BloomLevelCount - 1;
-        var (coarse, coarseColor) = (targets.BloomLevels[last], Weighted(LevelColors[last]));
+        var (coarse, coarseColor) = (targets.BloomLevels[last], Weighted(look.LevelColors[last]));
         for (int i = last - 1; i >= 0; i--)
         {
-            DrawSum(resources, targets, targets.BloomTmp[i], targets.BloomLevels[i], Weighted(LevelColors[i]), coarse, coarseColor);
+            DrawSum(resources, targets, targets.BloomTmp[i], targets.BloomLevels[i], Weighted(look.LevelColors[i]), coarse, coarseColor);
             (coarse, coarseColor) = (targets.BloomTmp[i], Vector3.One);
         }
-        DrawSum(resources, targets, targets.Bloom, coarse, ComposeColor * intensity, coarse, Vector3.Zero);
+        DrawSum(resources, targets, targets.Bloom, coarse, Weighted(look.ComposeColor) * look.Intensity, coarse, Vector3.Zero);
     }
 
     static Vector3 Weighted(Vector4 color) => new Vector3(color.X, color.Y, color.Z) * color.W;

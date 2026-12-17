@@ -16,7 +16,7 @@ public sealed class TotkEnvironment(
     EnvPalette palette, SkyPostFx? skyPostFx = null, CloudPostFx? cloudPostFx = null,
     ITerrainHost? terrain = null,
     TotkSettings? settings = null, CloudWeather? cloudWeather = null, HdrComposeParam? hdrCompose = null, DungeonEntranceParam? dungeonEntrance = null,
-    IGloomSource? gloom = null, DemoShot? shot = null) : IFrameEnvironment
+    IGloomSource? gloom = null, DemoShot? shot = null, EnvPaletteStatic? paletteStatic = null) : IFrameEnvironment
 {
     public IGloomSource? Gloom { get; } = gloom;
 
@@ -27,6 +27,7 @@ public sealed class TotkEnvironment(
     public SkyPostFx SkyPostFx { get; } = skyPostFx ?? SkyPostFx.Default;
     public CloudPostFx CloudPostFx { get; } = cloudPostFx ?? CloudPostFx.Default;
     public CloudWeather CloudWeather { get; } = cloudWeather ?? CloudWeather.Empty;
+    public EnvPaletteStatic PaletteStatic { get; } = paletteStatic ?? EnvPaletteStatic.Default;
     public HdrComposeParam HdrCompose { get; } = hdrCompose ?? HdrComposeParam.Default;
     public DungeonEntranceParam DungeonEntrance { get; } = dungeonEntrance ?? DungeonEntranceParam.Default;
 

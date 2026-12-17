@@ -8,7 +8,8 @@ internal interface IFrameGraph : IDisposable
 {
     void SetScene(IReadOnlyList<LoadedModel> models);
 
-    void PrepareEnvironment(IFrameEnvironment environment);
+    // Readies what depends on the environment and the sun's height above the horizon, such as a baked sky.
+    void PrepareEnvironment(IFrameEnvironment environment, float sunElevation);
 
     void Run(FrameContext frame);
 }

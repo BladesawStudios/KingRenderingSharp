@@ -1,6 +1,6 @@
 using System.Numerics;
 using System.Text.Json;
-using BymlLibrary;
+using BymlSharp;
 
 namespace KingRenderingSharp.Games.Totk.Atmosphere.Palettes;
 
@@ -84,7 +84,10 @@ public sealed class EnvPalette
 
     static Vector3 Xyz(Vector4 v) => new(v.X, v.Y, v.Z);
 
-    public Vector3 BgDifColor => Xyz(GetColor("BgDifColor", new Vector4(1, 1, 1, 0)));
+    public Vector3 BgDifColor => Xyz(BgDifColorAlpha);
+
+    // The sun's colour with its alpha, which is how strongly the wide bloom levels glow in that colour.
+    public Vector4 BgDifColorAlpha => GetColor("BgDifColor", new Vector4(1, 1, 1, 0));
     public float BgDifIntensity => GetFloat("BgDifIntensity", 5.0f);
 
     public bool HasHemiColors => _raw.ContainsKey("HemiSkyColor") && _raw.ContainsKey("HemiGroundColor");
@@ -179,16 +182,16 @@ public sealed class EnvPalette
     // Parses one Byml node into the same bag. A colour is a {R,G,B,A} map, which is why TryGetColor accepts both shapes.
     internal static object? FromByml(Byml node) => node.Type switch
     {
-        BymlNodeType.String => node.GetString(),
-        BymlNodeType.Bool => node.GetBool(),
-        BymlNodeType.Int => (double)node.GetInt(),
-        BymlNodeType.UInt32 => (double)node.GetUInt32(),
-        BymlNodeType.Int64 => (double)node.GetInt64(),
-        BymlNodeType.UInt64 => (double)node.GetUInt64(),
-        BymlNodeType.Float => (double)node.GetFloat(),
-        BymlNodeType.Double => node.GetDouble(),
-        BymlNodeType.Array => node.GetArray().Select(FromByml).ToArray(),
-        BymlNodeType.Map => node.GetMap().ToDictionary(p => p.Key, p => FromByml(p.Value), StringComparer.Ordinal),
+        BymlType.String => node.String,
+        BymlType.Bool => node.Bool,
+        BymlType.Int => (double)node.Int,
+        BymlType.UInt => (double)node.UInt,
+        BymlType.Int64 => (double)node.Int64,
+        BymlType.UInt64 => (double)node.UInt64,
+        BymlType.Float => (double)node.Float,
+        BymlType.Double => node.Double,
+        BymlType.Array => node.AsArray.Select(FromByml).ToArray(),
+        BymlType.Map => node.AsMap.ToDictionary(p => p.Key, p => FromByml(p.Value), StringComparer.Ordinal),
         _ => null,
     };
 }

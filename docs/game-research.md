@@ -6,7 +6,10 @@ Conclusions only, from the game binary (Ghidra), GPU captures (RenderDoc) and th
 
 - The sky is Bruneton precomputed scattering, not an analytic gradient. The twelve `sky_*` programs from `agl_technique_pfx.sharcb` bake a 2D inscatter table once; each frame `sky_postfx_sky` does one lookup into it. `SkyPrecomputePass` runs the chain and `SkyPostFxPass` draws the sky.
 - The table is indexed by `v = dir.y * 0.5 + 0.5` and a non-linear sun-view angle. Its alpha plus a bias blends toward a base colour; one scalar scales the colour. `BAKED_SUNVIEW_NON_LINEAR` must be set the same in the baking and sampling programs.
-- The scattering coefficients and scale heights come from `master_field.baglsky` (`SkyPostFx`). The palette's `SkyRParam_*` amplifiers and Mie asymmetry (0.75 in the capture) tune them per scene.
+- The scattering coefficients come from `master_field.baglsky` (`SkyPostFx`). `WorldEnvMgr::applyEnvironment` (`0x7100b42e84`) writes the scale heights (Rayleigh 15, Mie 1) and the Mie coefficient (0.0018) over the scene file's each frame from `Pack/PrequelEnvPaletteStatic.pack.zs` (`EnvPaletteStatic`); the bake capture's 0.0018 confirms it. The palette's `SkyRParam_*` amplifiers and Mie asymmetry (0.75 in the capture) tune them per scene.
+- The sky's brightness is the palette's `SkySunColor` times `SkySunColorIntensity`, baked into the table. The draw's own scale (`Context[13].x`) is 1 and does not follow `BgDifIntensity`.
+- The bake reads only the sun's height (`RenderInfo[2].y`), so the table is baked again when the sun's height changes, not when it turns.
+- The sky's ad hoc fog colour is the palette's `FogColor` as it is, its exponent is `max(AfParam_attenuationForSky, 0.5)` and its zenith scale is fixed at 0.3. Its density is `FogColor.A`, but the noon capture shows 0.0895 with an alpha of 0, so another source adds to it; that value is kept as a floor.
 - Verified against the game's own table: `SizeInfo` is bit-exact, `betaR` is exact, and the table correlates at 0.95 with six scattering orders.
 - `sky_postfx_ground` is aerial perspective over geometry, not part of drawing the sky.
 - Sampler names in these programs are `fp_t_tcb_<hex>` with slot = 8 + 2 × the archive's location, not list order. The real vertex quad is ±0.5, not NDC.
@@ -14,7 +17,7 @@ Conclusions only, from the game binary (Ghidra), GPU captures (RenderDoc) and th
 ## Environment palettes
 
 - About 130 palettes in `Pack/EnvPalette.pack.zs` (BYML, one per place, weather and time of day) author the sky's look: fog colours and a second height fog, bloom, sun colour, two cloud shading sets, the Rayleigh and Mie amplifiers, and exposure.
-- agl's bloom mask is `c * min(clamp / lum, 1) * saturate((lum - threshold) / width)` with Rec. 601 luma, not a subtraction, so a bright colour blooms at nearly full strength. The width is 0.1 (`master_field.baglblm`); the palette gives threshold, clamp and intensity. Its blur and level colours are the ones `BloomPass` already used.
+- agl's bloom mask is `c * min(clamp / lum, 1) * saturate((lum - threshold) / width)` with Rec. 601 luma, not a subtraction, so a bright colour blooms at nearly full strength. The width is 0.1 (`master_field.baglblm`); the palette gives threshold, clamp and intensity. The static palette makes the compose colour and the two finest levels white, with weights 0.5 and 1 in their alphas; the two coarsest (`BloomLayerColorNoUse`) take the sun's `BgDifColor`, alpha included, so a palette whose sun alpha is 0 has no wide halo. `agl::pfx::Bloom::draw_` multiplies each level by its colour's alpha.
 - `EnvPaletteTimeTable.pack.zs` holds the schedule that picks a palette by time of day.
 - The sun moves with the clock, so a palette is never lit from a different sun (`PaletteSun`).
 

@@ -9,10 +9,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="BymlLibrary" Version="2.1.18" />
-  </ItemGroup>
-
-  <ItemGroup>
     <EmbeddedResource Include="Glsl\**\*" LogicalName="Glsl/%(RecursiveDir)%(Filename)%(Extension)" />
     <EmbeddedResource Include="Shaders\*.cs" LogicalName="Patch/Totk/%(Filename)%(Extension)" />
   </ItemGroup>

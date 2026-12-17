@@ -97,10 +97,10 @@ internal sealed class TotkFrameGraph : IFrameGraph, IDeferredDebug
 
     public void TraceResolvePass(string pass, string path) => _resolve.RequestTrace(pass, path);
 
-    public void PrepareEnvironment(IFrameEnvironment environment)
+    public void PrepareEnvironment(IFrameEnvironment environment, float sunElevation)
     {
         var totk = (TotkEnvironment)environment;
-        _skyBake.Ensure(totk.SkyPostFx, totk.Palette, totk.Settings.PaletteName, totk.Settings.SkyPaletteTint);
+        _skyBake.Ensure(totk.SkyPostFx, totk.Palette, totk.Settings.PaletteName, totk.Settings.SkyPaletteTint, sunElevation);
     }
 
     public void Run(FrameContext frame)

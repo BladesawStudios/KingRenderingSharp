@@ -9,7 +9,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="BymlLibrary" Version="2.1.18" />
     <PackageReference Include="SarcLibrary" Version="3.3.5" />
     <PackageReference Include="SkiaSharp" Version="4.153.1" />
     <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="4.153.1" />
@@ -20,5 +19,6 @@
 
   <ItemGroup>
     <ProjectReference Include="$(KrsLibRoot)\Yaz0Sharp\src\Yaz0Sharp\Yaz0Sharp.csproj" />
+    <ProjectReference Include="$(KrsShaderLibRoot)\BymlSharp\src\BymlSharp\BymlSharp.csproj" />
   </ItemGroup>
 </Project>
