@@ -16,6 +16,8 @@ internal sealed class ForwardPass(GpuApi gl, FlipBlit flip, ForwardNeutralInputs
     // The sky and ground light the frame's surfaces reflect, or nothing.
     public uint EnvironmentCube => neutral.Sky?.CubeEnvironment ?? 0;
 
+    public SceneSkyLight? SkyLight => neutral.SkyLight;
+
     // The forward programs' own inputs go on units the rest of the frame binds once and relies on, so the bindings are put back afterwards.
     readonly TextureBindingSnapshot _bindings = new();
 

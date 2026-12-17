@@ -2,7 +2,6 @@ using System.Numerics;
 using KingRenderingSharp.Gpu;
 using KingRenderingSharp.Core.Logging;
 using KingRenderingSharp.Graph.Pipeline.Resources;
-using KingRenderingSharp.Graph.Pipeline.Targets;
 using KingRenderingSharp.Games.Totk.Atmosphere.Palettes;
 using KingRenderingSharp.Content.Shaders;
 
@@ -109,7 +108,8 @@ internal sealed class SkyPostFxPass : IDisposable
     // What the sky looks like this frame: the game's coefficients, the overall intensity, the haze colour and tint, and the ad hoc fog.
     public readonly record struct Look(SkyPostFx PostFx, float Intensity, Vector3? FogColor, float PaletteTint, AdhocFog Fog);
 
-    public void Run(GLResourceCache resources, RenderTargets targets, GpuTexture target,
+    /// <summary>Draws into the bound target.</summary>
+    public void Run(GLResourceCache resources,
         uint bakedInscatter, SkyView view, Vector3 sunWorld, in Look look)
     {
         if (!Available || bakedInscatter == 0)
@@ -133,7 +133,6 @@ internal sealed class SkyPostFxPass : IDisposable
         resources.Bind(SkyPostFxBlocks.BuildContext(viewInv3Rows, aspect * tanHalfFovY, tanHalfFovY, intensity, useFog ? fog : default));
         resources.Bind(SkyPostFxBlocks.BuildRenderInfo(postfx, sunWorld, fogColor, paletteTint));
 
-        targets.BindColorTarget(target);
         _gl.Disable(EnableCap.DepthTest);
         _gl.Disable(EnableCap.Blend);
         _gl.Disable(EnableCap.CullFace);

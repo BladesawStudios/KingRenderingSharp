@@ -59,7 +59,7 @@ internal sealed class SkyStage(StageServices services, SkyBake bake) : IFrameSta
     internal static float Intensity(FrameContext frame) =>
         frame.TotkEnvironment().Settings.AtmosphereIntensity * frame.Lighting.SceneGain * SkyGain * frame.TotkEnvironment().Palette.BgDifIntensity / 5.0f;
 
-    SkyPostFxPass.Look SkyLook(FrameContext frame)
+    internal static SkyPostFxPass.Look SkyLook(FrameContext frame)
     {
         var environment = frame.TotkEnvironment();
         var settings = environment.Settings;
@@ -73,18 +73,20 @@ internal sealed class SkyStage(StageServices services, SkyBake bake) : IFrameSta
         return new SkyPostFxPass.Look(environment.SkyPostFx, intensity, hazeColor, settings.SkyHorizonHaze, fog);
     }
 
-    static Vector3 GroundColour(FrameContext frame) =>
-        frame.Setup.HemiGround * frame.Lighting.SceneGain * frame.TotkEnvironment().Palette.BgDifIntensity / 5.0f;
+    internal static Vector3 GroundColour(FrameContext frame) =>
+        frame.Setup.SkyGround * frame.Lighting.SceneGain * frame.TotkEnvironment().Palette.BgDifIntensity / 5.0f;
 
     void DrawSky(FrameContext frame)
     {
-        _skyPostFx.Run(services.Resources, frame.Targets, frame.Targets.Final, bake.BakedInscatter, SkyView.From(frame.Setup.Cam), frame.Setup.SunWorld, SkyLook(frame));
+        frame.Targets.BindColorTarget(frame.Targets.Final);
+        _skyPostFx.Run(services.Resources, bake.BakedInscatter, SkyView.From(frame.Setup.Cam), frame.Setup.SunWorld, SkyLook(frame));
         GLDiagnostics.CheckPass(services.Gl, "real sky postfx");
     }
 
     void DrawGround(FrameContext frame)
     {
-        _ground.Run(services.Resources, frame.Targets, frame.Targets.Final, SkyView.From(frame.Setup.Cam), GroundColour(frame));
+        frame.Targets.BindColorTarget(frame.Targets.Final);
+        _ground.Run(services.Resources, SkyView.From(frame.Setup.Cam), GroundColour(frame));
         GLDiagnostics.CheckPass(services.Gl, "sky ground");
     }
 

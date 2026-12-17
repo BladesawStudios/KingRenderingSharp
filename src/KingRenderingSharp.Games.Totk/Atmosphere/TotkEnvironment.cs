@@ -31,6 +31,8 @@ public sealed class TotkEnvironment(
     public DungeonEntranceParam DungeonEntrance { get; } = dungeonEntrance ?? DungeonEntranceParam.Default;
     public ColorCorrectionPostFx ColorCorrection { get; } = colorCorrection ?? ColorCorrectionPostFx.Default;
 
+    internal Vector3 CharacterAmbientTint => shot?.CharacterAmbientScale ?? Vector3.One;
+
     public EnvironmentLighting ResolveLighting(LightingContext lighting)
     {
         var (hemiSky, hemiGround) = AmbientLighting.ResolveHemisphereColors(Palette, lighting.AmbientScale, SkyPostFx);

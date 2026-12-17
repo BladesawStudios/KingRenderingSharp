@@ -9,7 +9,7 @@ namespace KingRenderingSharp.Games.Totk.Atmosphere.Palettes;
 /// </summary>
 public sealed record DemoShot(
     string Name, float? FogDensity, float? FogStart, float? FogEnd, float? YFogDensity,
-    float? SunAzimuthDegrees, float? SunElevationDegrees, float? SunElevationFloorDegrees, Vector3? CharacterSunScale, float? CharacterAmbientScale)
+    float? SunAzimuthDegrees, float? SunElevationDegrees, float? SunElevationFloorDegrees, Vector3? CharacterSunScale, Vector3? CharacterAmbientScale)
 {
     internal static DemoShot From(string name, EnvPalette raw)
     {
@@ -18,18 +18,18 @@ public sealed record DemoShot(
             Gated("IsFog", "FogDensity"), Gated("IsFogNear", "FogNear"), Gated("IsFogFar", "FogFar"), Gated("IsYFog", "YFogDensity"),
             Gated("IsDirectSunAzimuth", "DirectSunAzimuth"), Gated("IsDirectSunElevation", "DirectSunElevation"),
             Gated("IsDirectSunElevationClamp", "DirectSunElevationClamp"),
-            SunScale(raw), Gated("IsCharAmbScale", "CharAmbScale"));
+            CharacterScale(raw, "CharMainLightScale"), CharacterScale(raw, "CharAmbScale"));
     }
 
     // The scale as a colour: one value for all three channels, or multiplied per channel where the shot says so.
-    static Vector3? SunScale(EnvPalette raw)
+    static Vector3? CharacterScale(EnvPalette raw, string key)
     {
-        if (!raw.GetBool("IsCharMainLightScale", false))
+        if (!raw.GetBool("Is" + key, false))
             return null;
-        var scale = new Vector3(raw.GetFloat("CharMainLightScale", 1f));
-        if (raw.GetBool("IsCharMainLightScaleRGB", false))
+        var scale = new Vector3(raw.GetFloat(key, 1f));
+        if (raw.GetBool($"Is{key}RGB", false))
             scale *= new Vector3(
-                raw.GetFloat("CharMainLightScaleR", 1f), raw.GetFloat("CharMainLightScaleG", 1f), raw.GetFloat("CharMainLightScaleB", 1f));
+                raw.GetFloat(key + "R", 1f), raw.GetFloat(key + "G", 1f), raw.GetFloat(key + "B", 1f));
         return scale;
     }
 

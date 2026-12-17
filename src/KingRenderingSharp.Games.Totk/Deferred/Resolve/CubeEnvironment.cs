@@ -1,16 +1,21 @@
 using KingRenderingSharp.Gpu;
 using System.Numerics;
+using KingRenderingSharp.Games.Totk.Sky;
 
 namespace KingRenderingSharp.Games.Totk.Deferred.Resolve;
 
-/// <summary><c>cTex_CubeEnvMap</c>: sky above the horizon and ground below, standing in for the probe of the scene the game reflects. Up is +Y, the game's.</summary>
-sealed class CubeEnvironment : IDisposable
+/// <summary>
+/// <c>cTex_CubeEnvMap</c>, standing in for the probe of the scene the game reflects: the drawn sky, or two flat colours where there is
+/// no sky. Up is +Y and, as the game's shaders read it, z is mirrored.
+/// </summary>
+sealed partial class CubeEnvironment : IDisposable
 {
     // The cube's edge in texels at its finest level; the field programs read down to level 3, by roughness.
-    const int Size = 16;
+    const int Size = 32;
 
     readonly GpuApi _gl;
     Vector3 _sky = new(float.NaN), _ground = new(float.NaN);
+    bool _drawn;
 
     public CubeEnvironment(GpuApi gl)
     {
@@ -24,9 +29,9 @@ sealed class CubeEnvironment : IDisposable
     // Uploads only when the colours changed.
     public unsafe void Set(Vector3 sky, Vector3 ground)
     {
-        if (_sky == sky && _ground == ground)
+        if (!_drawn && _sky == sky && _ground == ground)
             return;
-        (_sky, _ground) = (sky, ground);
+        (_sky, _ground, _drawn) = (sky, ground, false);
 
         int levels = 1;
         for (int n = Size; n > 1; n >>= 1)
@@ -50,7 +55,12 @@ sealed class CubeEnvironment : IDisposable
         _gl.BindTexture(TextureTarget.TextureCubeMap, 0);
     }
 
-    public void Dispose() => _gl.DeleteTexture(Handle);
+    public void Dispose()
+    {
+        _gl.DeleteTexture(Handle);
+        if (_framebuffer != 0)
+            _gl.DeleteFramebuffer(_framebuffer);
+    }
 
     // A smoothstep from ground to sky across a band around the horizon.
     float[] FaceTexels(int face, int n)

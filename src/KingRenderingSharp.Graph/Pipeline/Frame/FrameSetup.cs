@@ -8,4 +8,5 @@ namespace KingRenderingSharp.Graph.Pipeline.Frame;
 internal sealed record FrameSetup(
     CameraData Cam, CameraData FlippedCam, bool GameOrigin,
     Vector3 SunWorld, Vector3 SunView, Vector3 SunColor, Vector3 HemiSky, Vector3 HemiGround,
-    IReadOnlyList<ActorDrawGroup> CastingGroups, IReadOnlyList<ActorDrawGroup> Groups, IReadOnlyList<ActorDrawGroup> OpaqueGroups);
+    IReadOnlyList<ActorDrawGroup> CastingGroups, IReadOnlyList<ActorDrawGroup> Groups, IReadOnlyList<ActorDrawGroup> OpaqueGroups,
+    Vector3 SkyGround);

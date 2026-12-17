@@ -28,6 +28,8 @@ internal sealed class ForwardNeutralInputs : IDisposable
     // What the frame has for the sky inputs the forward programs' own fog reads; null leaves them neutral.
     public ForwardSkyInputs? Sky { get; set; }
 
+    public SceneSkyLight? SkyLight { get; set; }
+
     public void Bind()
     {
         foreach (int unit in WhiteUnits)

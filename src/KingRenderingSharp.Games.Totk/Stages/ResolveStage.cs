@@ -30,7 +30,6 @@ internal sealed class ResolveStage(
         var resources = services.Resources;
         var targets = frame.Targets;
         StartPendingTrace(targets);
-        cubeEnvironment.Set(frame.Setup.HemiSky, frame.Setup.HemiGround);
 
         bool hasSceneColorShapes = SceneColorShapePass.Any(frame.Setup.Groups);
         var sceneColorPasses = hasSceneColorShapes
