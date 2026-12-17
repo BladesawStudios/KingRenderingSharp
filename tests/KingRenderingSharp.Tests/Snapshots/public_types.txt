@@ -61,6 +61,7 @@ Core.Storage.IContentFiles
 Core.Storage.LayeredContentFiles
 Core.Storage.SystemTexture
 Effects.EffectInstance
+Effects.FieldHazeEffect
 Effects.SceneEffects
 Games.Totk.Atmosphere.Clouds.CloudFadeSettings
 Games.Totk.Atmosphere.Clouds.CloudLookLayer
@@ -72,15 +73,14 @@ Games.Totk.Atmosphere.Clouds.CloudWeather
 Games.Totk.Atmosphere.Clouds.CloudWeatherValue
 Games.Totk.Atmosphere.DungeonEntranceParam
 Games.Totk.Atmosphere.HdrComposeParam
-Games.Totk.Atmosphere.Palettes.ColorCorrectionPostFx
+Games.Totk.Atmosphere.Palettes.DemoShot
+Games.Totk.Atmosphere.Palettes.DemoShotLibrary
 Games.Totk.Atmosphere.Palettes.EnvPalette
 Games.Totk.Atmosphere.Palettes.EnvPaletteLibrary
 Games.Totk.Atmosphere.Palettes.SkyPostFx
 Games.Totk.Atmosphere.RenderEnvironment
 Games.Totk.Atmosphere.TotkEnvironment
 Games.Totk.Atmosphere.TotkSettings
-Games.Totk.Effects.FieldHazeLevel
-Games.Totk.Effects.FieldHazeManifest
 Games.Totk.Effects.ParticleEmitterManifest
 Games.Totk.Gloom.GloomLook
 Games.Totk.Gloom.GloomShape

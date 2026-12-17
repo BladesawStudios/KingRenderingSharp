@@ -59,6 +59,7 @@ internal sealed class TotkFrameGraph : IFrameGraph, IDeferredDebug
         _stages =
         [
             new FrameSetupStage(services),
+            Own(new EnvironmentCubeStage(services, _skyBake, cubeEnvironment, forwardInputs)),
             Own(new TotkFrameConstantsStage(services)),
             new GBufferStage(services, _scene, terrain, control, interior),
             Own(new GloomStage(services, _scene, linearDepth)),
@@ -78,8 +79,6 @@ internal sealed class TotkFrameGraph : IFrameGraph, IDeferredDebug
             Own(new LensFlareStage(services)),
             new SnapshotStage(2),
             Own(new TonemapStage(services)),
-            Own(new FieldHazeStage(services)),
-            Own(new ColorCorrectionStage(services)),
             Own(new HighlightStage(services)),
         ];
     }

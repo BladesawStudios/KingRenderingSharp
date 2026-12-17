@@ -28,6 +28,7 @@
     <Compile Include="$(KrsLibRoot)\PtclSharp\src\PtclSharp.Simulation\**\*.cs" Exclude="$(KrsLibRoot)\PtclSharp\src\PtclSharp.Simulation\obj\**;$(KrsLibRoot)\PtclSharp\src\PtclSharp.Simulation\bin\**" LinkBase="PtclSharp.Simulation" />
     <Compile Include="$(KrsLibRoot)\PtclSharp\src\PtclSharp.Romfs\**\*.cs" Exclude="$(KrsLibRoot)\PtclSharp\src\PtclSharp.Romfs\obj\**;$(KrsLibRoot)\PtclSharp\src\PtclSharp.Romfs\bin\**" LinkBase="PtclSharp.Romfs" />
     <Compile Include="..\KingRenderingSharp.Effects\Cache\EffectPackWriter.cs" LinkBase="Effects" />
+    <Compile Include="..\KingRenderingSharp.Effects\FieldHazeEffect.cs" LinkBase="Effects" />
   </ItemGroup>
 
   <!-- PtclSharp reads effect models in a process of its own, which it looks for in ptcl-meshdump beside the caller. -->

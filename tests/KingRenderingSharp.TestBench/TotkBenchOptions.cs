@@ -5,7 +5,7 @@ namespace KingRenderingSharp.TestBench;
 /// <summary>The command-line knobs that only mean something to the TotK profile's sky and settings.</summary>
 static class TotkBenchOptions
 {
-    public const string Usage = "[--palette <name>] [--atmosphere <x>] [--tint <0-1>] [--haze <0-1>] [--fog <x>] [--cloud-brightness <x>] " +
+    public const string Usage = "[--palette <name>] [--shot <event_Ccut>] [--atmosphere <x>] [--tint <0-1>] [--haze <0-1>] [--fog <x>] [--cloud-brightness <x>] " +
         "[--flare-threshold <x>] [--cloud-weather <0-2>] [--cloud-layers <e.g. 101>] [--lowfog <0-1>] [--volumemask 0|1] [--shadowres <texels>] [--shadowfilter <texels>] [--charshadows 0|1] [--nofog 1] [--nohaze 1] [--merged 0|1] [--noclouds 1] [--static-clouds 1] [--noflare 1] [--nobodies 1] [--list-palettes 1] [--palette-info 1] [--hold m:<name>=<frame>,t:<name>=<frame>]";
 
     public static void Apply(KingRenderer renderer, IReadOnlyDictionary<string, string> options)
@@ -13,6 +13,13 @@ static class TotkBenchOptions
         var totk = renderer.Totk;
         if (options.TryGetValue("palette", out var palette))
             totk.PaletteName = palette;
+        if (options.TryGetValue("shot", out var shot))
+        {
+            totk.ShotName = shot;
+            var found = renderer.Environment.Shots.Get(shot);
+            Console.WriteLine(found?.ToString() ?? $"no cutscene shot named {shot}");
+            found?.ApplySun(renderer.Lighting);
+        }
         if (options.TryGetValue("atmosphere", out var atmosphere))
             totk.AtmosphereIntensity = float.Parse(atmosphere);
         if (options.TryGetValue("tint", out var tint))

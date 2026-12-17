@@ -31,7 +31,8 @@ internal sealed class FrameSetupStage(StageServices services) : IFrameStage
 
         var (casting, groups, opaque) = BuildGroups(frame);
         frame.Setup = new FrameSetup(cam, flipped, gameOrigin, sunWorld, sunView,
-            environment.SunColor, environment.HemiSky, environment.HemiGround, casting, groups, opaque);
+            environment.SunColor, environment.HemiSky, environment.HemiGround, casting, groups, opaque,
+            environment.HemiGround);
 
         services.Resources.Bind(profile.Camera(FrameUniformKeys.SceneCamera, cam));
         services.Resources.Bind(profile.Camera(FrameUniformKeys.GBufferCamera, gameOrigin ? cam : flipped));
@@ -42,11 +43,12 @@ internal sealed class FrameSetupStage(StageServices services) : IFrameStage
     // multiply the pixel offsets of their toon edge by it, so the edge keeps its share of the picture as the picture grows.
     const float ReferenceHeight = 900f;
 
-    static SceneLightingData BuildSceneLighting(FrameSetup setup, LightingContext lighting, EnvironmentLighting environment, int renderHeight) =>
+    internal static SceneLightingData BuildSceneLighting(FrameSetup setup, LightingContext lighting, EnvironmentLighting environment, int renderHeight) =>
         new(setup.SunView, setup.SunWorld, environment.SunColor, environment.HemiSky, environment.HemiGround,
             environment.VolumeMaskColor, environment.VolumeMaskIntensity, RenderTargets.ShadowMapSize,
             lighting.MidScale, lighting.HighlightScale, environment.EntranceSky, environment.EntranceGround,
-            renderHeight > ReferenceHeight ? renderHeight / ReferenceHeight : 1f);
+            renderHeight > ReferenceHeight ? renderHeight / ReferenceHeight : 1f,
+            environment.CharacterSunScale, environment.DynamicExposure);
 
     // Each actor gets its own group, with uniforms built fresh from its placement and pose, and its shapes filtered fresh so
     // toggling a shape takes effect on the next frame.

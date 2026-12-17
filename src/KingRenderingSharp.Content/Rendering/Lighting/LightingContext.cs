@@ -12,14 +12,12 @@ public class LightingContext
     public float SunElevation { get; set; } = 0.6f;
     public float SunAzimuth { get; set; }
 
-    // SceneGain scales the lit scene by 1/5.5, so 5.5 would be the game's own exposure of 1; comparing against the game by eye, 4.72 matches it better.
-    public float Exposure { get; set; } = 4.72f;
+    // Scales the HDR frame into the tonemap. TotK has no auto exposure and its compose takes none, so its own is 1.
+    public float Exposure { get; set; } = 1f;
 
     public float AmbientScale { get; set; } = 1.0f;
     public float MidScale { get; set; } = 1.0f;
     public float HighlightScale { get; set; } = 1.0f;
-
-    public float SceneGain { get; set; } = 1f / 5.5f;
 
     public float EmissionScale { get; set; } = 1.0f;
 

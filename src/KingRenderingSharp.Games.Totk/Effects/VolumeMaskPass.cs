@@ -49,7 +49,8 @@ internal sealed class VolumeMaskPass : IDisposable
     public GpuTexture Run(GLResourceCache resources, RenderTargets targets, FrameSetup setup)
     {
         targets.BindColorAndDepthTarget(targets.VolumeMask, targets.GBufferDepth);
-        _gl.ClearColor(0f, 0f, 0f, 0f);
+        // Red is how much of the air is sunlit: all of it where nothing is drawn.
+        _gl.ClearColor(1f, 0f, 0f, 0f);
         _gl.Clear(ClearBufferMask.ColorBufferBit);
 
         // The mask is tested against the scene, which it must not change.

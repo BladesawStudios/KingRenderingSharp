@@ -18,12 +18,11 @@ static class PostFxAamp
 
     const uint RayleighScatteringCoeffHash = 3995358905u;
 
-    public static string ToJson(byte[]? sky, byte[]? cloud, byte[]? colorCorrection)
+    public static string ToJson(byte[]? sky, byte[]? cloud)
     {
         var result = new Dictionary<string, object?>();
         if (sky is not null) result["sky"] = ReadSky(ParameterIO.FromBinary(sky));
         if (cloud is not null) result["cloud"] = ReadCloud(ParameterIO.FromBinary(cloud));
-        if (colorCorrection is not null) result["colorCorrection"] = ReadObject(ParameterIO.FromBinary(colorCorrection).Root.Object("color_correction"));
         return JsonSerializer.Serialize(result);
     }
 

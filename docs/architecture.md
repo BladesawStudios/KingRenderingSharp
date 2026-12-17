@@ -56,10 +56,10 @@ left on the context and records what it produces.
 
 TotK's order (`src/KingRenderingSharp.Games.Totk/TotkFrameGraph.cs`): setup, frame constants, G-buffer, shadows,
 screen-space lighting, pass-ID mask, sky, resolve, grid, known material fixes, forward, exposure
-measurement, lens flare, tonemap, colour correction, highlight.
+measurement, lens flare, tonemap, highlight.
 
 Stages that use nothing game-specific (`FrameSetupStage`, `ScreenSpaceLightingStage`, `GridStage`,
-`ForwardStage`, `ExposureMeasureStage`, `ColorCorrectionStage`, `HighlightStage`) live in
+`ForwardStage`, `ExposureMeasureStage`, `HighlightStage`) live in
 `KingRenderingSharp.Graph/Pipeline/Frame` and can be reused as they are.
 
 ## Adding a game

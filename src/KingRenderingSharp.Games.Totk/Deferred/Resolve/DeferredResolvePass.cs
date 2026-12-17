@@ -47,7 +47,7 @@ internal sealed class DeferredResolvePass : IDisposable
     }
 
     public void Run(GLResourceCache resources, RenderTargets targets, IReadOnlyList<ResolvedDeferredPass> passes,
-        float emissionScale, float sceneGain, float exposure, Func<string, bool>? include = null, int claimEmptyPass = -1)
+        float emissionScale, float exposure, Func<string, bool>? include = null, int claimEmptyPass = -1)
     {
         // Final already holds the background, and the compose step only touches pixels its pass-ID mask claims, so an uncovered pixel keeps it.
         targets.BindColorTarget(targets.Final);
@@ -59,7 +59,7 @@ internal sealed class DeferredResolvePass : IDisposable
                 continue;
 
             DrawPass(resources, targets, pass);
-            Compose(resources, targets, pass, emissionScale, sceneGain, exposure, claimEmptyPass);
+            Compose(resources, targets, pass, emissionScale, exposure, claimEmptyPass);
         }
     }
 
@@ -112,7 +112,7 @@ internal sealed class DeferredResolvePass : IDisposable
 
     // Blends the pass's output into the running result wherever the pass-ID mask names it.
     void Compose(GLResourceCache resources, RenderTargets targets, ResolvedDeferredPass pass,
-        float emissionScale, float sceneGain, float exposure, int claimEmptyPass)
+        float emissionScale, float exposure, int claimEmptyPass)
     {
         targets.BindColorTarget(targets.Final);
         _gl.UseProgram(_composeProgram);
@@ -123,7 +123,6 @@ internal sealed class DeferredResolvePass : IDisposable
         _gl.BindTextureUniform(_composeProgram, "tex_gdepth", 22, targets.GBufferDepth.Handle);
         _gl.SetFloat(_composeProgram, "uEmission", emissionScale);
         _gl.SetFloat(_composeProgram, "uEmissionExposureRcp", exposure > 1e-4f ? 1f / exposure : 1f);
-        _gl.SetFloat(_composeProgram, "uSceneGain", sceneGain);
         _gl.SetInt(_composeProgram, "uGFlip", 1);
         _gl.SetFloat(_composeProgram, "uId", (pass.PassIndex + 1) / 255f);
         _gl.SetInt(_composeProgram, "uAll", 0);

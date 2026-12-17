@@ -9,14 +9,14 @@ using KingRenderingSharp.Content.Rendering.Lighting;
 namespace KingRenderingSharp.Games.Totk.Atmosphere;
 
 /// <summary>
-/// TotK's environment for one frame: the palette in effect plus the static sky, cloud and colour-grade settings that come with the
+/// TotK's environment for one frame: the palette in effect plus the static sky and cloud settings that come with the
 /// game's data.
 /// </summary>
 public sealed class TotkEnvironment(
     EnvPalette palette, SkyPostFx? skyPostFx = null, CloudPostFx? cloudPostFx = null,
-    ColorCorrectionPostFx? colorCorrection = null, ITerrainHost? terrain = null,
+    ITerrainHost? terrain = null,
     TotkSettings? settings = null, CloudWeather? cloudWeather = null, HdrComposeParam? hdrCompose = null, DungeonEntranceParam? dungeonEntrance = null,
-    IGloomSource? gloom = null) : IFrameEnvironment
+    IGloomSource? gloom = null, DemoShot? shot = null) : IFrameEnvironment
 {
     public IGloomSource? Gloom { get; } = gloom;
 
@@ -29,7 +29,8 @@ public sealed class TotkEnvironment(
     public CloudWeather CloudWeather { get; } = cloudWeather ?? CloudWeather.Empty;
     public HdrComposeParam HdrCompose { get; } = hdrCompose ?? HdrComposeParam.Default;
     public DungeonEntranceParam DungeonEntrance { get; } = dungeonEntrance ?? DungeonEntranceParam.Default;
-    public ColorCorrectionPostFx ColorCorrection { get; } = colorCorrection ?? ColorCorrectionPostFx.Default;
+
+    internal Vector3 CharacterAmbientTint => shot?.CharacterAmbientScale ?? Vector3.One;
 
     public EnvironmentLighting ResolveLighting(LightingContext lighting)
     {
@@ -42,7 +43,8 @@ public sealed class TotkEnvironment(
         Vector3 sun = AmbientLighting.SunColor(Palette);
         hemiGround += AmbientLighting.GroundBounce(sun, lighting.SunElevation, Settings.GroundBounce);
         var (entranceSky, entranceGround) = EntranceLight(hemiSky, hemiGround);
-        return new EnvironmentLighting(sun, hemiSky, hemiGround, volumeMaskColor, volumeMaskIntensity, entranceSky, entranceGround);
+        return new EnvironmentLighting(sun, hemiSky, hemiGround, volumeMaskColor, volumeMaskIntensity, entranceSky, entranceGround,
+            shot?.CharacterSunScale, Palette.Exposure);
     }
 
     // What the hall seen through a shrine's doorway is lit with from above and below: the game's own colours and the frame's ambient, mixed and scaled by the settings.

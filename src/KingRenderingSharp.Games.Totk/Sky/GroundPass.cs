@@ -2,7 +2,6 @@ using System.Numerics;
 using KingRenderingSharp.Gpu;
 using KingRenderingSharp.Graph.Pipeline.Passes;
 using KingRenderingSharp.Graph.Pipeline.Resources;
-using KingRenderingSharp.Graph.Pipeline.Targets;
 using KingRenderingSharp.Content.Shaders;
 
 namespace KingRenderingSharp.Games.Totk.Sky;
@@ -21,10 +20,10 @@ internal sealed class GroundPass : IDisposable
         _program = GLProgramBuilder.Build(gl, FullscreenShaders.Vertex330, FragmentSource, "sky_ground");
     }
 
-    public void Run(GLResourceCache resources, RenderTargets targets, GpuTexture target, SkyView view, Vector3 colour)
+    /// <summary>Draws into the bound target.</summary>
+    public void Run(GLResourceCache resources, SkyView view, Vector3 colour)
     {
         var (viewInv3Rows, aspect, tanHalfFovY) = view;
-        targets.BindColorTarget(target);
         _gl.Disable(EnableCap.DepthTest);
         _gl.Disable(EnableCap.CullFace);
         _gl.Enable(EnableCap.Blend);

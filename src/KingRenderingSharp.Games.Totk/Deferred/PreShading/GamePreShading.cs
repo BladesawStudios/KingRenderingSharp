@@ -67,7 +67,6 @@ internal sealed class GamePreShading(StageServices services, DeferredScene scene
 
         var resources = services.Resources;
         var targets = frame.Targets;
-        cubeEnvironment.Set(frame.Setup.HemiSky, frame.Setup.HemiGround);
         var totk = frame.TotkEnvironment();
         var fog = PreShadingFog.From(totk, SkyStage.Intensity(frame), totk.Settings.SkyFogStrength);
         var (entranceSky, entranceGround) = totk.EntranceLight(frame.Setup.HemiSky, frame.Setup.HemiGround);

@@ -10,6 +10,9 @@ public sealed class TotkSettings
 {
     public string PaletteName { get; set; } = EnvPaletteLibrary.StudioLightPaletteName;
 
+    // The cutscene shot laid over the palette, or null outside one.
+    public string? ShotName { get; set; }
+
     public bool EnableKnownMaterialFixes { get; set; } = true;
 
     public float AtmosphereIntensity { get; set; } = 1.0f;
@@ -30,17 +33,9 @@ public sealed class TotkSettings
     // Whether the volume mask is the game's own cylinder of fog drawn around the camera, in place of the one share above. It needs the effect prepared.
     public bool UseVolumeMaskEffect { get; set; } = true;
 
-    // Whether the game's field haze, the pale warm veil over the distance, is laid over the image. It needs the effect prepared.
+    // Whether the game's field haze, the pale warm veil over the distance, plays around the camera wherever a sky is drawn.
     public bool UseFieldHaze { get; set; } = true;
 
-    // How many times the sprites' own numbers, read from the game's effect file, the haze is; one is the game's.
-    public float FieldHazeStrength { get; set; } = 1f;
-
-    // The power the haze's optical depth is raised to: 1 is the plain exponential of the sprites' own numbers, which is what the game's blending gives.
-    public float FieldHazeFalloff { get; set; } = 1f;
-
-    // How much of the haze reaches the sky, 0 to 1: the game leaves the sky out, but a little of it softens the horizon.
-    public float FieldHazeSkyInfluence { get; set; } = 0.05f;
 
     // How much of the sun's light the ground throws back up as ambient light, in units of the sun's own: 0 leaves the ambient ground colour as the palette gives it.
     public float GroundBounce { get; set; } = 0.015f;
