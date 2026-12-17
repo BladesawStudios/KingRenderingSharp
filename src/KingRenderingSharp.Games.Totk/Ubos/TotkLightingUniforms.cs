@@ -46,6 +46,11 @@ static class TotkLightingUniforms
         var block = new UboWriter(TotkSceneMaterialLayout.Spec);
         TotkSceneMaterialDefaults.Write(block);
         GsysSceneMaterial.WriteLighting(block, lighting.MidScale, lighting.HighlightScale);
+
+        // What the game writes: a cutscene shot's scale on the characters' sun as a colour, white outside one, and the palette's exposure.
+        var characterSun = (lighting.CharacterSunScale ?? Vector3.One) * lighting.MidScale;
+        block.SetAt(GsysSceneMaterial.DynamicToonLightAdjustForDemo, characterSun.X, characterSun.Y, characterSun.Z, 1f);
+        block.SetAt(GsysSceneMaterial.DynamicExposure, lighting.DynamicExposure);
         block.SetAt(TotkSceneMaterialLayout.DynamicResolutionRatio, lighting.ResolutionRatio);
 
         // The ambient sky and ground pair the deferred vertex shader lerps by screen Y, and a pow() exponent, in the archive's unnamed array.

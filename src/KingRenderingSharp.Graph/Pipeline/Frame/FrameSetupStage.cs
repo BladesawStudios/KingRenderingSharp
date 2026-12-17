@@ -46,7 +46,8 @@ internal sealed class FrameSetupStage(StageServices services) : IFrameStage
         new(setup.SunView, setup.SunWorld, environment.SunColor, environment.HemiSky, environment.HemiGround,
             environment.VolumeMaskColor, environment.VolumeMaskIntensity, RenderTargets.ShadowMapSize,
             lighting.MidScale, lighting.HighlightScale, environment.EntranceSky, environment.EntranceGround,
-            renderHeight > ReferenceHeight ? renderHeight / ReferenceHeight : 1f);
+            renderHeight > ReferenceHeight ? renderHeight / ReferenceHeight : 1f,
+            environment.CharacterSunScale, environment.DynamicExposure);
 
     // Each actor gets its own group, with uniforms built fresh from its placement and pose, and its shapes filtered fresh so
     // toggling a shape takes effect on the next frame.

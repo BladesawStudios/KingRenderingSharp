@@ -94,6 +94,9 @@ public sealed class EnvPalette
 
     public float AmbientScale => GetFloat("AmbientScale", 1f);
 
+    // The game hands this to its shaders as p_dynamic_exposure; it is not the frame's exposure.
+    public float Exposure => GetFloat("Exposure", 1f);
+
     // Sky scattering: what the game feeds its own sky shader, and what the ambient approximation uses (see AmbientLighting).
 
     public float SkyRayleighAmplifier => GetFloat("SkyRParam_rayleigh_amplifier", 1f);

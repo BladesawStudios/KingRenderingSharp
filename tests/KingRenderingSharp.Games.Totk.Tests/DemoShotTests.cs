@@ -28,3 +28,18 @@ public class DemoShotTests
         Assert.Equal((1f, 50f), (result.FogStart, result.FogEnd));
     }
 }
+
+public class DemoShotSunScaleTests
+{
+    static DemoShot Shot(params (string Key, object? Value)[] fields) =>
+        DemoShot.From("shot", new EnvPalette("shot", fields.ToDictionary(f => f.Key, f => f.Value)));
+
+    [Fact]
+    public void TheCharacterSunScaleIsAColour()
+    {
+        Assert.Null(Shot(("CharMainLightScale", 2.0)).CharacterSunScale);
+        Assert.Equal(new System.Numerics.Vector3(2f), Shot(("IsCharMainLightScale", true), ("CharMainLightScale", 2.0)).CharacterSunScale);
+        Assert.Equal(new System.Numerics.Vector3(1f, 2f, 4f), Shot(("IsCharMainLightScale", true), ("CharMainLightScale", 2.0),
+            ("IsCharMainLightScaleRGB", true), ("CharMainLightScaleR", 0.5), ("CharMainLightScaleB", 2.0)).CharacterSunScale);
+    }
+}

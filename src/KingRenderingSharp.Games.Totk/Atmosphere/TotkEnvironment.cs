@@ -16,7 +16,7 @@ public sealed class TotkEnvironment(
     EnvPalette palette, SkyPostFx? skyPostFx = null, CloudPostFx? cloudPostFx = null,
     ColorCorrectionPostFx? colorCorrection = null, ITerrainHost? terrain = null,
     TotkSettings? settings = null, CloudWeather? cloudWeather = null, HdrComposeParam? hdrCompose = null, DungeonEntranceParam? dungeonEntrance = null,
-    IGloomSource? gloom = null) : IFrameEnvironment
+    IGloomSource? gloom = null, DemoShot? shot = null) : IFrameEnvironment
 {
     public IGloomSource? Gloom { get; } = gloom;
 
@@ -42,7 +42,8 @@ public sealed class TotkEnvironment(
         Vector3 sun = AmbientLighting.SunColor(Palette);
         hemiGround += AmbientLighting.GroundBounce(sun, lighting.SunElevation, Settings.GroundBounce);
         var (entranceSky, entranceGround) = EntranceLight(hemiSky, hemiGround);
-        return new EnvironmentLighting(sun, hemiSky, hemiGround, volumeMaskColor, volumeMaskIntensity, entranceSky, entranceGround);
+        return new EnvironmentLighting(sun, hemiSky, hemiGround, volumeMaskColor, volumeMaskIntensity, entranceSky, entranceGround,
+            shot?.CharacterSunScale, Palette.Exposure);
     }
 
     // What the hall seen through a shrine's doorway is lit with from above and below: the game's own colours and the frame's ambient, mixed and scaled by the settings.

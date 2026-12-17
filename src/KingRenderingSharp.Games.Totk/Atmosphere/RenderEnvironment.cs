@@ -41,9 +41,10 @@ public sealed class RenderEnvironment
     public TotkEnvironment Resolve(TotkSettings settings, ITerrainHost? terrain = null, IGloomSource? gloom = null)
     {
         var palette = Palettes.Get(settings.PaletteName);
-        if (Shots.Get(settings.ShotName) is { } shot)
+        var shot = Shots.Get(settings.ShotName);
+        if (shot is not null)
             palette = shot.ApplyFog(palette);
-        return new(palette, SkyPostFx, CloudPostFx, ColorCorrection, terrain, settings, CloudWeather, HdrCompose, DungeonEntrance, gloom);
+        return new(palette, SkyPostFx, CloudPostFx, ColorCorrection, terrain, settings, CloudWeather, HdrCompose, DungeonEntrance, gloom, shot);
     }
 
 

@@ -8,7 +8,7 @@ namespace KingRenderingSharp.Games.Totk.Atmosphere.Palettes;
 /// </summary>
 public sealed record DemoShot(
     string Name, float? FogDensity, float? FogStart, float? FogEnd, float? YFogDensity,
-    float? SunAzimuthDegrees, float? SunElevationDegrees, float? CharacterSunScale, float? CharacterAmbientScale)
+    float? SunAzimuthDegrees, float? SunElevationDegrees, Vector3? CharacterSunScale, float? CharacterAmbientScale)
 {
     internal static DemoShot From(string name, EnvPalette raw)
     {
@@ -16,7 +16,19 @@ public sealed record DemoShot(
         return new DemoShot(name,
             Gated("IsFog", "FogDensity"), Gated("IsFogNear", "FogNear"), Gated("IsFogFar", "FogFar"), Gated("IsYFog", "YFogDensity"),
             Gated("IsDirectSunAzimuth", "DirectSunAzimuth"), Gated("IsDirectSunElevation", "DirectSunElevation"),
-            Gated("IsCharMainLightScale", "CharMainLightScale"), Gated("IsCharAmbScale", "CharAmbScale"));
+            SunScale(raw), Gated("IsCharAmbScale", "CharAmbScale"));
+    }
+
+    // The scale as a colour: one value for all three channels, or multiplied per channel where the shot says so.
+    static Vector3? SunScale(EnvPalette raw)
+    {
+        if (!raw.GetBool("IsCharMainLightScale", false))
+            return null;
+        var scale = new Vector3(raw.GetFloat("CharMainLightScale", 1f));
+        if (raw.GetBool("IsCharMainLightScaleRGB", false))
+            scale *= new Vector3(
+                raw.GetFloat("CharMainLightScaleR", 1f), raw.GetFloat("CharMainLightScaleG", 1f), raw.GetFloat("CharMainLightScaleB", 1f));
+        return scale;
     }
 
     // The palette with this shot's fog in place of its own.
