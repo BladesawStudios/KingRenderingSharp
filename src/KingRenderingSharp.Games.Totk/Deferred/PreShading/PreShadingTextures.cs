@@ -6,8 +6,10 @@ namespace KingRenderingSharp.Games.Totk.Deferred.PreShading;
 /// <summary>The textures the game's pre-shading passes sample, at the units its programs bind them to: the frame's own, and neutral stand-ins for the rest.</summary>
 internal sealed class PreShadingTextures(GpuApi gl) : IDisposable
 {
+    public const int ShadowCascadeUnit = 6;
+
     // The programs' sampler bindings.
-    const int Albedo = 0, Normal = 1, MaterialId = 2, Emission = 3, LinearDepth = 4, HalfLinearDepth = 5, ShadowCascades = 6,
+    const int Albedo = 0, Normal = 1, MaterialId = 2, Emission = 3, LinearDepth = 4, HalfLinearDepth = 5, ShadowCascades = ShadowCascadeUnit,
         DepthBuffer = 7, WorldShadowHeight = 8, CubeEnvironment = 9, ScreenVolumeMask = 11, SkyInscatter = 12, Projection = 13, SkyIslandShadow = 14, Darkness = 15,
         PreShadow = 16, PreMisc = 18, LocalReflection = 25,
         CloudNoise = 26, SkyColor = 27, LightPrePass = 28;

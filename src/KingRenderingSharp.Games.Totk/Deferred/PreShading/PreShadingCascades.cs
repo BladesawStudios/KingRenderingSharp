@@ -26,12 +26,18 @@ static class PreShadingCascades
     public static Ubo Camera(string key, FrameContext frame, ScreenSpaceShadowAndAoPass.CascadeParams cascades, bool field, bool single = false)
     {
         int count = cascades.ViewProj.Length;
-        var viewToShadow = new Matrix4x4[count];
-        float edgeTexels = single ? CharacterEdgeTexels : EdgeTexels(frame.Setup.SunWorld);
-        for (int c = 0; c < count; c++)
-            viewToShadow[c] = frame.Setup.Cam.ViewInv * cascades.ViewProj[c] * ToTexture(cascades.Bias[c] + edgeTexels * cascades.TexelWorld[c] * cascades.InvDepthRange[c]);
+        var viewToShadow = ViewToShadow(frame, cascades, single ? CharacterEdgeTexels : EdgeTexels(frame.Setup.SunWorld));
 
         return TotkCameraUniforms.BuildCascaded(key, frame.Setup.Cam, viewToShadow, single ? new Vector3(NoSplit) : Splits(frame, count), field);
+    }
+
+    // View space to each cascade's shadow texture, the depth compared moved toward the sun by so many of the cascade's texels.
+    public static Matrix4x4[] ViewToShadow(FrameContext frame, ScreenSpaceShadowAndAoPass.CascadeParams cascades, float edgeTexels)
+    {
+        var viewToShadow = new Matrix4x4[cascades.ViewProj.Length];
+        for (int c = 0; c < viewToShadow.Length; c++)
+            viewToShadow[c] = frame.Setup.Cam.ViewInv * cascades.ViewProj[c] * ToTexture(cascades.Bias[c] + edgeTexels * cascades.TexelWorld[c] * cascades.InvDepthRange[c]);
+        return viewToShadow;
     }
 
     // The cotangent of the sun's height is how far the ground it falls on changes depth across a texel, in texels.
@@ -47,7 +53,7 @@ static class PreShadingCascades
     static Matrix4x4 ToTexture(float cascadeBias) =>
         Matrix4x4.CreateScale(0.5f) * Matrix4x4.CreateTranslation(0.5f, 0.5f, 0.5f + TotkPreShadingEnvironment.DepthBias - cascadeBias);
 
-    static Vector3 Splits(FrameContext frame, int count)
+    public static Vector3 Splits(FrameContext frame, int count)
     {
         Span<float> splits = [NoSplit, NoSplit, NoSplit];
         for (int c = 0; c < Math.Min(count - 1, splits.Length); c++)
