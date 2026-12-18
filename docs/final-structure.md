@@ -196,9 +196,7 @@ background. The fix:
    background does not stop it being built, only drawn.
 2. Take the hemisphere from the analyzer's vec4 9/10, and delete `AmbientSkyScale`, `AmbientGroundScale`, `GroundBounce` and
    `TotkSettings.GroundBounce`.
-3. Check the analyzer's cube lookup while it is open (correctness item 5): the game takes `z = -1/max`, the port mirrors the camera's z.
-   This is the one place Ghidra is needed; the rest is read from the port. Compare the port against the game's program and fix the lookup
-   if they differ, as its own step so its picture change can be told apart.
+3. Check the analyzer's cube lookup while it is open (correctness item 5). Done: it matches (see the 0b results).
 4. Re-record the baseline for the scenes that change, with the before and after sky and ground colours written in the PR (Morning1 is the
    reference: fitted sky `(1.03, 1.15, 1.80)` and ground `(0.62, 0.52, 0.39)` against the analyzer's `(0.66, 0.91, 1.91)` and
    `(1.61, 1.27, 0.87)`).
@@ -233,8 +231,12 @@ sky postfx's own `GroundColor` times the ambient scales, with no fitted scale or
 - **Two scenes added:** `colour_background` (sunset palette) and `colour_background_noon`, since the regression had no colour-background
   scene to check this against.
 - **Still open:** `SkyHue` stays as the sky ambient only while the real sky shader is unavailable (`UseRealSkyShader` off or the program not
-  linked), marked `TODO`. The analyzer's cube lookup (`z = -1/max` against the port's mirrored z) is not checked yet; it is the next step,
-  and the only part that needs Ghidra.
+  linked), marked `TODO`.
+- **Analyzer cube lookup: checked, matches.** The step-0 pixel program of `scene_shading_analyzer` (decompiled from `AglShader.sharcb` with
+  BfShaderSharp; no Ghidra was needed) reads the six axes at mip 3, then the "above" and "below" colours at `(nx, ±n, -nz)` scaled by
+  `1/max`, with `(nx, n, nz)` the normalised `(back.x, 1, back.z)` of the camera. The scale only projects the direction onto the cube, so
+  the lookups are the port's `(behind.X, ±behind.Y, -behind.Z)`, and `CubeEnvironment.Sample` takes that lookup direction as it is. The
+  `-1/max` in the earlier note was the sign of z in this projection, not a different lookup.
 
 ## Open items
 

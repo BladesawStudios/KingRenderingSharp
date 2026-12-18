@@ -355,7 +355,7 @@ strokes and the eye were.
    gives PSNR 55 dB). Check the hair and skin resolves without it, then remove it.
 4. **`KnownMaterialFixes`.** One patch, the eye visibility mask of `Cmn_Enemy_DungeonBoss_Eye_Alb`. Find what the game does for it and
    replace the patch, or document why it stays.
-5. **The analyzer's cube lookup.** The game takes `z = -1/max`; the port mirrors the camera's z. Not yet compared.
+5. **The analyzer's cube lookup. Checked, no change.** Decompiled from `scene_shading_analyzer` step 0: the game normalises `(back.x, 1, back.z)`, divides by its largest component (`z` gets the same `-1/max` as the others, which only projects the direction onto the cube and changes no lookup) and reads `(x, ±y, -z)` at mip 3. The port reads the same direction.
 6. **Hair shade in the cutscene match.** The resolve's fresnel terms keep a rim and strand detail in shade where the movie is flat (see
    [cutscene-match.md](cutscene-match.md), issue 10). Not yet explained.
 7. **The 25 `TODO`s in `src`.** Each should either become an item here or go.
