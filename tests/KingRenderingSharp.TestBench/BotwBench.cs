@@ -68,7 +68,7 @@ static class BotwBench
             direction = System.Numerics.Vector3.Transform(direction, System.Numerics.Matrix4x4.CreateRotationY(float.DegreesToRadians(float.Parse(yaw))));
         float distance = options.TryGetValue("distance", out var d) ? float.Parse(d) : 3.5f;
         camera.Eye = center + direction * radius * distance;
-        if (options.TryGetValue("height", out var h))
+        if (options.TryGetValue("lift", out var h))
             camera.Target += System.Numerics.Vector3.UnitY * radius * float.Parse(h);
         camera.Eye += camera.Target - center;
 

@@ -40,10 +40,6 @@ public sealed class TotkSettings
     // Whether the game's field haze, the pale warm veil over the distance, plays around the camera wherever a sky is drawn.
     public bool UseFieldHaze { get; set; } = true;
 
-
-    // How much of the sun's light the ground throws back up as ambient light, in units of the sun's own: 0 leaves the ambient ground colour as the palette gives it.
-    public float GroundBounce { get; set; } = 0.015f;
-
     // The light the hall seen through a shrine's doorway is lit with, from above and below: the game's DungeonEntranceParam colours (1) or the frame's own ambient (0), and
     // how much of it. The game's own is all of its colours, once.
     public float EntranceAmbientAuthored { get; set; } = 1f;

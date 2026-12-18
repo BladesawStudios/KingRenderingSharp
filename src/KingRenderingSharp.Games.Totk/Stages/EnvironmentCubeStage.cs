@@ -26,8 +26,7 @@ internal sealed class EnvironmentCubeStage(StageServices services, SkyBake bake,
     public void Run(FrameContext frame)
     {
         var environment = frame.TotkEnvironment();
-        bool sky = frame.Lighting.Background == BackgroundMode.Sky && environment.Settings.UseRealSkyShader && _sky.Available
-            && bake.BakedInscatter != 0
+        bool sky = environment.Settings.UseRealSkyShader && _sky.Available && bake.BakedInscatter != 0
             && environment.Settings.PaletteName != EnvPaletteLibrary.StudioLightPaletteName;
         if (!sky)
         {

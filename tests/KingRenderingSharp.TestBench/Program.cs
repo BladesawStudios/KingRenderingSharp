@@ -168,7 +168,10 @@ if (options.ContainsKey("check-terrain-programs"))
 }
 
 using var rom = TotkRom.Open(romfs);
+var constructionClock = System.Diagnostics.Stopwatch.StartNew();
 var renderer = new KingRenderer(gl, cache, rom, initialWidth: size, initialHeight: height);
+gl.Finish();
+Console.WriteLine($"renderer constructed in {constructionClock.Elapsed.TotalMilliseconds:F0} ms");
 renderer.Lighting.Background = Option("background", "sky") == "color" ? BackgroundMode.Color : BackgroundMode.Sky;
 // The colour backdrop's linear HDR colour, standing in for scenery that is not drawn.
 if (options.TryGetValue("background-color", out var backgroundColor))

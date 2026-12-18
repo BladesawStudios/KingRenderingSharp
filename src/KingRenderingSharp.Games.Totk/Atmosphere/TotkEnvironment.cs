@@ -42,7 +42,6 @@ public sealed class TotkEnvironment(
         float volumeMaskIntensity = Palette.VolumeMaskColorNoUse ? 0f : Palette.VolumeMaskIntensity;
 
         Vector3 sun = AmbientLighting.SunColor(Palette);
-        hemiGround += AmbientLighting.GroundBounce(sun, lighting.SunElevation, Settings.GroundBounce);
         var (entranceSky, entranceGround) = EntranceLight(hemiSky, hemiGround);
         return new EnvironmentLighting(sun, hemiSky, hemiGround, volumeMaskColor, volumeMaskIntensity, entranceSky, entranceGround,
             shot?.CharacterSunScale, Palette.Exposure);

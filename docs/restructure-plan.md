@@ -346,7 +346,7 @@ strokes and the eye were.
    must decide it somewhere else: the sampler's role in the material, or a table in the texture loader. Find that in the executable and
    use it. The Hinox eye (`_Emc` read as linear and blown out by the ×8–10 emission scale) was this bug. Other suffixes (`_Emm`, `_Trm`,
    colour masks) may have the same problem.
-2. **Fitted ambient for colour backgrounds.** With `--background color`, character ambient comes from
+2. **Fitted ambient for colour backgrounds. Done (phase 0b, [final-structure.md](final-structure.md)).** With `--background color`, character ambient came from
    `AmbientLighting.ResolveHemisphereColors` (`AmbientSkyScale = 1.8`, `AmbientGroundScale = 1.2`, and a ground bounce fitted to a
    screenshot), not from `scene_shading_analyzer`. Run the analyzer on the palette's sky cube even when the background is a colour, and
    delete the fitted constants. Morning1: fitted sky `(1.03, 1.15, 1.80)` and ground `(0.62, 0.52, 0.39)`, against the analyzer's sky

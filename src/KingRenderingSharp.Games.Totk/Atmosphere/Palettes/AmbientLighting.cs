@@ -5,9 +5,6 @@ namespace KingRenderingSharp.Games.Totk.Atmosphere.Palettes;
 /// <summary>Resolves a palette's hemisphere ambient (sky and ground) colours.</summary>
 internal static class AmbientLighting
 {
-    const float AmbientSkyScale = 1.80f;
-    const float AmbientGroundScale = 1.20f;
-
     // The Mie amplifier of the reference daylight palette, so a palette matching it contributes an equal share of haze and blue
     // rather than an arbitrary one.
     const float ReferenceMieAmplifier = 12.0f;
@@ -25,8 +22,10 @@ internal static class AmbientLighting
             return (palette.HemiSkyColor * hemiScale, palette.HemiGroundColor * hemiScale);
         }
 
+        // TODO: the sky ambient here is the palette's scatter hue, which stands in for the analyzer's reading of the sky cube; it applies only while the game's sky shader is
+        // unavailable (the analyzer runs in EnvironmentCubeStage otherwise), and the real sky shader being available removes it.
         Vector3 hue = SkyHue(palette, postfx);
-        return (hue * (AmbientSkyScale * scale), postfx.GroundColor * (AmbientGroundScale * scale));
+        return (hue * scale, postfx.GroundColor * scale);
     }
 
     // The directional light is the palette's background diffuse colour at its intensity; the sky's sun colour tints the scattering and is blue at sunrise.
@@ -49,15 +48,6 @@ internal static class AmbientLighting
             return rayleigh; // a palette that scatters neither still needs a sky to bounce off
 
         return Normalize((rayleigh * wRayleigh + mie * wMie) / total);
-    }
-
-    // The share of the sun's light that sunlit ground throws back up into the shade, in the greenish white the ground gives it. The game's environment probe sees
-    // that ground; this stands in for it as an addition to the ground colour the ambient light reads.
-    // TODO: the share and the hue are fitted to one screenshot of a grassy field, not read from the game, whose probe sees the real ground under the camera.
-    public static Vector3 GroundBounce(Vector3 sunColor, float sunElevation, float strength)
-    {
-        float lit = MathF.Max(0f, MathF.Sin(sunElevation));
-        return new Vector3(0.61f, 1f, 0.83f) * (MathF.Max(sunColor.X, MathF.Max(sunColor.Y, sunColor.Z)) * lit * strength);
     }
 
     public static Vector3 NormaliseHue(Vector3 c) => Normalize(c);

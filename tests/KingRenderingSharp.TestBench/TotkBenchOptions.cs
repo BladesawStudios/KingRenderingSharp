@@ -54,8 +54,6 @@ static class TotkBenchOptions
             totk.VolumeFogMask = float.Parse(lowFog);
         if (options.TryGetValue("volumemask", out var volumeMask))
             totk.UseVolumeMaskEffect = volumeMask != "0";
-        if (options.TryGetValue("bounce", out var bounce))
-            totk.GroundBounce = float.Parse(bounce);
         if (options.TryGetValue("shadowres", out var shadowRes))
             totk.ShadowResolution = int.Parse(shadowRes);
         if (options.TryGetValue("shadowfilter", out var shadowFilter))
