@@ -57,7 +57,10 @@ internal static partial class CompressedTextureFormat
         format.EndsWith("_SRGB", StringComparison.Ordinal) ||
         samplerKey is "_a0" or "_a1" or "_a2" or "_fx0" or "_fx1" ||
         samplerAssigned is "_a0" or "_a1" or "_a2" or "_fx0" or "_fx1" ||
-        textureName.Contains("_Alb", StringComparison.Ordinal);
+        textureName.Contains("_Alb", StringComparison.Ordinal) ||
+        // Emission colour maps: TotK's TexToGo codes don't mark colour space, but BotW ships the same maps as BC1_SRGB (Enemy_Giant_*_Eye_Emm).
+        // Read as linear, a dark emission colour comes out several times too bright, and the material's HDR emission scale blows it to white.
+        textureName.Contains("_Emc", StringComparison.Ordinal);
 
     static FootprintType? AstcFootprintOf(int blockW, int blockH) => (blockW, blockH) switch
     {
