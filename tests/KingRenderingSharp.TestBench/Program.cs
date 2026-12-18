@@ -336,7 +336,8 @@ if (options.TryGetValue("face", out var faceClips))
             string[] prefixes = at[1].Split('+');
             clip = new KingRenderingSharp.Content.Animation.Clips.SkeletalAnimManifest
             {
-                Name = clip.Name, FrameCount = clip.FrameCount, Loop = clip.Loop, RotationIsQuaternion = clip.RotationIsQuaternion,
+                // Named for its bones too: a layer is a slot by name, and the eyes and the mouth of one clip may be held at different frames.
+                Name = $"{clip.Name}@{at[1]}", FrameCount = clip.FrameCount, Loop = clip.Loop, RotationIsQuaternion = clip.RotationIsQuaternion,
                 ScalingMode = clip.ScalingMode, BoneAnims = clip.BoneAnims.Where(b => prefixes.Any(p => b.BoneName.StartsWith(p, StringComparison.Ordinal))).ToList(),
             };
         }
