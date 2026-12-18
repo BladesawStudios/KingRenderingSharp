@@ -16,7 +16,7 @@ static class MotionBench
     // More copies of the first actor, in rows behind and beside it, sharing its model.
     public static List<RenderActor> AddCrowd(KingRenderer renderer, int count, float spacing)
     {
-        var first = renderer.Actors[0];
+        var first = renderer.Scene.Actors[0];
         var added = new List<RenderActor>();
         int across = (int)MathF.Ceiling(MathF.Sqrt(count));
         for (int i = 1; i < count; i++)
@@ -26,7 +26,7 @@ static class MotionBench
                 Model = first.Model, ModelName = first.ModelName, Name = first.Name,
                 Position = first.Position + new Vector3((i % across - across / 2) * spacing, 0f, -(i / across) * spacing),
             };
-            renderer.AddActor(actor);
+            renderer.Scene.AddActor(actor);
             added.Add(actor);
         }
         return added;
@@ -34,7 +34,7 @@ static class MotionBench
 
     public static void SetShadowMaps(KingRenderer renderer, string mode)
     {
-        foreach (var actor in renderer.Actors)
+        foreach (var actor in renderer.Scene.Actors)
             actor.ShadowMap = Enum.Parse<ActorShadowMap>(mode, ignoreCase: true);
     }
 
@@ -47,7 +47,7 @@ static class MotionBench
             return renderer.View.ReadOutputRgba8();
         }
 
-        var characters = renderer.Actors.Except(floor).ToList();
+        var characters = renderer.Scene.Actors.Except(floor).ToList();
         static void Move(IEnumerable<RenderActor> actors, Vector3 by)
         {
             foreach (var actor in actors)
@@ -80,7 +80,7 @@ static class MotionBench
         {
             renderer.Advance(1f / 30f);
             var before = Picture();
-            Move(renderer.Actors, step);
+            Move(renderer.Scene.Actors, step);
             camera.Eye += step;
             camera.Target += step;
             if (follow)

@@ -26,10 +26,10 @@ sealed class TotkModelView : ModelView
             _renderer = new KingRenderer(gl, cache, _rom, initialWidth: 8, initialHeight: 8);
             _renderer.Lighting.Background = BackgroundMode.Transparent;
             _renderer.Lighting.ShowGrid = false;
-            foreach (var (name, loaded) in _renderer.LoadEachModel(model))
+            foreach (var (name, loaded) in _renderer.Scene.LoadEachModel(model))
             {
                 var actor = new RenderActor { Model = loaded, ModelName = model, Name = name };
-                _renderer.AddActor(actor);
+                _renderer.Scene.AddActor(actor);
                 _parts.Add(new ModelPart(name, actor));
             }
         }

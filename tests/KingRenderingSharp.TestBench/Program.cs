@@ -181,14 +181,14 @@ renderer.TextureMaxSize = int.Parse(Option("texmax", "0"));
 int instanceCount = int.Parse(Option("instances", "0"));
 if (instanceCount == 0 && mixModels.Count == 0)
 {
-    var actor = renderer.AddActor(model);
+    var actor = renderer.Scene.AddActor(model);
     // The actor's yaw, pitch and roll in degrees about its centre, as a weapon is stood up on its point.
     if (options.TryGetValue("turn", out var turn) && turn.Split(',').Select(float.Parse).ToArray() is [var yawTurn, var pitchTurn, var rollTurn])
         (actor.Yaw, actor.Pitch, actor.Roll) = (float.DegreesToRadians(yawTurn), float.DegreesToRadians(pitchTurn), float.DegreesToRadians(rollTurn));
     if (Option("variations", "1") != "0")
         ActorVariations.Apply(actor, rom, actorName, Option("hold", ""), Option("matanim-set", ""));
     // Prepared models drawn where the actor stands, as an actor's sub-models are (a shrine entrance's hall), comma separated.
-    var withActors = Option("with", "").Split(',', StringSplitOptions.RemoveEmptyEntries).Select(renderer.AddActor).ToList();
+    var withActors = Option("with", "").Split(',', StringSplitOptions.RemoveEmptyEntries).Select(renderer.Scene.AddActor).ToList();
     // Only the shapes whose name contains --only draw, and none whose name contains --hide.
     foreach (var shape in withActors.Prepend(actor).SelectMany(a => a.Model.Shapes))
         shape.Enabled = (!options.TryGetValue("only", out var only) || shape.Name.Contains(only, StringComparison.OrdinalIgnoreCase))
@@ -216,7 +216,7 @@ if (options.TryGetValue("load-bench", out var loadBench))
     int count = Math.Min(int.Parse(loadBench), names.Count);
     var clock = System.Diagnostics.Stopwatch.StartNew();
     for (int i = 0; i < count; i++)
-        renderer.LoadModelOnWorker(names[i]!);
+        renderer.Scene.LoadModelOnWorker(names[i]!);
     gl.Finish();
     Console.WriteLine($"loaded {count} models in {clock.Elapsed.TotalSeconds:F1} s = {count / clock.Elapsed.TotalSeconds:F1} models/s ({clock.Elapsed.TotalMilliseconds / count:F0} ms each)");
     return 0;
@@ -252,10 +252,10 @@ if (options.TryGetValue("far", out var farPlane))
 // A second actor behind the first, for what reads the lit scene behind it: its own centre moved away from the camera and down.
 if (behindModel is not null)
 {
-    var behind = renderer.LoadModel(behindModel);
+    var behind = renderer.Scene.LoadModel(behindModel);
     var away = -SceneFramingCalculator.DefaultViewDirection;
     var at = center + away * radius * float.Parse(Option("behind-distance", "3")) + Vector3.UnitY * float.Parse(Option("behind-drop", "0"));
-    var batch = renderer.AddInstances(behind, [[new Vector4(1, 0, 0, at.X), new Vector4(0, 1, 0, at.Y), new Vector4(0, 0, 1, at.Z)]]);
+    var batch = renderer.Scene.AddInstances(behind, [[new Vector4(1, 0, 0, at.X), new Vector4(0, 1, 0, at.Y), new Vector4(0, 0, 1, at.Z)]]);
     batch.ShowAll();
 }
 
@@ -310,14 +310,14 @@ var crowd = options.TryGetValue("crowd", out var crowdSize)
 var floor = new List<RenderActor>();
 if (floorModel is not null)
 {
-    var placed = renderer.AddActor(floorModel!);
+    var placed = renderer.Scene.AddActor(floorModel!);
     placed.Position = ParseOrigin(Option("floor-at", "0,0,0")) - Vector3.UnitY * placed.Model.BoundsMax.Y;
     floor.Add(placed);
 }
 // Every character plays the named clip of the first actor's model, each started a little after the one before it.
 if (options.TryGetValue("clip", out var clipName))
 {
-    var animated = renderer.Actors.Except(floor).ToList();
+    var animated = renderer.Scene.Actors.Except(floor).ToList();
     var names = animated[0].Model.AvailableAnims;
     var clip = animated[0].Model.LoadSkeletalAnim(names.FirstOrDefault(n => n.Equals(clipName, StringComparison.OrdinalIgnoreCase))
         ?? throw new ArgumentException($"no clip {clipName}; the model has: {string.Join(", ", names)}"));
@@ -330,7 +330,7 @@ if (options.TryGetValue("clip", out var clipName))
 // Face clips and the like, held over the body clip at the given frame; each replaces only the bones it animates.
 if (options.TryGetValue("face", out var faceClips))
 {
-    var actor = renderer.Actors[0];
+    var actor = renderer.Scene.Actors[0];
     foreach (string entry in faceClips.Split(',', StringSplitOptions.RemoveEmptyEntries))
     {
         // clip=frame@Prefix+Prefix keeps only the bones whose names start with one of the prefixes, such as the mouth's.
@@ -354,9 +354,9 @@ if (options.TryGetValue("face", out var faceClips))
     }
 }
 if (options.TryGetValue("bones", out var boneTurns))
-    BonePosing.Apply(renderer.Actors[0], boneTurns);
+    BonePosing.Apply(renderer.Scene.Actors[0], boneTurns);
 if (options.ContainsKey("bone-points"))
-    BonePosing.Print(renderer.Actors[0], camera, size);
+    BonePosing.Print(renderer.Scene.Actors[0], camera, size);
 if (options.TryGetValue("shadowmap", out var shadowMap))
     MotionBench.SetShadowMaps(renderer, shadowMap);
 
@@ -399,7 +399,7 @@ Console.WriteLine($"wrote {outPath}: {distinct} distinct colours, mean luminance
 
 // The crowd shares the first actor's model, which is disposed with that one.
 foreach (var actor in crowd)
-    renderer.RemoveActor(actor, dispose: false);
+    renderer.Scene.RemoveActor(actor, dispose: false);
 renderer.Dispose();
 window.Dispose();
 return errors.Count > 0 ? 5 : distinct < 64 ? 4 : 0;

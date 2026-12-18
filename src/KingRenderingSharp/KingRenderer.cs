@@ -23,14 +23,12 @@ using KingRenderingSharp.Effects;
 namespace KingRenderingSharp;
 
 /// <summary>
-/// The whole live renderer in one object: a pipeline, the world it is lit by, the actors placed in it, and a view to draw them
+/// The whole live renderer in one object: a pipeline, the world it is lit by, the scene placed in it, and a view to draw it
 /// into.
 /// </summary>
 public sealed class KingRenderer : IDisposable
 {
     readonly GpuApi _gl;
-    readonly List<RenderActor> _actors = [];
-    readonly List<InstanceBatch> _instances = [];
     readonly ModelFactory _models;
     readonly BakeAttachment _bakes;
     readonly KingContent _content;
@@ -43,8 +41,8 @@ public sealed class KingRenderer : IDisposable
     public TotkSettings Totk => _totk.Settings;
     public DeferredPipeline Pipeline { get; }
 
-    /// <summary>The particle effects playing in the scene.</summary>
-    public SceneEffects Effects { get; }
+    /// <summary>The actors, instance batches and particle effects drawn.</summary>
+    public KingScene Scene { get; }
 
     public SceneView View { get; }
 
@@ -59,8 +57,6 @@ public sealed class KingRenderer : IDisposable
     public CaveShading? CaveShading => _totk.CaveShading;
 
     public DepthsShading? DepthsShading => _totk.DepthsShading;
-
-    public IReadOnlyList<RenderActor> Actors => _actors;
 
     public ulong FrameId { get; private set; }
 
@@ -78,7 +74,7 @@ public sealed class KingRenderer : IDisposable
 
         _gl = gl;
         Cache = cache;
-        Effects = new SceneEffects(gl, cache);
+        var effects = new SceneEffects(gl, cache);
         _content = new KingContent(cache);
         _runtime = _totk = new TotkRuntime(rom, environment);
 
@@ -90,6 +86,7 @@ public sealed class KingRenderer : IDisposable
             SharedTextures = new SharedTextures(gl);
             SharedTextures.Residency = Pipeline.Drawer.Merged.Residency;
             _models = new ModelFactory(gl, Pipeline.Programs, _content, ExternalTextures, SharedTextures, _runtime, Pipeline.Drawer.Merged);
+            Scene = new KingScene(gl, Pipeline, _models, effects);
             _bakes = new BakeAttachment(gl, cache);
             _runtime.Prepare(Pipeline, Lighting);
         }
@@ -114,22 +111,7 @@ public sealed class KingRenderer : IDisposable
 
     public void ApplyBake(InstanceBatch batch, BakeActor?[] perInstance) => _bakes.Apply(batch, perInstance);
 
-    public LoadedModel LoadModelOnWorker(string resolvedModelName) => _models.LoadOnWorker(resolvedModelName);
-
     public (BakeActor?[] PerInstance, IReadOnlyList<string> Missing) FindBakes(IReadOnlyList<ulong> hashes) => _bakes.Find(hashes);
-
-    public LoadedModel LoadModel(string resolvedModelName) => _models.Load(resolvedModelName);
-
-    internal IReadOnlyList<(string Name, LoadedModel Model)> LoadEachModel(string resolvedModelName) => _models.LoadEach(resolvedModelName);
-
-    public RenderActor AddActor(string resolvedModelName)
-    {
-        var actor = new RenderActor { Model = LoadModel(resolvedModelName), ModelName = resolvedModelName, Name = resolvedModelName };
-        AddActor(actor);
-        return actor;
-    }
-
-    public IReadOnlyList<InstanceBatch> Instances => _instances;
 
     public ShadowFocus? ShadowFocus { get; set; }
 
@@ -152,99 +134,11 @@ public sealed class KingRenderer : IDisposable
         set => _totk.Gloom = value;
     }
 
-    public InstanceBatch AddInstances(LoadedModel model, IReadOnlyList<Vector4[]> placements, bool updateScene = true)
-    {
-        using var _ = GLHostState.Enter(_gl);
-        var batch = new InstanceBatch(_gl, model, placements);
-        // Linked now, while the host is loading: a link that misses the program binary cache costs 100-500 ms and would hitch the first visible frame.
-        foreach (var shape in model.Shapes)
-            ActorDrawGroup.EnsureInstancedPrograms(Pipeline.Programs, shape);
-        Pipeline.Drawer.Merged.Prepare(batch);
-        _instances.Add(batch);
-        if (updateScene)
-            SceneChanged();
-        return batch;
-    }
-
-    public void RemoveInstances(InstanceBatch batch, bool disposeModel = true)
-    {
-        if (!_instances.Remove(batch))
-            return;
-        SceneChanged();
-        using var _ = GLHostState.Enter(_gl);
-        batch.Dispose();
-        if (disposeModel)
-            DisposeModelIfUnused(batch.Model);
-    }
-
-    public void ClearInstances()
-    {
-        var all = _instances.ToList();
-        _instances.Clear();
-        SceneChanged();
-        using var _ = GLHostState.Enter(_gl);
-        foreach (var batch in all)
-            batch.Dispose();
-        foreach (var model in all.Select(b => b.Model).Distinct())
-            DisposeModelIfUnused(model);
-    }
-
-    void DisposeModelIfUnused(LoadedModel model)
-    {
-        if (!_instances.Any(b => ReferenceEquals(b.Model, model)) && !_actors.Any(a => ReferenceEquals(a.Model, model)))
-            model.Dispose();
-    }
-
-    public void AddActor(RenderActor actor)
-    {
-        _actors.Add(actor);
-        SceneChanged();
-    }
-
-    public void RemoveActor(RenderActor actor, bool dispose = true)
-    {
-        if (!_actors.Remove(actor))
-            return;
-        SceneChanged();
-        if (dispose)
-        {
-            using var _ = GLHostState.Enter(_gl);
-            actor.Dispose();
-        }
-    }
-
-    public void ClearActors(bool dispose = true)
-    {
-        var all = _actors.ToList();
-        _actors.Clear();
-        SceneChanged();
-        if (dispose)
-        {
-            using var _ = GLHostState.Enter(_gl);
-            foreach (var a in all)
-                a.Dispose();
-        }
-    }
-
-    public void SceneChanged()
-    {
-        using var _ = GLHostState.Enter(_gl);
-        Pipeline.SetScene(_actors.Select(a => a.Model).Concat(_instances.Select(b => b.Model)).Distinct().ToList());
-        Pipeline.InvalidateShadowCache();
-    }
-
-    public bool Advance(float deltaSeconds)
-    {
-        bool moved = false;
-        foreach (var actor in _actors)
-            moved |= actor.AdvanceAnimation(deltaSeconds);
-        moved |= Effects.Advance(deltaSeconds);
-        return moved;
-    }
+    public bool Advance(float deltaSeconds) => Scene.Advance(deltaSeconds);
 
     public (Vector3 Center, float Radius) FrameFor(Camera camera)
     {
-        var (center, radius) = RenderActor.CombinedBounds(_actors.Where(a => a.Visible));
+        var (center, radius) = RenderActor.CombinedBounds(Scene.Actors.Where(a => a.Visible));
         var framing = SceneFramingCalculator.ForModelRadius(radius);
         AoRadius = framing.AoRadius;
         ShadowBias = framing.ShadowBias;
@@ -256,21 +150,21 @@ public sealed class KingRenderer : IDisposable
     public FrameRequest BuildRequest(Camera camera, float deltaSeconds)
     {
         FrameId++;
-        foreach (var actor in _actors)
+        foreach (var actor in Scene.Actors)
             actor.ApplyMaterialAnimations();
-        var inputs = RenderActor.BuildRenderInputs(_actors, deltaSeconds, FrameId);
+        var inputs = RenderActor.BuildRenderInputs(Scene.Actors, deltaSeconds, FrameId);
         if (_runtime.Surroundings(Lighting) is { } around)
-            Effects.Surround(around.File, around.Sets, camera.Eye);
+            Scene.Effects.Surround(around.File, around.Sets, camera.Eye);
         else
-            Effects.ClearSurroundings();
+            Scene.Effects.ClearSurroundings();
         return new FrameRequest(camera, Lighting, _runtime.Resolve(Lighting), inputs,
-            AoRadius, ShadowBias, Highlight, _instances, ShadowFocus, ShadowCascades, ShadowSliceEnds) { Effects = Effects };
+            AoRadius, ShadowBias, Highlight, Scene.Instances, ShadowFocus, ShadowCascades, ShadowSliceEnds) { Effects = Scene.Effects };
     }
 
     public uint? Render(Camera camera, int width, int height, float deltaSeconds)
     {
         // A host's ground is something to draw on its own: a cave, a sky island or a shrine has no placed actors.
-        if (!_actors.Any(a => a.Visible) && !_instances.Any(b => b.Visible.Count > 0) && Terrain is null && Effects.Instances.Count == 0)
+        if (!Scene.Actors.Any(a => a.Visible) && !Scene.Instances.Any(b => b.Visible.Count > 0) && Terrain is null && Scene.Effects.Instances.Count == 0)
             return null;
 
         using var _ = GLHostState.Enter(_gl);
@@ -290,19 +184,11 @@ public sealed class KingRenderer : IDisposable
         using var _ = GLHostState.Enter(_gl);
         // Ahead of everything that deletes a texture: handles still resident then keep their textures on the card.
         Pipeline.Drawer.Merged.Residency.ReleaseAll(_gl);
-        foreach (var actor in _actors)
-            actor.Dispose();
-        _actors.Clear();
-        foreach (var batch in _instances)
-            batch.Dispose();
-        foreach (var model in _instances.Select(b => b.Model).Distinct())
-            model.Dispose();
-        _instances.Clear();
+        Scene.Dispose();
         View.Dispose();
         ExternalTextures.Dispose();
         SharedTextures.Dispose();
         _bakes.Dispose();
-        Effects.Dispose();
         Pipeline.Dispose();
         _content.Dispose();
     }

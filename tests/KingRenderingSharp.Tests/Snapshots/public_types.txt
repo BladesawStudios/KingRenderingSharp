@@ -126,4 +126,5 @@ Hosting.Views.AntiAliasingMode
 Hosting.Views.SceneView
 Hosting.Views.SceneViewMode
 KingRenderer
+Scene.KingScene
 Scene.RenderActor

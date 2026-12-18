@@ -18,7 +18,7 @@ static class InstanceGrid
         int placed = 0;
         foreach (string name in modelNames)
         {
-            var model = renderer.LoadModel(name);
+            var model = renderer.Scene.LoadModel(name);
             if (model.BoundsRadius * 2f > step)
                 continue;
             var placements = new List<Vector4[]>(count);
@@ -27,7 +27,7 @@ static class InstanceGrid
                 float x = (placed % columns) * cell + (i % side - (side - 1) / 2f) * step, z = (placed / columns) * cell + (i / side - (side - 1) / 2f) * step;
                 placements.Add([new Vector4(1, 0, 0, x), new Vector4(0, 1, 0, 0), new Vector4(0, 0, 1, z)]);
             }
-            var batch = renderer.AddInstances(model, placements);
+            var batch = renderer.Scene.AddInstances(model, placements);
             batch.ShowAll();
             lo = Vector3.Min(lo, batch.BoundsMin);
             hi = Vector3.Max(hi, batch.BoundsMax);
@@ -43,7 +43,7 @@ static class InstanceGrid
     // Returns the centre and radius of the grid, for framing it.
     public static (Vector3 Center, float Radius) Add(KingRenderer renderer, string modelName, int count, float spacingInRadii, Vector3 origin = default, ulong bakeHash = 0)
     {
-        var model = renderer.LoadModel(modelName);
+        var model = renderer.Scene.LoadModel(modelName);
         float spacing = model.BoundsRadius * 2f * spacingInRadii;
         int side = (int)Math.Ceiling(Math.Sqrt(count));
 
@@ -54,7 +54,7 @@ static class InstanceGrid
             placements.Add([new Vector4(1, 0, 0, x + origin.X), new Vector4(0, 1, 0, origin.Y), new Vector4(0, 0, 1, z + origin.Z)]);
         }
 
-        var batch = renderer.AddInstances(model, placements);
+        var batch = renderer.Scene.AddInstances(model, placements);
         batch.ShowAll();
         // The baked lighting a placement of this hash has in the map, applied to every copy.
         if (bakeHash != 0 && renderer.FindBakes([bakeHash]).PerInstance[0] is { } bake)

@@ -20,15 +20,15 @@ static class EffectBench
     public static void Play(KingRenderer renderer, (string File, string Set)[] effects, Vector3 at, int frames)
     {
         foreach (var (file, set) in effects)
-            renderer.Effects.Spawn(file, set, Matrix4x4.CreateTranslation(at));
+            renderer.Scene.Effects.Spawn(file, set, Matrix4x4.CreateTranslation(at));
         for (int i = 0; i < frames; i++)
             renderer.Advance(1f / 30f);
     }
 
     public static void Report(KingRenderer renderer)
     {
-        Console.WriteLine($"effects: {renderer.Effects.Instances.Count} playing, {renderer.Effects.ParticlesDrawn} particles drawn");
-        foreach (string message in renderer.Effects.Messages.Take(12))
+        Console.WriteLine($"effects: {renderer.Scene.Effects.Instances.Count} playing, {renderer.Scene.Effects.ParticlesDrawn} particles drawn");
+        foreach (string message in renderer.Scene.Effects.Messages.Take(12))
             Console.WriteLine($"effect: {message}");
     }
 }
