@@ -10,7 +10,8 @@ static class BonePosing
     // The frame id the clip is evaluated under: one no drawn frame uses.
     const ulong PoseFrame = ulong.MaxValue;
 
-    // Each entry is "<bone>=x,y,z": degrees about the model's own axes, turning the bone and all it carries about the bone's position.
+    // Each entry is "<bone>=x,y,z": degrees about the model's own axes, turning the bone and all it carries about the bone's position; three more
+    // values, "x,y,z,dx,dy,dz", then move it that far in metres along the model's axes, as a face's corner bones are moved to change an expression.
     public static void Apply(RenderActor actor, string text)
     {
         var bones = actor.Model.Skeleton?.Bones ?? throw new ArgumentException("the model has no skeleton to pose");
@@ -58,8 +59,9 @@ static class BonePosing
         .ToDictionary(pair => pair[0].Trim(), pair =>
         {
             float[] degrees = pair[1].Split(',').Select(float.Parse).ToArray();
-            return Matrix4x4.CreateRotationX(float.DegreesToRadians(degrees[0]))
+            var turn = Matrix4x4.CreateRotationX(float.DegreesToRadians(degrees[0]))
                 * Matrix4x4.CreateRotationY(float.DegreesToRadians(degrees[1]))
                 * Matrix4x4.CreateRotationZ(float.DegreesToRadians(degrees[2]));
+            return degrees.Length >= 6 ? turn * Matrix4x4.CreateTranslation(degrees[3], degrees[4], degrees[5]) : turn;
         });
 }
