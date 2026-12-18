@@ -34,11 +34,13 @@ public sealed class KingRenderer : IDisposable
     readonly ModelFactory _models;
     readonly BakeAttachment _bakes;
     readonly KingContent _content;
+    readonly TotkRuntime _totk;
+    readonly IGameRuntime _runtime;
 
     public CacheLayout Cache { get; }
-    public RenderEnvironment Environment { get; }
+    public RenderEnvironment Environment => _totk.Environment;
     public LightingContext Lighting { get; } = new();
-    public TotkSettings Totk { get; } = new();
+    public TotkSettings Totk => _totk.Settings;
     public DeferredPipeline Pipeline { get; }
 
     /// <summary>The particle effects playing in the scene.</summary>
@@ -51,12 +53,12 @@ public sealed class KingRenderer : IDisposable
     public SharedTextures SharedTextures { get; }
 
     // The game's terrain programs, for a host that hands its terrain over (Terrain); null when the pipeline is not TotK's.
-    public TerrainShading? TerrainShading => (Pipeline.Graph as TotkFrameGraph)?.Terrain;
+    public TerrainShading? TerrainShading => _totk.TerrainShading;
 
     // The game's programs for a crbin mesh, for a host that draws caves, sky islands and the like; null when the pipeline is not TotK's.
-    public CaveShading? CaveShading => (Pipeline.Graph as TotkFrameGraph)?.Cave;
+    public CaveShading? CaveShading => _totk.CaveShading;
 
-    public DepthsShading? DepthsShading => (Pipeline.Graph as TotkFrameGraph)?.Depths;
+    public DepthsShading? DepthsShading => _totk.DepthsShading;
 
     public IReadOnlyList<RenderActor> Actors => _actors;
 
@@ -78,19 +80,18 @@ public sealed class KingRenderer : IDisposable
         Cache = cache;
         Effects = new SceneEffects(gl, cache);
         _content = new KingContent(cache);
-        Environment = environment ?? RenderEnvironment.Load(rom);
+        _runtime = _totk = new TotkRuntime(rom, environment);
 
         using (GLHostState.Enter(gl))
         {
-            Pipeline = new DeferredPipeline(gl, _content.Stores, initialWidth, initialHeight, new TotkProfile());
+            Pipeline = new DeferredPipeline(gl, _content.Stores, initialWidth, initialHeight, _runtime.Profile);
             View = new SceneView(gl, Pipeline);
             ExternalTextures = new ExternalTextures(gl);
             SharedTextures = new SharedTextures(gl);
             SharedTextures.Residency = Pipeline.Drawer.Merged.Residency;
-            _models = new ModelFactory(gl, Pipeline.Programs, _content, ExternalTextures, SharedTextures, Totk, Pipeline.Drawer.Merged);
+            _models = new ModelFactory(gl, Pipeline.Programs, _content, ExternalTextures, SharedTextures, _runtime, Pipeline.Drawer.Merged);
             _bakes = new BakeAttachment(gl, cache);
-            // The atmosphere bake is scene-independent and about 600 draw calls, so it runs once here against the palette that will be used.
-            Pipeline.PrepareEnvironment(Environment.Resolve(Totk));
+            _runtime.Prepare(Pipeline, Lighting);
         }
     }
 
@@ -138,10 +139,18 @@ public sealed class KingRenderer : IDisposable
     // frame, and the cascades after them are the ShadowCascades' own regions, kept between frames.
     public IReadOnlyList<float>? ShadowSliceEnds { get; set; }
 
-    public ITerrainHost? Terrain { get; set; }
+    public ITerrainHost? Terrain
+    {
+        get => _totk.Terrain;
+        set => _totk.Terrain = value;
+    }
 
     // The host's gloom, composed into the G-buffer with the game's own programs; null for none.
-    public IGloomSource? Gloom { get; set; }
+    public IGloomSource? Gloom
+    {
+        get => _totk.Gloom;
+        set => _totk.Gloom = value;
+    }
 
     public InstanceBatch AddInstances(LoadedModel model, IReadOnlyList<Vector4[]> placements, bool updateScene = true)
     {
@@ -250,11 +259,11 @@ public sealed class KingRenderer : IDisposable
         foreach (var actor in _actors)
             actor.ApplyMaterialAnimations();
         var inputs = RenderActor.BuildRenderInputs(_actors, deltaSeconds, FrameId);
-        if (Totk.UseFieldHaze && Lighting.Background == BackgroundMode.Sky)
-            Effects.Surround(FieldHazeEffect.File, FieldHazeEffect.Sets, camera.Eye);
+        if (_runtime.Surroundings(Lighting) is { } around)
+            Effects.Surround(around.File, around.Sets, camera.Eye);
         else
             Effects.ClearSurroundings();
-        return new FrameRequest(camera, Lighting, Environment.Resolve(Totk, Terrain, Gloom), inputs,
+        return new FrameRequest(camera, Lighting, _runtime.Resolve(Lighting), inputs,
             AoRadius, ShadowBias, Highlight, _instances, ShadowFocus, ShadowCascades, ShadowSliceEnds) { Effects = Effects };
     }
 

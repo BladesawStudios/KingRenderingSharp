@@ -1,0 +1,47 @@
+using KingRenderingSharp.Content.Graphics.Contracts;
+using KingRenderingSharp.Content.Rendering.Lighting;
+using KingRenderingSharp.Core.Rom;
+using KingRenderingSharp.Games.Totk.Atmosphere;
+using KingRenderingSharp.Games.Totk.Gloom;
+using KingRenderingSharp.Games.Totk.Terrain;
+using KingRenderingSharp.Graph.Pipeline;
+using KingRenderingSharp.Graph.Pipeline.Frame;
+
+namespace KingRenderingSharp.Games.Totk;
+
+/// <summary>Tears of the Kingdom as a renderer runs it: the profile, the game's palettes and atmosphere data, the live settings they are resolved with, and the host's terrain and gloom.</summary>
+internal sealed class TotkRuntime(IRomAccess? rom, RenderEnvironment? environment = null) : IGameRuntime
+{
+    DeferredPipeline? _pipeline;
+
+    public IGameProfile Profile { get; } = new TotkProfile();
+
+    public RenderEnvironment Environment { get; } = environment ?? RenderEnvironment.Load(rom);
+
+    public TotkSettings Settings { get; } = new();
+
+    public ITerrainHost? Terrain { get; set; }
+
+    // The host's gloom, composed into the G-buffer with the game's own programs; null for none.
+    public IGloomSource? Gloom { get; set; }
+
+    public bool EnableDecompilerCorrections => Settings.EnableKnownMaterialFixes;
+
+    public TerrainShading? TerrainShading => (_pipeline?.Graph as TotkFrameGraph)?.Terrain;
+
+    public CaveShading? CaveShading => (_pipeline?.Graph as TotkFrameGraph)?.Cave;
+
+    public DepthsShading? DepthsShading => (_pipeline?.Graph as TotkFrameGraph)?.Depths;
+
+    public void Prepare(DeferredPipeline pipeline, LightingContext lighting)
+    {
+        _pipeline = pipeline;
+        // The atmosphere bake is scene-independent and about 600 draw calls, so it runs once against the palette that will be used.
+        pipeline.PrepareEnvironment(Environment.Resolve(Settings));
+    }
+
+    public IFrameEnvironment Resolve(LightingContext lighting) => Environment.Resolve(Settings, Terrain, Gloom);
+
+    public EffectSurround? Surroundings(LightingContext lighting) =>
+        Settings.UseFieldHaze && lighting.Background == BackgroundMode.Sky ? new EffectSurround(FieldHaze.File, FieldHaze.Sets) : null;
+}

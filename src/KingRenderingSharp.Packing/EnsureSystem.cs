@@ -1,5 +1,5 @@
 using KingRenderingSharp.Core.Storage;
-using KingRenderingSharp.Effects;
+using KingRenderingSharp.Games.Totk;
 
 namespace KingRenderingSharp.Packing;
 
@@ -10,7 +10,7 @@ static class EnsureSystem
     {
         int exit = Pack(romfs, layout, log);
         if (exit != 0 || DeferredExporter.IsBotw(romfs)) return exit;
-        return EffectPackExporter.Run(romfs, layout, FieldHazeEffect.File, FieldHazeEffect.Sets, false, log);
+        return EffectPackExporter.Run(romfs, layout, FieldHaze.File, FieldHaze.Sets, false, log);
     }
 
     static int Pack(string romfs, CacheLayout layout, Action<string> log)
