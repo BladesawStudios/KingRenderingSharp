@@ -46,6 +46,7 @@ internal sealed class GamePreShading(StageServices services, DeferredScene scene
     readonly DilatePass _dilate = new(services.Gl);
     readonly ShadowFadePass _shadowFade = new(services.Gl);
     readonly CharacterFinishPass _characterFinish = new(services.Gl);
+    readonly LocalLightMaskPass _localLightMask = new(services.Gl);
     readonly TileFlagsBuffer _tileFlags = new(services.Gl, TileFlagsBuffer.PreShadingWord);
     PreShadingPass? _chara, _field, _leaf, _entrance, _water;
     VolumeMaskPass? _volumeMask;
@@ -104,6 +105,9 @@ internal sealed class GamePreShading(StageServices services, DeferredScene scene
         _fogExpand.Run(resources, targets);
         _shadowFade.Run(resources, targets, frame.Camera.NearPlane, frame.Camera.FarPlane);
         _characterFinish.Run(resources, frame);
+        // The game's preshading_filter then keeps the characters' toon edge term only where a local light falls.
+        if (CharacterPassIds() is { Count: > 0 } characterPasses)
+            _localLightMask.Run(resources, targets, characterPasses, LightPrepassThreshold(sceneMaterial));
         _dilate.Run(resources, targets);
         _textures.Unbind();
         resources.BindCamera(FrameUniformKeys.SceneCamera);
@@ -127,6 +131,7 @@ internal sealed class GamePreShading(StageServices services, DeferredScene scene
         _dilate.Dispose();
         _shadowFade.Dispose();
         _characterFinish.Dispose();
+        _localLightMask.Dispose();
         _tileFlags.Dispose();
         _charaFramebuffer.Dispose();
         _fieldFramebuffer.Dispose();
@@ -135,7 +140,7 @@ internal sealed class GamePreShading(StageServices services, DeferredScene scene
     // The character passes' pixels are the ones their shapes stamp: once on the cascades for those outside every character's box, and once inside each on its map.
     void DrawChara(FrameContext frame, ScreenSpaceShadowAndAoPass.CascadeParams cascades, Ubo sceneMaterial)
     {
-        HashSet<int> passIds = [.. scene.ResolvedPasses.Where(p => p.Name.StartsWith(CharaResolvePrefix, StringComparison.Ordinal)).Select(p => p.PassIndex + 1)];
+        var passIds = CharacterPassIds();
         if (_chara is null || passIds.Count == 0)
             return;
 
@@ -159,6 +164,14 @@ internal sealed class GamePreShading(StageServices services, DeferredScene scene
         }
         _textures.BindCascades(frame.Targets.ShadowCascades.Handle);
     }
+
+    // The pass IDs of the character resolves, which the character pre-shading pass serves.
+    HashSet<int> CharacterPassIds() =>
+        [.. scene.ResolvedPasses.Where(p => p.Name.StartsWith(CharaResolvePrefix, StringComparison.Ordinal)).Select(p => p.PassIndex + 1)];
+
+    // The luminance a local light must pass for a character to keep its toon edge term, as the scene's block holds it.
+    static float LightPrepassThreshold(ReadOnlyMemory<byte> sceneMaterial) =>
+        BitConverter.ToSingle(sceneMaterial.Span[TotkSceneMaterialLayout.SceneShadingLightPrepassParam..]);
 
     // The field pass lights what its resolve pass does: the pixels stamped with it, and the terrain, which no shape stamps.
     void DrawField(FrameContext frame, ScreenSpaceShadowAndAoPass.CascadeParams cascades, Ubo sceneMaterial)
