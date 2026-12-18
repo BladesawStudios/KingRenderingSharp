@@ -84,9 +84,11 @@ static class TotkSceneMaterialLayout
     public const int DynamicDebug2 = 568;
     public const int DynamicDebug3 = 572;
 
-    // An 88-float array the archive leaves unnamed; its entries 16, 20 and 54 have confirmed readers.
+    // An 88-float array the archive leaves unnamed; its entries 16, 20, 36 and 54 have confirmed readers.
     public const int SceneShadingInfoExposureBase = 576;
     public const int SceneShadingSkyAmbient = SceneShadingInfoExposureBase + 4 * 16;
     public const int SceneShadingGroundAmbient = SceneShadingInfoExposureBase + 4 * 20;
     public const int SceneShadingPowExponent = SceneShadingInfoExposureBase + 4 * 54;
+    // Named by preshading_filter's symbols (cSceneShadingInfo_mLightPrepassParam@720): the luminance a local light must pass to keep a character's toon edge term.
+    public const int SceneShadingLightPrepassParam = SceneShadingInfoExposureBase + 4 * 36;
 }
