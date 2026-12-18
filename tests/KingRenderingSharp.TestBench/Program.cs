@@ -26,7 +26,7 @@ if (!options.TryGetValue("romfs", out var romfs) || !options.TryGetValue("actor"
 {
     Console.Error.WriteLine("usage: --game totk|botw --romfs <dir> --actor <name> [--cache <dir>] [--out <png>] [--size <px>] [--height <px>] " +
         "[--background sky|color] [--sun <radians>] [--azimuth <radians>] [--lookup <degrees>] [--exposure <x>] [--probe 1] [--slices <m,m>] [--gloom <box size>] [--frames <n>] [--instances <n> [--spacing <x>]] " +
-        "[--crowd <n> [--crowd-spacing <m>]] [--shadowmap automatic|shared|own] [--motion <frames> [--step x,y,z] [--follow 1] [--measure <view>] [--motion-map <png>]] [--grid 0|1] [--floor <actor> [--floor-at x,y,z]] [--clip <name>] [--bones <bone>=<x,y,z degrees>[,dx,dy,dz metres];...] [--bone-points 1] [--effect <file>:<set>;... [--effect-at x,y,z] [--effect-frames <n>]] [--with <model>,...] [--eye x,y,z] [--look x,y,z] [--fov <degrees>] [--only <shape>] [--hide <shape>,...] [--variations 0|1] [--hold <animation>=<frame>,... [--matanim-set <material>.<byte offset>=<value>;...]] [--background color [--background-color r,g,b]] [--face <clip>=<frame>[@<bone prefix>+...],...] " +
+        "[--crowd <n> [--crowd-spacing <m>]] [--shadowmap automatic|shared|own] [--motion <frames> [--step x,y,z] [--follow 1] [--measure <view>] [--motion-map <png>]] [--grid 0|1] [--floor <actor> [--floor-at x,y,z]] [--clip <name>] [--bones <bone>=<x,y,z degrees>[,dx,dy,dz metres];...] [--bone-points 1] [--effect <file>:<set>;... [--effect-at x,y,z] [--effect-frames <n>]] [--with <model>,...] [--eye x,y,z] [--look x,y,z] [--fov <degrees>] [--turn <yaw,pitch,roll degrees>] [--only <shape>] [--hide <shape>,...] [--variations 0|1] [--hold <animation>=<frame>,... [--matanim-set <material>.<byte offset>=<value>;...]] [--background color [--background-color r,g,b]] [--face <clip>=<frame>[@<bone prefix>+...],...] " +
         (Option("game", "totk") == "totk" ? TotkBenchOptions.Usage : ""));
     return 2;
 }
@@ -179,6 +179,9 @@ int instanceCount = int.Parse(Option("instances", "0"));
 if (instanceCount == 0 && mixModels.Count == 0)
 {
     var actor = renderer.AddActor(model);
+    // The actor's yaw, pitch and roll in degrees about its centre, as a weapon is stood up on its point.
+    if (options.TryGetValue("turn", out var turn) && turn.Split(',').Select(float.Parse).ToArray() is [var yawTurn, var pitchTurn, var rollTurn])
+        (actor.Yaw, actor.Pitch, actor.Roll) = (float.DegreesToRadians(yawTurn), float.DegreesToRadians(pitchTurn), float.DegreesToRadians(rollTurn));
     if (Option("variations", "1") != "0")
         ActorVariations.Apply(actor, rom, actorName, Option("hold", ""), Option("matanim-set", ""));
     // Prepared models drawn where the actor stands, as an actor's sub-models are (a shrine entrance's hall), comma separated.
