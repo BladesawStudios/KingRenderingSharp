@@ -17,9 +17,6 @@ Dependencies point one way: each layer is a project that references only the lay
 
 Each layer project keeps its own shaders under its `Glsl/`, one file each, embedded: `Pipeline/` in Graph, `Totk/` and `Botw/` in their game projects.
 
-## Tests
-
-Each layer has a test project of its own (`Core.Tests`, `Content.Tests`, `Graph.Tests`, `Games.Botw.Tests`, `Games.Totk.Tests`) that references only that layer, so a test cannot lean on a layer above it; `Tests.Support` holds the snapshot helper and the fixed test camera they share. Snapshot hashes sit in the `Snapshots/` folder of the project whose test records them. `KingRenderingSharp.Tests` is what spans layers: the public API, the GLSL embedding, the preparers and the pack parity checks.
 
 ## GL stays in `Gpu`
 
@@ -99,12 +96,13 @@ GLSL reappears inside C# or a decompiler-named symbol turns up in `Glsl/`.
 
 ## Tests
 
+Each layer has a test project of its own (`Core.Tests`, `Content.Tests`, `Graph.Tests`, `Games.Botw.Tests`, `Games.Totk.Tests`) that references only that layer, so a test cannot lean on a layer above it; `Tests.Support` holds the snapshot helper and the fixed test camera they share. `KingRenderingSharp.Tests` is what spans layers: the public API, the GLSL embedding, the preparers and the pack parity checks. None of them needs a GL context.
+
 ```bash
-dotnet test tests/KingRenderingSharp.Tests
+dotnet test KingRenderingSharp.slnx
 ```
 
-`UboSnapshotTests` pins the exact bytes of every UBO builder to a recorded SHA-256 in `tests/KingRenderingSharp.Tests/Snapshots`; re-record after a
-deliberate layout change with `KRS_UPDATE_SNAPSHOTS=1`. `PublicApiTests` pins the public types. None of them needs a GL context.
+`UboSnapshotTests` (in `Games.Totk.Tests`) and `PassUboSnapshotTests` (in `KingRenderingSharp.Tests`) pin the exact bytes of every UBO builder to a recorded SHA-256 in the `Snapshots/` folder of the project whose test records it; re-record after a deliberate layout change with `KRS_UPDATE_SNAPSHOTS=1`. `PublicApiTests` pins the public types in `Snapshots/public_types.txt`.
 
 `tests/KingRenderingSharp.TestBench` is the GL check: it prepares one actor from a romfs, renders it through the real pipeline in a hidden GL 4.5 window
 and writes a PNG, failing on GL errors or a blank image. `--frames <n>` reports per-frame CPU and GPU time and allocations, and `--instances <n>` draws
