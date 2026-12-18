@@ -27,8 +27,23 @@ public sealed class EnvPalette
     {
         var merged = new Dictionary<string, object?>(_raw, StringComparer.Ordinal);
         foreach (var (key, value) in overrides)
-            merged[key] = value;
+            Set(merged, key.Split('.'), value);
         return new EnvPalette(Name, merged);
+    }
+
+    // A dotted key such as Cloud1.ColorHilight reaches into a nested map, which is copied first so the palette it came from keeps its own.
+    static void Set(Dictionary<string, object?> map, string[] path, object? value)
+    {
+        if (path.Length == 1)
+        {
+            map[path[0]] = value;
+            return;
+        }
+        var inner = map.TryGetValue(path[0], out var existing) && existing is IReadOnlyDictionary<string, object?> nested
+            ? new Dictionary<string, object?>(nested, StringComparer.Ordinal)
+            : new Dictionary<string, object?>(StringComparer.Ordinal);
+        Set(inner, path[1..], value);
+        map[path[0]] = inner;
     }
 
     public bool TryGetFloat(string key, out float value)
