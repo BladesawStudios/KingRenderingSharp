@@ -60,6 +60,9 @@ TotK only:
   pixel. Daylight palettes author 1.0, which is the identity for every use seen, so this is an engine-style per-frame override (compare
   `game::gfx::ModelSceneExtension::setDynamicShadowParams`).
 - `SceneShadingInfoExposure[1]` is added to the shadow term, `clamp(shadow + this, 0, 1)`: 0 lets PreShadow act, and 1 would unshadow the sun.
+  The tail is the buffer `game::gfx::SceneShadingAnalyzer` owns, float for float (its step 0 writes float 16, the sky ambient). `initialize`
+  (`0x7100c85454`) fills it from a defaults struct, floats 0 to 11 zero and 12 to 15 one, and the per-frame update (`0x71009ad604`) only copies
+  that struct back. No analyzer step writes floats 0 to 2, so `[1]` is 0 in the game too. No character program reads floats 12 to 15.
 - Entries 16 and 20 are an ambient sky and ground pair the deferred vertex shader lerps by screen Y into an ambient term that prog 6 multiplies albedo by.
   Entry 54 is another pow exponent (see above).
 - BotW's block is 96 bytes. Its first 64 bytes are the same fields as TotK's, and `ProcDiscardScales` at 68 holds the same three values as TotK's

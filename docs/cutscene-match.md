@@ -100,5 +100,10 @@ by the pixel size of its own camera block. The pass draws at half size, and its 
 which only works with its own half-size pixel there. We gave it the frame's pixel, so the step was half as long and the term drew a dark line
 at every strand overlap inside the hair's shade. With the half-size pixel those lines go, and the shade is flat as in the movie.
 
+In the shade the movie's hair is one flat colour, where ours keeps a soft rim and the strands' detail. Those come from the resolve's
+fresnel terms (`1 + N.V`), which brighten the albedo as a strand turns from the camera; with the fresnel forced to 0 our shade is as flat as
+the movie's. No input we set explains it: `SceneMat[36].y`, the one the terms read that we did not source, is 0 in the game as well (see
+`uniform_blocks.md`), the volume mask only tints, and the actor has no material clip for its hair. Not yet explained.
+
 The larger dark areas on the movie's hair are shadow-map shadows from the strands above, and their size follows the strands'
 shape (issue 9).
