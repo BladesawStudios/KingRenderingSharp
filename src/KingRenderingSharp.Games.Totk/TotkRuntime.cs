@@ -10,13 +10,13 @@ using KingRenderingSharp.Graph.Pipeline.Frame;
 namespace KingRenderingSharp.Games.Totk;
 
 /// <summary>Tears of the Kingdom as a renderer runs it: the profile, the game's palettes and atmosphere data, the live settings they are resolved with, and the host's terrain and gloom.</summary>
-internal sealed class TotkRuntime(IRomAccess? rom, RenderEnvironment? environment = null) : IGameRuntime
+internal sealed class TotkRuntime(IRomAccess? rom) : IGameRuntime
 {
     DeferredPipeline? _pipeline;
 
     public IGameProfile Profile { get; } = new TotkProfile();
 
-    public RenderEnvironment Environment { get; } = environment ?? RenderEnvironment.Load(rom);
+    public RenderEnvironment Environment { get; } = RenderEnvironment.Load(rom);
 
     public TotkSettings Settings { get; } = new();
 
@@ -27,11 +27,13 @@ internal sealed class TotkRuntime(IRomAccess? rom, RenderEnvironment? environmen
 
     public bool EnableDecompilerCorrections => Settings.EnableKnownMaterialFixes;
 
-    public TerrainShading? TerrainShading => (_pipeline?.Graph as TotkFrameGraph)?.Terrain;
+    public TerrainShading TerrainShading => Graph.Terrain;
 
-    public CaveShading? CaveShading => (_pipeline?.Graph as TotkFrameGraph)?.Cave;
+    public CaveShading CaveShading => Graph.Cave;
 
-    public DepthsShading? DepthsShading => (_pipeline?.Graph as TotkFrameGraph)?.Depths;
+    public DepthsShading DepthsShading => Graph.Depths;
+
+    TotkFrameGraph Graph => _pipeline?.Graph as TotkFrameGraph ?? throw new InvalidOperationException("The runtime has not been prepared against a pipeline.");
 
     public void Prepare(DeferredPipeline pipeline, LightingContext lighting)
     {

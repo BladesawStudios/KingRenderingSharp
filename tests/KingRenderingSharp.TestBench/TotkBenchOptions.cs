@@ -10,13 +10,13 @@ static class TotkBenchOptions
 
     public static void Apply(KingRenderer renderer, IReadOnlyDictionary<string, string> options)
     {
-        var totk = renderer.Totk;
+        var totk = renderer.Totk!.Settings;
         if (options.TryGetValue("palette", out var palette))
             totk.PaletteName = palette;
         if (options.TryGetValue("shot", out var shot))
         {
             totk.ShotName = shot;
-            var found = renderer.Environment.Shots.Get(shot);
+            var found = renderer.Totk!.Shots.Get(shot);
             Console.WriteLine(found?.ToString() ?? $"no cutscene shot named {shot}");
             found?.ApplySun(renderer.Lighting);
         }
@@ -78,10 +78,10 @@ static class TotkBenchOptions
             totk.ShowSun = totk.ShowMoon = false;
 
         if (options.ContainsKey("list-palettes"))
-            Console.WriteLine("palettes: " + string.Join(", ", renderer.Environment.Palettes.Names.Order()));
+            Console.WriteLine("palettes: " + string.Join(", ", renderer.Totk!.Palettes.Names.Order()));
         if (options.ContainsKey("palette-info"))
         {
-            var pal = renderer.Environment.Palettes.Get(totk.PaletteName);
+            var pal = renderer.Totk!.Palettes.Get(totk.PaletteName);
             Console.WriteLine($"SkySunColor={pal.SkySunColor} intensity={pal.SkySunColorIntensity} noUse={pal.SkySunColorNoUse} " +
                 $"Fog={pal.FogColor} BgDif={pal.BgDifColor}x{pal.BgDifIntensity}");
         }

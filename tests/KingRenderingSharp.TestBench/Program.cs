@@ -47,12 +47,10 @@ if (!Directory.Exists(romfs))
 if (options.TryGetValue("check-shaders", out var checkFolder))
     return ShaderCheck.RunHeadless(checkFolder, int.Parse(Option("limit", "0")), game == "botw");
 
-if (game == "botw")
-    return BotwBench.Run(romfs, actorName, cache, size, outPath, options);
 
 IModelPreparer preparer = new OutOfProcessPreparer();
-await preparer.EnsureSystemAssetsAsync(romfs, cache, Console.WriteLine);
-string model = await preparer.PrepareAsync(new PrepareRequest(romfs, actorName, cache), Console.WriteLine);
+await preparer.EnsureSystemAssetsAsync(romfs, cache, Console.WriteLine, game: game == "botw" ? "botw" : null);
+string model = await preparer.PrepareAsync(new PrepareRequest(romfs, actorName, cache, Force: options.ContainsKey("force"), Game: game == "botw" ? "botw" : null), Console.WriteLine);
 var mixModels = new List<string>();
 if (options.TryGetValue("mix", out var mixNames))
     foreach (string name in mixNames.Split(',', StringSplitOptions.RemoveEmptyEntries))
@@ -137,20 +135,20 @@ if (options.ContainsKey("check-terrain-programs"))
 {
     // Links the cave and depths programs as the renderer does and compiles the terrain fragment stages as it patches them, for a host-less check of what the terrain, cave and depths preparation wrote.
     using var checkRom = TotkRom.Open(romfs);
-    using var checkRenderer = new KingRenderer(gl, cache, checkRom, initialWidth: 64, initialHeight: 64);
+    using var checkRenderer = new KingRenderer(gl, KingGame.Totk, cache, checkRom, initialWidth: 64, initialHeight: 64);
     int failures = 0;
     void Check(string name, Func<uint> link)
     {
         try { Console.WriteLine($"{name}: linked {link()}"); }
         catch (Exception ex) { failures++; Console.WriteLine($"{name}: FAILED {ex.Message}"); }
     }
-    var cave = checkRenderer.CaveShading ?? throw new InvalidOperationException("no cave shading");
-    var depths = checkRenderer.DepthsShading ?? throw new InvalidOperationException("no depths shading");
+    var cave = checkRenderer.Totk!.Cave ?? throw new InvalidOperationException("no cave shading");
+    var depths = checkRenderer.Totk!.Depths ?? throw new InvalidOperationException("no depths shading");
     Check("cave_prog1", cave.LinkDepthProgram);
     Check("cave_prog2", cave.LinkGBufferProgram);
     Check("depths_prog1", depths.LinkDepthProgram);
     Check("depths_prog2", depths.LinkGBufferProgram);
-    var terrain = checkRenderer.TerrainShading ?? throw new InvalidOperationException("no terrain shading");
+    var terrain = checkRenderer.Totk!.Terrain ?? throw new InvalidOperationException("no terrain shading");
     foreach (int program in new[] { 2, 32, 62 })
         Check($"terrain_prog{program} fragment", () =>
         {
@@ -167,12 +165,12 @@ if (options.ContainsKey("check-terrain-programs"))
     return failures == 0 ? 0 : 1;
 }
 
-using var rom = TotkRom.Open(romfs);
+using var rom = game == "botw" ? null : TotkRom.Open(romfs);
 var constructionClock = System.Diagnostics.Stopwatch.StartNew();
-var renderer = new KingRenderer(gl, cache, rom, initialWidth: size, initialHeight: height);
+var renderer = new KingRenderer(gl, game == "botw" ? KingGame.Botw : KingGame.Totk, cache, rom, initialWidth: size, initialHeight: height);
 gl.Finish();
 Console.WriteLine($"renderer constructed in {constructionClock.Elapsed.TotalMilliseconds:F0} ms");
-renderer.Lighting.Background = Option("background", "sky") == "color" ? BackgroundMode.Color : BackgroundMode.Sky;
+renderer.Lighting.Background = Option("background", game == "botw" ? "color" : "sky") == "color" ? BackgroundMode.Color : BackgroundMode.Sky;
 // The colour backdrop's linear HDR colour, standing in for scenery that is not drawn.
 if (options.TryGetValue("background-color", out var backgroundColor))
     renderer.Lighting.BackgroundColor = ParseOrigin(backgroundColor);
@@ -185,7 +183,7 @@ if (instanceCount == 0 && mixModels.Count == 0)
     // The actor's yaw, pitch and roll in degrees about its centre, as a weapon is stood up on its point.
     if (options.TryGetValue("turn", out var turn) && turn.Split(',').Select(float.Parse).ToArray() is [var yawTurn, var pitchTurn, var rollTurn])
         (actor.Yaw, actor.Pitch, actor.Roll) = (float.DegreesToRadians(yawTurn), float.DegreesToRadians(pitchTurn), float.DegreesToRadians(rollTurn));
-    if (Option("variations", "1") != "0")
+    if (rom is not null && Option("variations", "1") != "0")
         ActorVariations.Apply(actor, rom, actorName, Option("hold", ""), Option("matanim-set", ""));
     // Prepared models drawn where the actor stands, as an actor's sub-models are (a shrine entrance's hall), comma separated.
     var withActors = Option("with", "").Split(',', StringSplitOptions.RemoveEmptyEntries).Select(renderer.Scene.AddActor).ToList();
@@ -200,6 +198,8 @@ if (instanceCount == 0 && mixModels.Count == 0)
 }
 if (game == "totk")
     TotkBenchOptions.Apply(renderer, options);
+if (options.TryGetValue("debug-attachment", out var debugAttachment) && renderer.Botw is { } botwFeatures)
+    botwFeatures.DebugPreShading = int.Parse(debugAttachment);
 renderer.Lighting.ShowGrid = Option("grid", "1") != "0";
 if (options.TryGetValue("bloom", out var bloom))
     renderer.Lighting.BloomIntensity = float.Parse(bloom);
@@ -235,7 +235,7 @@ if (instanceCount > 0 || mixModels.Count > 0)
 }
 var viewOffset = SceneFramingCalculator.DefaultViewDirection * radius * float.Parse(Option("distance", "3.5"));
 if (options.TryGetValue("yaw", out var yaw))
-    viewOffset = Vector3.Transform(viewOffset, Quaternion.CreateFromAxisAngle(Vector3.UnitY, float.DegreesToRadians(float.Parse(yaw))));
+    viewOffset = Vector3.Transform(viewOffset, Matrix4x4.CreateRotationY(float.DegreesToRadians(float.Parse(yaw))));
 if (options.TryGetValue("target-y", out var targetY))
     center.Y = float.Parse(targetY);
 if (options.TryGetValue("target-x", out var targetX))
@@ -244,6 +244,12 @@ if (options.TryGetValue("target-z", out var targetZ))
     center.Z = float.Parse(targetZ);
 camera.Target = center;
 camera.Eye = center + viewOffset;
+// The camera and what it looks at moved up by a share of the model's radius, so a figure sits lower or higher in the picture.
+if (options.TryGetValue("lift", out var liftText))
+{
+    camera.Target += Vector3.UnitY * radius * float.Parse(liftText);
+    camera.Eye += camera.Target - center;
+}
 if (options.TryGetValue("near", out var nearPlane))
     camera.NearPlane = float.Parse(nearPlane);
 if (options.TryGetValue("far", out var farPlane))
@@ -299,7 +305,7 @@ if (options.TryGetValue("view", out var view))
     renderer.View.Mode = Enum.Parse<KingRenderingSharp.Hosting.Views.SceneViewMode>(view, ignoreCase: true);
 
 if (options.TryGetValue("gloom", out var gloomSize))
-    renderer.Gloom = new GloomBench(gl, camera.Target, float.Parse(gloomSize));
+    renderer.Totk!.Gloom = new GloomBench(gl, camera.Target, float.Parse(gloomSize));
 
 if (effects.Length > 0)
     EffectBench.Play(renderer, effects, options.TryGetValue("effect-at", out var effectAt) ? ParseOrigin(effectAt) : center, int.Parse(Option("effect-frames", "20")));
@@ -361,7 +367,7 @@ if (options.TryGetValue("shadowmap", out var shadowMap))
     MotionBench.SetShadowMaps(renderer, shadowMap);
 
 // Several frames: the sky bake, shadow cache and exposure probe settle over the first few.
-for (int i = 0; i < 4; i++)
+for (int i = 0, settle = int.Parse(Option("settle", "4")); i < settle; i++)
     renderer.Render(camera, size, height, 1f / 60f);
 if (effects.Length > 0)
     EffectBench.Report(renderer);

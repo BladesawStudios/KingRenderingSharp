@@ -57,8 +57,8 @@ static class InstanceGrid
         var batch = renderer.Scene.AddInstances(model, placements);
         batch.ShowAll();
         // The baked lighting a placement of this hash has in the map, applied to every copy.
-        if (bakeHash != 0 && renderer.FindBakes([bakeHash]).PerInstance[0] is { } bake)
-            renderer.ApplyBake(batch, [.. Enumerable.Repeat<KingRenderingSharp.Content.Assets.Baking.BakeActor?>(bake, count)]);
+        if (bakeHash != 0 && renderer.Totk!.FindBakes([bakeHash]).PerInstance[0] is { } bake)
+            renderer.Totk!.ApplyBake(batch, [.. Enumerable.Repeat<KingRenderingSharp.Content.Assets.Baking.BakeActor?>(bake, count)]);
         var center = (batch.BoundsMin + batch.BoundsMax) / 2f;
         float radius = (batch.BoundsMax - batch.BoundsMin).Length() / 2f;
 

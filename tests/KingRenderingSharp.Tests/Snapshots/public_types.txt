@@ -62,6 +62,8 @@ Core.Storage.LayeredContentFiles
 Core.Storage.SystemTexture
 Effects.EffectInstance
 Effects.SceneEffects
+Features.BotwFeatures
+Features.TotkFeatures
 Games.Totk.Atmosphere.Clouds.CloudFadeSettings
 Games.Totk.Atmosphere.Clouds.CloudLookLayer
 Games.Totk.Atmosphere.Clouds.CloudMotionLayer
@@ -125,6 +127,7 @@ Hosting.Preparers.PrepareRequest
 Hosting.Views.AntiAliasingMode
 Hosting.Views.SceneView
 Hosting.Views.SceneViewMode
+KingGame
 KingRenderer
 Scene.KingScene
 Scene.RenderActor
