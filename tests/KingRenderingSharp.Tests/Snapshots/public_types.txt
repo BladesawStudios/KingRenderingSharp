@@ -11,6 +11,7 @@ Content.Rendering.Cameras.Camera
 Content.Rendering.Cameras.SceneFraming
 Content.Rendering.Cameras.SceneFramingCalculator
 Content.Rendering.Lighting.BackgroundMode
+Content.Rendering.Settings.ActorShadowMap
 Content.Rendering.Settings.AntiAliasingMode
 Content.Rendering.Settings.CameraSettings
 Content.Rendering.Settings.CommonSettings
@@ -60,7 +61,6 @@ Games.Totk.Terrain.TerrainDraw
 Games.Totk.Terrain.TerrainShading
 Gpu.GpuApi
 Gpu.GpuMemory
-Graph.Pipeline.ActorShadowMap
 Graph.Pipeline.Drawing.InstanceBatch
 Graph.Pipeline.Drawing.InstanceShadowRuns
 Graph.Pipeline.Shadows.ShadowCascadeLayout

@@ -288,6 +288,10 @@ sky postfx's own `GroundColor` times the ambient scales, with no fitted scale or
 
 BotW preparation already worked, through `IsBotw` checks scattered in the packer, so this was a refactor, not new work. `IGamePacker` (`ExportSystem`, `ExportEffects`, `DeferredModel`, `Variations`) has `TotkPacker` and `BotwPacker`; `GamePackers.For(romfs, game)` takes `--game totk|botw` and, without it, looks at the dump as before. `SystemExporter` became `TotkSystemExporter` and no longer has a BotW branch; `DeferredExporter` takes its model name; `PackRun` asks the packer for an actor's variations, which a BotW actor has none of (before, it opened the BotW romfs as a TotK one for them). A fresh preparation of both games into empty caches wrote system packs byte-identical to the existing ones, and all 28 scenes stayed byte-identical. The host API did not change.
 
+## Character map setting (2026-12-18)
+
+`Shadows.CharacterMap` (`ActorShadowMap`, default `Automatic`) is the scene's choice for every actor left on `Automatic`: `Shared` leaves all characters to the global cascades, `Own` gives every character in view a map of its own, `Automatic` the nearest `CharacterMaps` of them. An actor's own `ShadowMap` still wins, so one character can be marked `Own` in a `Shared` scene or the reverse. `ActorShadowMap` moved to `Content` for it. Four scenes check that the setting draws exactly what marking each actor does, for `Own` and for `Shared`; `Shared` differs from the default, so the setting has an effect. Not traced: whether a character with a map of its own also reads the global cascades for its surroundings.
+
 ## Open items
 
 - **Does sharing a context help switching?** 370 ms is the whole cost today. Phase 1 reports how much of it the shared parts (program

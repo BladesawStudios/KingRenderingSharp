@@ -6,6 +6,7 @@ public sealed class ShadowSettings : SettingsGroup
     float _slopeOffset, _filterTexels = 1f, _aoRadius = 0.035f, _bias = 0.0015f;
     int _resolution = 4096, _characterMaps = 64, _characterResolution = 4096;
     bool _characters = true, _exact;
+    ActorShadowMap _characterMap;
     ShadowFocus? _focus;
     IReadOnlyList<ShadowFocus>? _cascades;
     IReadOnlyList<float>? _sliceEnds;
@@ -27,6 +28,9 @@ public sealed class ShadowSettings : SettingsGroup
 
     [Setting("Character shadows", SettingOrigin.Performance, "Whether characters may have shadow maps of their own, fine enough that their shadows do not crawl as they or the camera move.")]
     public bool Characters { get => _characters; set => Set(ref _characters, value); }
+
+    [Setting("Character map", SettingOrigin.User, "Which map characters read their sun shadow from unless the actor says otherwise: Automatic gives the nearest ones a map of their own, Shared leaves all of them to the global cascades, Own gives every character in view a map of its own.")]
+    public ActorShadowMap CharacterMap { get => _characterMap; set => Set(ref _characterMap, value); }
 
     [Setting("Character maps", SettingOrigin.Performance, "How many characters get a map of their own at once, the nearest first; all of them by default, because one on the shared cascades shimmers as it moves.", Min = 0, Max = 256)]
     public int CharacterMaps { get => _characterMaps; set => Set(ref _characterMaps, value); }

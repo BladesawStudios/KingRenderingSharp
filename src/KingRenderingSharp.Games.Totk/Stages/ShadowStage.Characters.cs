@@ -22,7 +22,7 @@ internal sealed partial class ShadowStage : IDisposable
     {
         var settings = frame.Settings.Shadows;
         var actors = frame.Request.Actors;
-        var scene = CharacterShadowFit.Characters(actors);
+        var scene = CharacterShadowFit.Characters(actors, settings.CharacterMap);
         _characterFit.Forget(scene);
         int slots = CharacterShadowFit.Slots(scene, settings.CharacterMaps);
         int size = CharacterShadowTargets.SizeFor(slots, Math.Clamp(settings.CharacterResolution, MinCascadeSize, MaxCascadeSize));

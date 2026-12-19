@@ -1,3 +1,4 @@
+using KingRenderingSharp.Content.Rendering.Settings;
 using KingRenderingSharp.Content.Animation.Clips;
 using KingRenderingSharp.Content.Animation.Posing;
 using KingRenderingSharp.Gpu;
