@@ -186,6 +186,12 @@ if (options.TryGetValue("eye", out var eye))
     camera.Eye = ParseOrigin(eye);
 if (options.TryGetValue("look", out var look))
     camera.Target = ParseOrigin(look);
+// The framing's near plane is a share of the whole model's radius, for a camera standing well outside it; one placed by hand can stand far closer, inside the
+// bounds of a model as long as the demon dragon, whose near plane then sliced its head open and showed the mouth and eyes inside. Such a camera keeps the
+// framing's ratio of near plane to distance instead, measured to the point it looks at.
+if (options.ContainsKey("eye") && !options.ContainsKey("near"))
+    camera.NearPlane = MathF.Min(camera.NearPlane,
+        Vector3.Distance(camera.Eye, camera.Target) * camera.NearPlane / (radius * float.Parse(Option("distance", "3.5"))));
 
 if (options.ContainsKey("cascades"))
 {
