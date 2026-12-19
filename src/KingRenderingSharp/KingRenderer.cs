@@ -97,14 +97,6 @@ public sealed class KingRenderer : IDisposable
         (Totk, Botw, _bakes) = GameRuntimes.CreateFeatures(_runtime, gl, cache);
     }
 
-    public ShadowFocus? ShadowFocus { get; set; }
-
-    public IReadOnlyList<ShadowFocus>? ShadowCascades { get; set; }
-
-    // The view depths at which the first cascades end, in metres. Each of those cascades is fitted to the slice of the view from the one before to its end and drawn afresh every
-    // frame, and the cascades after them are the ShadowCascades' own regions, kept between frames.
-    public IReadOnlyList<float>? ShadowSliceEnds { get; set; }
-
     public bool Advance(float deltaSeconds) => Scene.Advance(deltaSeconds);
 
     public (Vector3 Center, float Radius) FrameFor(Camera camera)
@@ -134,7 +126,7 @@ public sealed class KingRenderer : IDisposable
         else
             Scene.Effects.ClearSurroundings();
         return new FrameRequest(camera, Settings, _runtime.Resolve(Settings), inputs,
-            Highlight, Scene.Instances, ShadowFocus, ShadowCascades, ShadowSliceEnds) { Effects = Scene.Effects };
+            Highlight, Scene.Instances, Settings.Shadows.Focus, Settings.Shadows.Cascades, Settings.Shadows.SliceEnds) { Effects = Scene.Effects };
     }
 
     public uint? Render(Camera camera, int width, int height, float deltaSeconds)

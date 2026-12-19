@@ -21,6 +21,7 @@ Content.Rendering.Settings.PostSettings
 Content.Rendering.Settings.SettingAttribute
 Content.Rendering.Settings.SettingOrigin
 Content.Rendering.Settings.SettingsGroup
+Content.Rendering.Settings.ShadowFocus
 Content.Rendering.Settings.ShadowSettings
 Core.Imaging.HdrWriter
 Core.Imaging.Image
@@ -63,7 +64,6 @@ Graph.Pipeline.ActorShadowMap
 Graph.Pipeline.Drawing.InstanceBatch
 Graph.Pipeline.Drawing.InstanceShadowRuns
 Graph.Pipeline.Shadows.ShadowCascadeLayout
-Graph.Pipeline.Shadows.ShadowFocus
 Hosting.Models.ModelPart
 Hosting.Models.ModelView
 Hosting.Models.ModelViewOptions

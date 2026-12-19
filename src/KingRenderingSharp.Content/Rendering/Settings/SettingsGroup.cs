@@ -15,6 +15,15 @@ public abstract class SettingsGroup
         Version++;
     }
 
+    /// <summary>Takes a list if it differs from the field's in length or in any element, and counts the change; the group keeps its own copy, so a host editing its list later changes nothing here.</summary>
+    protected void SetList<T>(ref IReadOnlyList<T>? field, IReadOnlyList<T>? value)
+    {
+        if (field is null ? value is null : value is not null && field.SequenceEqual(value))
+            return;
+        field = value is null ? null : [.. value];
+        Version++;
+    }
+
     /// <summary>Counts a change made inside a value the group holds, as an edit of a list does.</summary>
     protected internal void Touch() => Version++;
 }

@@ -122,4 +122,35 @@ public class SettingsTests
         settings.Totk!.PaletteOverrides.SetFloat("BloomIntensity", 2f);
         Assert.Equal(["Post", "Totk"], settings.TakeChanges().Groups);
     }
+
+    [Fact]
+    public void TheCascadesAreSettingsThatTakeTextAndSurviveAPreset()
+    {
+        var settings = Both();
+        Assert.True(settings.Set("Shadows.SliceEnds", "16,64"));
+        Assert.True(settings.Set("Shadows.Cascades", "[{\"Center\":{\"X\":1,\"Y\":2,\"Z\":3},\"Radius\":64},{\"Center\":{\"X\":0,\"Y\":0,\"Z\":0},\"Radius\":256}]"));
+        Assert.True(settings.Set("Shadows.Focus", "{\"Center\":{\"X\":0,\"Y\":1,\"Z\":0},\"Radius\":5}"));
+        Assert.Equal([16f, 64f], settings.Shadows.SliceEnds);
+        Assert.Equal(new ShadowFocus(new Vector3(1, 2, 3), 64f), settings.Shadows.Cascades![0]);
+
+        var copy = Both();
+        copy.LoadJson(settings.ToJson());
+        Assert.Equal(settings.Shadows.Cascades, copy.Shadows.Cascades);
+        Assert.Equal(settings.Shadows.Focus, copy.Shadows.Focus);
+
+        Assert.True(settings.Set("Shadows.Cascades", ""));
+        Assert.Null(settings.Shadows.Cascades);
+    }
+
+    [Fact]
+    public void AListThatIsTheSameAsTheLastIsNotAChange()
+    {
+        var shadows = Both().Shadows;
+        shadows.SliceEnds = [16f, 64f];
+        int version = shadows.Version;
+        shadows.SliceEnds = new List<float> { 16f, 64f };
+        Assert.Equal(version, shadows.Version);
+        shadows.SliceEnds = [16f, 65f];
+        Assert.Equal(version + 1, shadows.Version);
+    }
 }

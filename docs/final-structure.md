@@ -278,7 +278,11 @@ sky postfx's own `GroundColor` times the ambient scales, with no fitted scale or
 - Lost on purpose: handing the renderer a hand-built animation clip. If a host needs that, a clip type is added to the facade then; nothing hidden has to be made public again for it.
 - The bench no longer sees internals. Its GL probes (`--check-*`, `--bindless-limit`) are the new `KingRenderingSharp.GlChecks` project, which does; the bench uses `Silk.NET.OpenGL` itself where it needs raw GL.
 - All 28 scenes stayed byte-identical and the tests pass.
-- Not done: `ShadowFocus`, `ShadowCascades` and `ShadowSliceEnds` are still per-frame properties of the renderer, not choices in `ShadowSettings`. They work and are public; moving them means deciding how a non-scalar setting is described and saved as a preset, which I have not designed.
+- The cascade inputs are settings (next section).
+
+## Cascade settings (2026-12-18)
+
+`ShadowFocus`, `ShadowCascades` and `ShadowSliceEnds` are `Shadows.Focus`, `Shadows.Cascades` and `Shadows.SliceEnds`, set like any other setting, in code, by `Set("Shadows.SliceEnds", "16,64")`, or in a preset (a sphere is `{"Center":{"X":..,"Y":..,"Z":..},"Radius":..}`, a list of them a JSON array). A list is held by value: assigning the same numbers again is no change, and a different one counts as a change of the group, so a host that moves the cascades with its camera every frame raises `SettingsChanged` for `Shadows` every frame. That is stated in the setting's description. `ShadowFocus` moved to `Content` so the settings can hold it. The 28 scenes stayed byte-identical.
 
 ## Open items
 

@@ -1,3 +1,4 @@
+using KingRenderingSharp.Content.Rendering.Settings;
 using System.Numerics;
 using KingRenderingSharp.Content.Assets;
 using KingRenderingSharp.Graph.Debug;

@@ -84,7 +84,7 @@ static class MotionBench
             camera.Eye += step;
             camera.Target += step;
             if (follow)
-                renderer.ShadowCascades = renderer.ShadowCascades?.Select(f => f with { Center = f.Center + step }).ToArray();
+                renderer.Settings.Shadows.Cascades = renderer.Settings.Shadows.Cascades?.Select(f => f with { Center = f.Center + step }).ToArray();
             var after = Picture();
             changes.Add((onCharacters.Count(i => Differs(before, after, i)), onFloor.Count(i => Differs(before, after, i))));
             for (int i = 0; i < changed.Length; i++)

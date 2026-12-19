@@ -1,3 +1,4 @@
+using KingRenderingSharp.Content.Rendering.Settings;
 using System.Numerics;
 using KingRenderingSharp.Content.Rendering.Cameras;
 using KingRenderingSharp.Gpu;

@@ -1,3 +1,4 @@
+using KingRenderingSharp.Content.Rendering.Settings;
 using Silk.NET.OpenGL;
 using KingRenderingSharp.Gpu;
 using System.Numerics;
@@ -190,8 +191,8 @@ if (options.ContainsKey("cascades"))
     var forward = Vector3.Normalize(camera.Target - camera.Eye);
     // With --slices, the first cascades are fitted to slices of the view that end at those depths, and the regions after them are the world's.
     float[] slices = Option("slices", "").Split(',', StringSplitOptions.RemoveEmptyEntries).Select(float.Parse).ToArray();
-    renderer.ShadowSliceEnds = slices.Length == 0 ? null : slices;
-    renderer.ShadowCascades = (slices.Length == 0 ? new[] { 64f, 256f, 1024f, 4096f } : Enumerable.Repeat(192f, slices.Length).Concat(KeptReaches(slices.Length > 0 ? slices[0] : 16f)).ToArray())
+    renderer.Settings.Shadows.SliceEnds = slices.Length == 0 ? null : slices;
+    renderer.Settings.Shadows.Cascades = (slices.Length == 0 ? new[] { 64f, 256f, 1024f, 4096f } : Enumerable.Repeat(192f, slices.Length).Concat(KeptReaches(slices.Length > 0 ? slices[0] : 16f)).ToArray())
         .Select(reach => new ShadowFocus(camera.Eye + forward * reach * 0.5f, reach)).ToArray();
 }
 

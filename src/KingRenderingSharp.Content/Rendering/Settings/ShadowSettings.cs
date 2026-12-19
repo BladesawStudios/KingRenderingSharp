@@ -6,6 +6,9 @@ public sealed class ShadowSettings : SettingsGroup
     float _slopeOffset, _filterTexels = 1f, _aoRadius = 0.035f, _bias = 0.0015f;
     int _resolution = 4096, _characterMaps = 64, _characterResolution = 4096;
     bool _characters = true, _exact;
+    ShadowFocus? _focus;
+    IReadOnlyList<ShadowFocus>? _cascades;
+    IReadOnlyList<float>? _sliceEnds;
 
     [Setting("Resolution", SettingOrigin.Performance, "The side in texels of each cascade's map: more keeps the edges of shadows sharp, at the cost of card memory and drawing time.", Min = 256, Max = 8192)]
     public int Resolution { get => _resolution; set => Set(ref _resolution, value); }
@@ -33,4 +36,13 @@ public sealed class ShadowSettings : SettingsGroup
 
     [Setting("Exact redraw", SettingOrigin.Debug, "Draws every cascade afresh each frame instead of keeping what has not moved.")]
     public bool Exact { get => _exact; set => Set(ref _exact, value); }
+
+    [Setting("Focus", SettingOrigin.User, "A sphere, as {\"Center\":{\"X\":0,\"Y\":0,\"Z\":0},\"Radius\":10}, that the single shadow map is fitted to in place of the actors' bounds; empty fits to the actors.")]
+    public ShadowFocus? Focus { get => _focus; set => Set(ref _focus, value); }
+
+    [Setting("Cascades", SettingOrigin.User, "The regions of the shadow cascades, nearest first, as a list of spheres like Focus; a host that draws a large world gives its own, kept between frames, and empty uses the single map. Moving them every frame counts as a change every frame.")]
+    public IReadOnlyList<ShadowFocus>? Cascades { get => _cascades; set => SetList(ref _cascades, value); }
+
+    [Setting("Slice ends", SettingOrigin.User, "The view depths in metres at which the first cascades end, comma separated: each of those is fitted to the slice of the view from the one before to its end and drawn afresh every frame, and the cascades after them are the Cascades' own regions.")]
+    public IReadOnlyList<float>? SliceEnds { get => _sliceEnds; set => SetList(ref _sliceEnds, value); }
 }

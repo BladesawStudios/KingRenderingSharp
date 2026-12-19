@@ -1,3 +1,4 @@
+using KingRenderingSharp.Content.Rendering.Settings;
 using System.Numerics;
 using KingRenderingSharp.Graph.Pipeline.Shadows;
 using KingRenderingSharp.Graph.Pipeline.Targets;

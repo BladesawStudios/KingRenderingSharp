@@ -55,6 +55,8 @@ public sealed partial class RenderSettings
             return text is not ("0" or "false" or "False" or "off");
         if (target.IsEnum)
             return Enum.Parse(target, text, ignoreCase: true);
+        if (target.IsGenericType && target.GetGenericTypeDefinition() == typeof(IReadOnlyList<>))
+            return ParseList(target.GetGenericArguments()[0], text);
         if (target == typeof(Vector2))
             return Vector(text, 2) is [var x, var y] ? new Vector2(x, y) : throw new FormatException(text);
         if (target == typeof(Vector3))
@@ -62,6 +64,15 @@ public sealed partial class RenderSettings
         if (target.IsValueType && !target.IsPrimitive)
             return JsonSerializer.Deserialize(text, target, JsonOptions);
         return Convert.ChangeType(text, target, CultureInfo.InvariantCulture);
+    }
+
+    // A list is a JSON array, or for numbers their comma-separated text; empty text is no list.
+    static object? ParseList(Type element, string text)
+    {
+        if (text.Trim().Length == 0)
+            return null;
+        string json = text.TrimStart().StartsWith('[') ? text : "[" + text + "]";
+        return JsonSerializer.Deserialize(json, element.MakeArrayType(), JsonOptions);
     }
 
     static float[] Vector(string text, int count) =>
