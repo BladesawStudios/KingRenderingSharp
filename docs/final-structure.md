@@ -181,7 +181,7 @@ BotW's values are a preset of this record. `FieldHaze` moves to `RenderSettings.
 | 3 | `RenderSettings` | no, except the sky bake key fix | `LightingContext` and `TotkSettings` deleted; `--set` and `--settings` in the bench; the attribute test |
 | 4 | Actor behaviour in the library | no | `ActorVariations` and `BonePosing` out of the bench |
 | 5 | The public surface | no | The reviewed `public_types.txt`; the bench off `InternalsVisibleTo` |
-| 6 | The packer | no | `IGamePacker`, whenever BotW preparation starts |
+| 6 | The packer | no | `IGamePacker`, done (see Phase 6 results) |
 
 Phases 3 and 4 do not touch the same files and run in either order after phase 2. Phase 1 splits its steps so that code moves apart from
 anything that changes behaviour, and every step runs the regression.
@@ -283,6 +283,10 @@ sky postfx's own `GroundColor` times the ambient scales, with no fitted scale or
 ## Cascade settings (2026-12-18)
 
 `ShadowFocus`, `ShadowCascades` and `ShadowSliceEnds` are `Shadows.Focus`, `Shadows.Cascades` and `Shadows.SliceEnds`, set like any other setting, in code, by `Set("Shadows.SliceEnds", "16,64")`, or in a preset (a sphere is `{"Center":{"X":..,"Y":..,"Z":..},"Radius":..}`, a list of them a JSON array). A list is held by value: assigning the same numbers again is no change, and a different one counts as a change of the group, so a host that moves the cascades with its camera every frame raises `SettingsChanged` for `Shadows` every frame. That is stated in the setting's description. `ShadowFocus` moved to `Content` so the settings can hold it. The 28 scenes stayed byte-identical.
+
+## Phase 6 results (2026-12-18)
+
+BotW preparation already worked, through `IsBotw` checks scattered in the packer, so this was a refactor, not new work. `IGamePacker` (`ExportSystem`, `ExportEffects`, `DeferredModel`, `Variations`) has `TotkPacker` and `BotwPacker`; `GamePackers.For(romfs, game)` takes `--game totk|botw` and, without it, looks at the dump as before. `SystemExporter` became `TotkSystemExporter` and no longer has a BotW branch; `DeferredExporter` takes its model name; `PackRun` asks the packer for an actor's variations, which a BotW actor has none of (before, it opened the BotW romfs as a TotK one for them). A fresh preparation of both games into empty caches wrote system packs byte-identical to the existing ones, and all 28 scenes stayed byte-identical. The host API did not change.
 
 ## Open items
 

@@ -5,12 +5,12 @@ using KingRenderingSharp.Games.Totk.Sky.Clouds;
 
 namespace KingRenderingSharp.Packing;
 
-/// <summary>Prepares the data of a game that belongs to no model through BfShaderSharp and writes it where the renderer reads it in the cache.</summary>
+/// <summary>Prepares the data of Tears of the Kingdom that belongs to no model through BfShaderSharp and writes it where the renderer reads it in the cache.</summary>
 /// <remarks>The cloud dome's masks become <c>CloudMask&lt;n&gt;.tex</c> in the system textures folder, as the renderer's loader expects them.</remarks>
-internal static class SystemExporter
+internal static class TotkSystemExporter
 {
     /// <summary>Writes the system data into the cache's loose folders, for <see cref="SystemSealer"/> to fold into the pack. A step that fails costs the feature it makes and is logged; the pass that composes the picture is what the renderer cannot start without.</summary>
-    public static int Export(string romfs, SystemFolders layout, Action<string> log)
+    public static int Export(string romfs, string deferredModel, SystemFolders layout, Action<string> log)
     {
         List<string> failures = [];
         void Step(string name, Action step)
@@ -26,13 +26,6 @@ internal static class SystemExporter
             }
         }
 
-        // Breath of the Wild has the deferred passes and nothing else that belongs to no model.
-        if (DeferredExporter.IsBotw(romfs))
-        {
-            Step("deferred passes", () => DeferredExporter.Export(romfs, layout, log));
-            return Directory.Exists(layout.DeferredMaterials) && failures.Count == 0 ? 0 : 1;
-        }
-
         string pack = Path.Combine(Path.GetTempPath(), $"krs-system-{Guid.NewGuid():N}.bfgd");
         try
         {
@@ -46,7 +39,7 @@ internal static class SystemExporter
             Step("agl shaders", () => log($"{WriteAglShaders(opened, layout)} agl shader stages written to {layout.Shaders}"));
             Step("grass shaders", () => log($"{GrassExporter.Export(opened, layout)} grass files written to {layout.GrassShaders}"));
             Step("terrain, cave and depths shaders", () => log($"{ShadingExporter.Export(opened, layout)} terrain, cave and depths files written to {layout.Shaders}"));
-            Step("deferred passes", () => DeferredExporter.Export(romfs, layout, log));
+            Step("deferred passes", () => DeferredExporter.Export(romfs, deferredModel, layout, log));
             Step("terrain water", () => log($"{TerrainWaterExporter.Export(opened, romfs, layout, log)} terrain water files written to {layout.Shaders}"));
             Step("effects", () =>
             {

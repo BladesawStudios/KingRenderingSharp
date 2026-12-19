@@ -4,7 +4,7 @@ using KingRenderingSharp.Core.Storage;
 namespace KingRenderingSharp.Packing;
 
 /// <summary>Runs the pack preparer for one model or a list of them and reports in the preparer protocol.</summary>
-sealed class PackRun(string romfs, CacheLayout cache, bool animations, bool force, IReadOnlyList<string>? layers = null)
+sealed class PackRun(string romfs, CacheLayout cache, IGamePacker packer, bool animations, bool force, IReadOnlyList<string>? layers = null)
 {
     const string ResultPrefix = "KRS_RESULT ", VariationPrefix = "KRS_VARIATION ";
     readonly object _output = new();
@@ -25,7 +25,7 @@ sealed class PackRun(string romfs, CacheLayout cache, bool animations, bool forc
         {
             string model = Prepare(name, animationPacks, Say, out string? actor, modelFile: modelFile);
             Say(ResultPrefix + model);
-            foreach (var (clip, frame) in actor is null ? [] : Variations(actor))
+            foreach (var (clip, frame) in actor is null ? [] : packer.Variations(romfs, actor))
                 Say($"{VariationPrefix}{clip}\t{frame.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
             return 0;
         }
@@ -104,12 +104,6 @@ sealed class PackRun(string romfs, CacheLayout cache, bool animations, bool forc
         return prepared.Name;
     }
 
-    // The clips the actor's own files hold, read from the romfs the model was prepared from, for the host to hold when it adds the actor.
-    List<(string Clip, float Frame)> Variations(string actor)
-    {
-        using var rom = KingRenderingSharp.Core.Rom.Games.TotkRom.Open(romfs);
-        return KingRenderingSharp.Core.Rom.ActorVariationFiles.ClipsOf(rom, actor);
-    }
 
     // What the mod layers were when a model was prepared: their folders and the newest write time of the files that reach a model, so a changed mod is prepared again.
     string? _stamp;

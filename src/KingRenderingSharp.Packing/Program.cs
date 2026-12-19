@@ -7,7 +7,7 @@ using KingRenderingSharp.Packing;
 //   prepare-batch --romfs <dir> --list <file> [--cache <dir>] [--mod <dir>]... [--jobs <n>] [--no-anims] [--force]
 //   prepare-bake --romfs <dir> [--list <file>] [--cache <dir>] [--jobs <n>] [--force]
 //   prepare-effect --romfs <dir> --effect <file name> [--set <emitter set>]... [--cache <dir>] [--force]   all of the file's sets when none is named
-// prepare and prepare-batch answer in the protocol: KRS_RESULT, KRS_BEGIN, KRS_DONE and KRS_FAIL lines. --game is accepted and ignored: the dump says which game it is.
+// prepare and prepare-batch answer in the protocol: KRS_RESULT, KRS_BEGIN, KRS_DONE and KRS_FAIL lines. --game totk|botw picks the game; without it the dump says which game it is.
 const string Usage = "usage: ensure-system --romfs <dir> [--cache <dir>]\n"
     + "       prepare --romfs <dir> --actor <name> [--cache <dir>] [--mod <dir>]... [--no-anims] [--force] [--model-file <bfres>]\n"
     + "       prepare-batch --romfs <dir> --list <file> [--cache <dir>] [--mod <dir>]... [--jobs <n>] [--no-anims] [--force]\n"
@@ -41,7 +41,7 @@ return Execute(args);
 int Execute(string[] argv)
 {
     string command = argv[0];
-    string? romfs = null, actor = null, cache = null, list = null, modelFile = null, effect = null;
+    string? romfs = null, actor = null, cache = null, list = null, modelFile = null, effect = null, game = null;
     List<string> animationPacks = [], mods = [], sets = [];
     bool animations = true, force = false;
     int jobs = 0;
@@ -58,7 +58,7 @@ int Execute(string[] argv)
             case "--model-file" when i + 1 < argv.Length: modelFile = argv[++i]; break;
             case "--mod" when i + 1 < argv.Length: mods.Add(argv[++i]); break;
             case "--anim" when i + 1 < argv.Length: animationPacks.Add(argv[++i]); break;
-            case "--game" when i + 1 < argv.Length: i++; break;
+            case "--game" when i + 1 < argv.Length: game = argv[++i]; break;
             case "--jobs" when i + 1 < argv.Length && int.TryParse(argv[i + 1], out int count): jobs = count; i++; break;
             case "--no-anims": animations = false; break;
             case "--force": force = true; break;
@@ -76,7 +76,8 @@ int Execute(string[] argv)
     }
 
     CacheLayout layout = new(cache ?? CacheLayout.DefaultRoot);
-    PackRun run = new(romfs, layout, animations, force, mods.Where(Directory.Exists).ToList());
+    IGamePacker packer = GamePackers.For(romfs, game);
+    PackRun run = new(romfs, layout, packer, animations, force, mods.Where(Directory.Exists).ToList());
     void Say(string line)
     {
         Console.WriteLine(line);
@@ -88,9 +89,9 @@ int Execute(string[] argv)
         switch (command)
         {
             case "ensure-system":
-                return EnsureSystem.Run(romfs, layout, Say);
+                return EnsureSystem.Run(romfs, layout, packer, Say);
             case "prepare" when !string.IsNullOrEmpty(actor):
-                if (EnsureSystem.Run(romfs, layout, Say) is var system and not 0) return system;
+                if (EnsureSystem.Run(romfs, layout, packer, Say) is var system and not 0) return system;
                 return run.One(actor, animationPacks, modelFile);
             case "prepare-effect" when !string.IsNullOrEmpty(effect):
                 return EffectPackExporter.Run(romfs, layout, effect, sets, force, Say);
@@ -100,7 +101,7 @@ int Execute(string[] argv)
                 string[] lines = File.ReadAllLines(list);
                 try
                 {
-                    if (EnsureSystem.Run(romfs, layout, Say) is not 0) throw new InvalidOperationException("The system assets could not be built.");
+                    if (EnsureSystem.Run(romfs, layout, packer, Say) is not 0) throw new InvalidOperationException("The system assets could not be built.");
                 }
                 catch (Exception exception)
                 {
