@@ -99,15 +99,23 @@ public sealed class KingRenderer : IDisposable
 
     public bool Advance(float deltaSeconds) => Scene.Advance(deltaSeconds);
 
+    /// <summary>The middle and the radius of the visible actors, with the camera's near and far planes set to suit that size. Changes nothing else; for the AO radius and bias that go with a size, turn on <see cref="ShadowSettings.AutoFrame"/>.</summary>
     public (Vector3 Center, float Radius) FrameFor(Camera camera)
     {
         var (center, radius) = RenderActor.CombinedBounds(Scene.Actors.Where(a => a.Visible));
         var framing = SceneFramingCalculator.ForModelRadius(radius);
-        Settings.Shadows.AoRadius = framing.AoRadius;
-        Settings.Shadows.Bias = framing.ShadowBias;
         camera.NearPlane = framing.Near;
         camera.FarPlane = framing.Far;
         return (center, radius);
+    }
+
+    // The framing of every visible actor and instance batch together.
+    SceneFraming SceneFraming()
+    {
+        var (_, radius) = RenderActor.CombinedBounds(Scene.Actors.Where(a => a.Visible));
+        foreach (var batch in Scene.Instances)
+            radius = MathF.Max(radius, (batch.BoundsMax - batch.BoundsMin).Length() * 0.5f);
+        return SceneFramingCalculator.ForModelRadius(radius);
     }
 
     /// <summary>Raised on the render thread at the start of a frame, with the groups of <see cref="Settings"/> changed since the last one; a change takes effect on that frame.</summary>
@@ -126,7 +134,11 @@ public sealed class KingRenderer : IDisposable
         else
             Scene.Effects.ClearSurroundings();
         return new FrameRequest(camera, Settings, _runtime.Resolve(Settings), inputs,
-            Highlight, Scene.Instances, Settings.Shadows.Focus, Settings.Shadows.Cascades, Settings.Shadows.SliceEnds) { Effects = Scene.Effects };
+            Highlight, Scene.Instances, Settings.Shadows.Focus, Settings.Shadows.Cascades, Settings.Shadows.SliceEnds)
+        {
+            Effects = Scene.Effects,
+            Framing = Settings.Shadows.AutoFrame ? SceneFraming() : null,
+        };
     }
 
     public uint? Render(Camera camera, int width, int height, float deltaSeconds)

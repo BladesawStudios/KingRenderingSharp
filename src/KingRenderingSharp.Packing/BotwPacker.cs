@@ -24,5 +24,5 @@ sealed class BotwPacker : IGamePacker
 
     public int ExportEffects(string romfs, CacheLayout layout, Action<string> log) => 0;
 
-    public IReadOnlyList<(string Clip, float Frame)> Variations(string romfs, string actor) => [];
+    public IReadOnlyList<(string Clip, float Frame)> Variations(string romfs, IReadOnlyList<string>? layers, string actor) => [];
 }

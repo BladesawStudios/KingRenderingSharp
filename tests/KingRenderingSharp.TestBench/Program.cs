@@ -129,6 +129,8 @@ var (center, radius) = mixModels.Count > 0
     : instanceCount > 0
     ? InstanceGrid.Add(renderer, model, instanceCount, float.Parse(Option("spacing", "0.5")), ParseOrigin(Option("world", "0,0,0")), Option("bake", "0") is var bakeText && bakeText != "0" ? Convert.ToUInt64(bakeText.Replace("0x", ""), 16) : 0UL)
     : renderer.FrameFor(camera);
+if (instanceCount == 0 && mixModels.Count == 0 && !Option("set", "").Contains("Shadows.AoRadius") && !Option("set", "").Contains("Shadows.Bias"))
+    renderer.Settings.Shadows.AutoFrame = true;
 if (instanceCount > 0 || mixModels.Count > 0)
 {
     var framing = SceneFramingCalculator.ForModelRadius(radius);

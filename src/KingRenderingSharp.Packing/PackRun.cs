@@ -25,7 +25,7 @@ sealed class PackRun(string romfs, CacheLayout cache, IGamePacker packer, bool a
         {
             string model = Prepare(name, animationPacks, Say, out string? actor, modelFile: modelFile);
             Say(ResultPrefix + model);
-            foreach (var (clip, frame) in actor is null ? [] : packer.Variations(romfs, actor))
+            foreach (var (clip, frame) in actor is null ? [] : packer.Variations(romfs, layers, actor))
                 Say($"{VariationPrefix}{clip}\t{frame.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
             return 0;
         }

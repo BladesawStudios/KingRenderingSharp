@@ -15,6 +15,6 @@ interface IGamePacker
     /// <summary>The model of the game's file that holds its deferred resolve passes.</summary>
     string DeferredModel { get; }
 
-    /// <summary>The model clips the actor's own files hold, with the frame each is held at; none for a game whose actors have none.</summary>
-    IReadOnlyList<(string Clip, float Frame)> Variations(string romfs, string actor);
+    /// <summary>The model clips the actor's own files hold, read through the mod folders laid over the romfs, with the frame each is held at; none for a game whose actors have none.</summary>
+    IReadOnlyList<(string Clip, float Frame)> Variations(string romfs, IReadOnlyList<string>? layers, string actor);
 }

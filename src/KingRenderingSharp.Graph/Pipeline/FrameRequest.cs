@@ -17,4 +17,7 @@ internal sealed record FrameRequest(
     IReadOnlyList<float>? ShadowSliceEnds = null)
 {
     internal ISceneEffects? Effects { get; init; }
+
+    /// <summary>The ambient occlusion radius and shadow bias derived from the scene's size when <see cref="ShadowSettings.AutoFrame"/> is on, which stand in for the settings' own.</summary>
+    internal SceneFraming? Framing { get; init; }
 }

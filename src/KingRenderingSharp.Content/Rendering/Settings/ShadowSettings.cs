@@ -5,7 +5,7 @@ public sealed class ShadowSettings : SettingsGroup
 {
     float _slopeOffset, _filterTexels = 1f, _aoRadius = 0.035f, _bias = 0.0015f;
     int _resolution = 4096, _characterMaps = 64, _characterResolution = 4096;
-    bool _characters = true, _exact;
+    bool _characters = true, _exact, _autoFrame;
     ActorShadowMap _characterMap;
     ShadowFocus? _focus;
     IReadOnlyList<ShadowFocus>? _cascades;
@@ -25,6 +25,9 @@ public sealed class ShadowSettings : SettingsGroup
 
     [Setting("AO radius", SettingOrigin.User, "The ambient occlusion radius, in the scene's units; a host sets it for its framing.", Min = 0, Max = 10)]
     public float AoRadius { get => _aoRadius; set => Set(ref _aoRadius, value); }
+
+    [Setting("Auto frame", SettingOrigin.User, "Takes the AO radius and the bias from the size of the scene's actors and instances each frame, as the renderer's own framing does, in place of the two values above, which are then left as they are.")]
+    public bool AutoFrame { get => _autoFrame; set => Set(ref _autoFrame, value); }
 
     [Setting("Character shadows", SettingOrigin.Performance, "Whether characters may have shadow maps of their own, fine enough that their shadows do not crawl as they or the camera move.")]
     public bool Characters { get => _characters; set => Set(ref _characters, value); }

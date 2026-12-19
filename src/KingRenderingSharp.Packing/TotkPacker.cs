@@ -15,9 +15,9 @@ sealed class TotkPacker : IGamePacker
     public int ExportEffects(string romfs, CacheLayout layout, Action<string> log) =>
         EffectPackExporter.Run(romfs, layout, FieldHaze.File, FieldHaze.Sets, false, log);
 
-    public IReadOnlyList<(string Clip, float Frame)> Variations(string romfs, string actor)
+    public IReadOnlyList<(string Clip, float Frame)> Variations(string romfs, IReadOnlyList<string>? layers, string actor)
     {
-        using var rom = TotkRom.Open(romfs);
+        using var rom = TotkRom.Open(romfs, layers);
         return ActorVariationFiles.ClipsOf(rom, actor);
     }
 }

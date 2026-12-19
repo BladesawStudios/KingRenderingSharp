@@ -34,6 +34,12 @@ internal sealed class FrameContext(FrameRequest request, RenderTargets targets, 
 
     public CommonSettings Settings => Request.Settings;
 
+    /// <summary>The AO radius of the frame: the scene-derived one when the request has it, the settings' otherwise.</summary>
+    public float AoRadius => Request.Framing?.AoRadius ?? Settings.Shadows.AoRadius;
+
+    /// <summary>The shadow bias of the frame, chosen as <see cref="AoRadius"/> is.</summary>
+    public float ShadowBias => Request.Framing?.ShadowBias ?? Settings.Shadows.Bias;
+
     public IFrameEnvironment Environment => Request.Environment;
 
     public IReadOnlyList<InstanceBatch> Instances { get; } = request.Instances ?? [];

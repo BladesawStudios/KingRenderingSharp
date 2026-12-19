@@ -292,11 +292,25 @@ BotW preparation already worked, through `IsBotw` checks scattered in the packer
 
 `Shadows.CharacterMap` (`ActorShadowMap`, default `Automatic`) is the scene's choice for every actor left on `Automatic`: `Shared` leaves all characters to the global cascades, `Own` gives every character in view a map of its own, `Automatic` the nearest `CharacterMaps` of them. An actor's own `ShadowMap` still wins, so one character can be marked `Own` in a `Shared` scene or the reverse. `ActorShadowMap` moved to `Content` for it. Four scenes check that the setting draws exactly what marking each actor does, for `Own` and for `Shared`; `Shared` differs from the default, so the setting has an effect. Not traced: whether a character with a map of its own also reads the global cascades for its surroundings.
 
-## Open items
+## Gap audit (2026-12-18)
 
-- **Does sharing a context help switching?** 370 ms is the whole cost today. Phase 1 reports how much of it the shared parts (program
-  cache, content stores) account for before anything is shared.
-- **Where `AutoFrame` lives** (a `CameraSettings` choice or a `ShadowSettings` one) is settled when phase 3 writes the groups.
-- **`Diagnostics`** fixes its member list in phase 5 from what the bench and the regression read today (draw counts, the GPU timer, gloom
-  composed, effect messages, unknown override keys).
-- **The 25 `TODO`s in `src`** each become a correctness-debt item or go, as the plan says, but not as a gate for any phase.
+Closed in the audit:
+
+- **Character maps, traced.** A pixel a character's shapes draw reads that character's own map when it is inside the character's box and the global cascades outside every box; everything that is not a character reads the cascades. Nothing reads both, so "own map plus the global one" is not what `Own` does, and it is not built.
+- **Variations through mod layers.** The packer read an actor's variations from the plain romfs; `IGamePacker.Variations` now takes the mod folders and reads through them.
+- **`AutoFrame` and `FrameFor`.** The design had `AutoFrame` in the settings and `FrameFor` without side effects; the code still wrote `AoRadius` and `Bias` into the settings. `Shadows.AutoFrame` now takes both from the size of the visible actors and instances each frame, through the frame request, leaving the settings' own values alone. `FrameFor` returns the middle and radius and sets the camera's planes, and nothing else. The bench turns `AutoFrame` on in its plain scenes and the 32 scenes stayed byte-identical.
+- **Unit tests for what a host drives on an actor:** `ClipLayer` has them. `PlayClip`, `HoldClip`, `BoneOffsets`, `SetMaterialConstant` and `PosedBones` need a loaded model, so they are covered by the regression scenes (`clip`, `held_variation`, `cutscene_shot`, `face_bones`) and not by unit tests.
+
+Settled by measurement or decision:
+
+- **Does sharing a context help switching?** No. TotK builds in 337 ms and BotW in 81 ms with a warm cache, and what a shared context could share is under 10 ms.
+- **Per-group reactions.** The renderer raises `SettingsChanged` and does nothing more per group. The sky bake and the shadow caches already key by value, so a setting that did not change redoes nothing.
+- **`Diagnostics`** has the members the bench and the regression read.
+- **Public surface:** 92 types, accepted.
+- **The Sonia shadow stair-step** was dropped by the user.
+
+What is left, none of it a gate:
+
+- **The 22 `TODO`s in `src`.** Six are things about the game that are not known (the slope-scaled shadow offset in `ShadowStage`, `EntranceInterior`'s mask coordinates, `ParticleBlocks`' callback, `VolumeMaskPass`' custom samplers, `TotkPreShadingEnvironment`'s YFog, `AmbientLighting`'s sky hue standing in for the analyzer when the game's sky shader is missing). The rest are cleanups: names and enums in the animation manifests, scalar maths in `SkeletonPose` and `TexSrtBake`, `FramebufferCheck`, and `LayeredRom`'s memory maps. The fitted ambient constants (`AmbientSkyScale`, `AmbientGroundScale`, `GroundBounce`) are fitted to screenshots and stay so until the analyzer path covers every case.
+- **Files over the 256-line guideline that the restructure did not touch:** `ShadowStage` (403), `PackModelSource` (402), `EffectExporter` (303), `BakeLibrary` (295), `RenderTargets` (293), `TerrainShading.Water` (276), `PackAnimations` (274), `GLProgramBuilder` (263). The files the restructure made or reshaped are all under it.
+- **The `Game`-origin descriptions** are my reading of the code and were not checked against the game; a wrong one shows a panel claiming the game does something it does not.

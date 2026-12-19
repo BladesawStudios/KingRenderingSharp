@@ -61,7 +61,7 @@ internal sealed partial class ShadowStage : IDisposable
             DrawCharacter(frame, character, light, casters);
 
             float texel = 2f * half / size;
-            float bias = MathF.Max(frame.Settings.Shadows.Bias, CascadeBiasTexels * texel) / depth;
+            float bias = MathF.Max(frame.ShadowBias, CascadeBiasTexels * texel) / depth;
             var cascades = new ScreenSpaceShadowAndAoPass.CascadeParams(texture, [light.ViewProj, light.ViewProj, light.ViewProj, light.ViewProj],
                 [texel, texel, texel, texel], [bias, bias, bias, bias], [1f / depth, 1f / depth, 1f / depth, 1f / depth], size);
             maps.Add(new CharacterShadowMap(lo, hi, cascades));

@@ -29,9 +29,9 @@ internal sealed class ScreenSpaceLightingStage(StageServices services, LinearDep
             TanHalf: cam.TanHalf,
             SunWorld: frame.Setup.SunWorld, SunView: frame.Setup.SunView,
             Near: camera.NearPlane, Far: camera.FarPlane,
-            ShadowBias: frame.Settings.Shadows.Bias, ShadowTexel: 1f / RenderTargets.ShadowMapSize,
+            ShadowBias: frame.ShadowBias, ShadowTexel: 1f / RenderTargets.ShadowMapSize,
             ShadowTexelWorld: 2f * lightRadius / RenderTargets.ShadowMapSize, ShadowDepthRange: lightRadius * 5f - 0.01f,
-            AoRadius: frame.Settings.Shadows.AoRadius, AoStrength: ScreenSpaceShadowAndAoPass.AoStrength,
+            AoRadius: frame.AoRadius, AoStrength: ScreenSpaceShadowAndAoPass.AoStrength,
             ShadowTexture: (frame.ShadowMapOverride ?? targets.ShadowMap).Handle,
             Cascades: frame.Shadow.Cascades);
         _shadowAo.Run(resources, targets, _shadowAoParams);

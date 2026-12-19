@@ -272,7 +272,7 @@ internal sealed partial class ShadowStage(StageServices services, TerrainRendere
             // four times larger, and a surface within a texel's reach of its own stored depth then shadows itself wherever the
             // bias is smaller than that. So no cascade is given less than the bias a character-sized scene is tuned to, which is
             // a little over one texel.
-            float biasMetres = MathF.Max(frame.Settings.Shadows.Bias, CascadeBiasTexels * texelWorld[c]);
+            float biasMetres = MathF.Max(frame.ShadowBias, CascadeBiasTexels * texelWorld[c]);
             bias[c] = biasMetres / (lightRadius * 5f - 0.01f);
             invRange[c] = 1f / (lightRadius * 5f - 0.01f);
         }
