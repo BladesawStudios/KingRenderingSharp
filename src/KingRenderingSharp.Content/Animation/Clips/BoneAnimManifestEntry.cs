@@ -10,7 +10,7 @@ namespace KingRenderingSharp.Content.Animation.Clips;
 /// Corresponds to a BFRES bone animation (the linked wiki may not match TOTK's format exactly):
 /// https://wiki.wexosmk.xyz/index.php/BFRES_(File_Format)/Switch#Bone_Animation
 /// </summary>
-public sealed class BoneAnimManifestEntry
+internal sealed class BoneAnimManifestEntry
 {
     [JsonPropertyName("bone_name")] public string BoneName { get; set; } = "";
     [JsonPropertyName("use_scale")] public bool UseScale { get; set; }

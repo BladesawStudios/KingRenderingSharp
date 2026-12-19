@@ -12,19 +12,18 @@ internal sealed class LensFlareStage(StageServices services) : IFrameStage, IDis
 
     public void Run(FrameContext frame)
     {
-        var lighting = frame.Lighting;
-        var settings = frame.TotkEnvironment().Settings;
-        if (!settings.UseLensFlare)
+        var lighting = frame.Settings;
+        if (!lighting.Post.LensFlare)
             return;
 
         _lensFlare.Run(services.Resources, frame.Targets, frame.Targets.Final, new LensFlarePass.Params(
-            Threshold: settings.LensFlareThreshold,
-            GhostSpacing: settings.LensFlareGhostSpacing,
+            Threshold: lighting.Post.LensFlareThreshold,
+            GhostSpacing: lighting.Post.LensFlareGhostSpacing,
             HaloTint: Vector3.One,
-            HaloRadius: settings.LensFlareHaloRadius,
-            Intensity: Vector3.One * settings.LensFlareIntensity,
-            Exposure: lighting.Exposure,
-            SkyOnly: settings.LensFlareSkyOnly));
+            HaloRadius: lighting.Post.LensFlareHaloRadius,
+            Intensity: Vector3.One * lighting.Post.LensFlareIntensity,
+            Exposure: lighting.Camera.Exposure,
+            SkyOnly: lighting.Post.LensFlareSkyOnly));
         GLDiagnostics.CheckPass(services.Gl, "lens flare");
     }
 

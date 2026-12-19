@@ -29,9 +29,9 @@ internal sealed class ScreenSpaceLightingStage(StageServices services, LinearDep
             TanHalf: cam.TanHalf,
             SunWorld: frame.Setup.SunWorld, SunView: frame.Setup.SunView,
             Near: camera.NearPlane, Far: camera.FarPlane,
-            ShadowBias: frame.Request.ShadowBias, ShadowTexel: 1f / RenderTargets.ShadowMapSize,
+            ShadowBias: frame.ShadowBias, ShadowTexel: 1f / RenderTargets.ShadowMapSize,
             ShadowTexelWorld: 2f * lightRadius / RenderTargets.ShadowMapSize, ShadowDepthRange: lightRadius * 5f - 0.01f,
-            AoRadius: frame.Request.AoRadius, AoStrength: ScreenSpaceShadowAndAoPass.AoStrength,
+            AoRadius: frame.AoRadius, AoStrength: ScreenSpaceShadowAndAoPass.AoStrength,
             ShadowTexture: (frame.ShadowMapOverride ?? targets.ShadowMap).Handle,
             Cascades: frame.Shadow.Cascades);
         _shadowAo.Run(resources, targets, _shadowAoParams);
@@ -41,7 +41,7 @@ internal sealed class ScreenSpaceLightingStage(StageServices services, LinearDep
             ViewInv: cam.ViewInv, TanHalf: cam.TanHalf,
             Near: camera.NearPlane, Far: camera.FarPlane,
             SunWorld: frame.Setup.SunWorld, SunColor: frame.Setup.SunColor, HemiSky: frame.Setup.HemiSky, HemiGround: frame.Setup.HemiGround,
-            Synthetic: frame.Lighting.SyntheticLightPrePass);
+            Synthetic: frame.Settings.Debug.SyntheticLightPrePass);
         _lightPrePass.Run(resources, targets, _lightPrePassParams);
         GLDiagnostics.CheckPass(services.Gl, "light pre-pass");
 

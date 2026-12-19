@@ -1,7 +1,7 @@
 namespace KingRenderingSharp.Core.Storage;
 
 /// <summary>A plain texture of the system textures store: one file of its width, height, depth and channel count as four 32-bit integers, then its texels.</summary>
-public sealed record SystemTexture(int Width, int Height, int Depth, int Channels, byte[] Texels)
+internal sealed record SystemTexture(int Width, int Height, int Depth, int Channels, byte[] Texels)
 {
     public static string FileOf(string name) => name + ".tex";
 

@@ -19,7 +19,7 @@ internal sealed class BotwTonemapStage(StageServices services) : IFrameStage, ID
         frame.Targets.BindColorTarget(frame.Targets.Ldr);
         gl.UseProgram(_program);
         gl.BindTextureUniform(_program, "t", 0, frame.Targets.Final.Handle);
-        gl.SetFloat(_program, "uExposure", frame.Lighting.Exposure * BotwExposure);
+        gl.SetFloat(_program, "uExposure", frame.Settings.Camera.Exposure * BotwExposure);
         services.Resources.DrawFullscreenTriangle();
         GLDiagnostics.CheckPass(gl, "BotW tonemap");
     }

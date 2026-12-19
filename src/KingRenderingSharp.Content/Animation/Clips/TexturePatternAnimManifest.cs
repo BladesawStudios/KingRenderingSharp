@@ -10,7 +10,7 @@ namespace KingRenderingSharp.Content.Animation.Clips;
 /// materials via the animation system.
 /// Loaded from <c>&lt;Model&gt;.&lt;AnimName&gt;.texpat.json</c> in the cache
 /// </summary>
-public sealed class TexturePatternAnimManifest : IAnimClip
+internal sealed class TexturePatternAnimManifest : IAnimClip
 {
     [JsonPropertyName("name")] public string Name { get; set; } = "";
     [JsonPropertyName("frame_count")] public int FrameCount { get; set; }

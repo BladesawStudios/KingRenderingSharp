@@ -7,22 +7,16 @@ namespace KingRenderingSharp.Packing;
 /// <remarks>The programs are written as <c>deferred_&lt;pass&gt;_prog&lt;n&gt;_extracted.vert</c> and <c>.frag</c> into the shaders folder and the blocks as <c>&lt;pass&gt;.gsys_material.bin</c>, which is where the renderer's deferred passes ask for them.</remarks>
 static class DeferredExporter
 {
-    // The system model of each game: Tears of the Kingdom's deferred model is one of its file's models, Breath of the Wild's is the file's only one.
-    public static string ModelOf(string romfs) => IsBotw(romfs) ? "SystemModel" : "SystemModel.DeferredMain";
-
-    // A Tears of the Kingdom dump keeps its packs zstd compressed, a Breath of the Wild dump does not.
-    public static bool IsBotw(string romfs) => File.Exists(Path.Combine(romfs, "Pack", "Bootup_Graphics.pack"));
-
-    public static int Export(string romfs, SystemFolders layout, Action<string> log)
+    public static int Export(string romfs, string model, SystemFolders layout, Action<string> log)
     {
         string work = Path.Combine(Path.GetTempPath(), "krs-deferred-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(work);
         try
         {
             string pack = Path.Combine(work, "model.bfap"), shaders = Path.Combine(work, "shaders");
-            PreparedPackModel prepared = PackPreparer.Prepare(romfs, ModelOf(romfs), pack, shaders, null, false);
+            PreparedPackModel prepared = PackPreparer.Prepare(romfs, model, pack, shaders, null, false);
             foreach (string problem in prepared.Problems) log("[deferred] " + problem);
-            using ModelPack opened = new(pack, shaders, ModelOf(romfs));
+            using ModelPack opened = new(pack, shaders, model);
             Directory.CreateDirectory(layout.Shaders);
             Directory.CreateDirectory(layout.DeferredMaterials);
             int passes = 0;

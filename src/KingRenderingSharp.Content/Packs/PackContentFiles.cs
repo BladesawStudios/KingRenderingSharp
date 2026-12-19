@@ -5,7 +5,7 @@ using KingRenderingSharp.Core.Storage;
 namespace KingRenderingSharp.Content.Packs;
 
 /// <summary>One store of a system pack: the game data entries named <c>&lt;store&gt;/&lt;file&gt;</c>, served as the files the renderer asks for by name.</summary>
-public sealed class PackContentFiles(AssetPack pack, string store, string stamp) : IContentFiles
+internal sealed class PackContentFiles(AssetPack pack, string store, string stamp) : IContentFiles
 {
     readonly string _prefix = store + "/";
 

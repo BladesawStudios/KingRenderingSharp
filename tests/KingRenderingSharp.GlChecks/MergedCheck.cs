@@ -2,7 +2,7 @@ using KingRenderingSharp.Gpu;
 using KingRenderingSharp.Games.Totk.Shaders;
 using KingRenderingSharp.Core.Storage;
 
-namespace KingRenderingSharp.TestBench;
+namespace KingRenderingSharp.GlChecks;
 
 /// <summary>Patches and compiles the merged-draw form of every G-buffer and z-only program the prepared models name, and says how many came out, were left to the ordinary draw, or failed.</summary>
 static class MergedCheck

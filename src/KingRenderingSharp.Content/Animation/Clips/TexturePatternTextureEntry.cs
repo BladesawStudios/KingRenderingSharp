@@ -6,7 +6,7 @@ namespace KingRenderingSharp.Content.Animation.Clips;
 /// <summary>
 /// Metadata for a texture selectable by a texture pattern animation.
 /// </summary>
-public sealed class TexturePatternTextureEntry
+internal sealed class TexturePatternTextureEntry
 {
     [JsonPropertyName("texture")] public string Texture { get; set; } = "";
     // File name relative to the data directory, or empty if the texture failed to export

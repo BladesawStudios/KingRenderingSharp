@@ -1,3 +1,4 @@
+using KingRenderingSharp.Scene;
 using KingRenderingSharp.Core.Storage;
 
 namespace KingRenderingSharp.Hosting.Preparers;
@@ -42,10 +43,11 @@ public sealed class OutOfProcessPreparer : IModelPreparer, IDisposable
         await RunForResultAsync(PreparerProtocol.EnsureSystem(romfsRoot, cache.Root, game), log, cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<string> PrepareAsync(PrepareRequest request, Action<string>? log = null, CancellationToken cancellationToken = default)
+    public async Task<PreparedActor> PrepareAsync(PrepareRequest request, Action<string>? log = null, CancellationToken cancellationToken = default)
     {
-        string? result = await RunForResultAsync(PreparerProtocol.Prepare(request), log, cancellationToken).ConfigureAwait(false);
-        return result ?? throw new InvalidOperationException($"The preparer finished without naming the model it prepared for '{request.ActorOrModelName}'.");
+        var variations = new List<HeldClip>();
+        string? result = await RunForResultAsync(PreparerProtocol.Prepare(request), log, cancellationToken, variations).ConfigureAwait(false);
+        return new(request.ActorOrModelName, result ?? throw new InvalidOperationException($"The preparer finished without naming the model it prepared for '{request.ActorOrModelName}'."), variations);
     }
 
     public Task<IReadOnlyList<PrepareOutcome>> PrepareManyAsync(PrepareBatchRequest request, Action<PrepareOutcome>? onOutcome = null,
@@ -93,12 +95,17 @@ public sealed class OutOfProcessPreparer : IModelPreparer, IDisposable
         await RunForResultAsync(PreparerProtocol.PrepareEffect(romfsRoot, cache.Root, effect, sets), log, cancellationToken).ConfigureAwait(false);
 
     // Runs a command whose output is progress, with the model it names on a result line; a nonzero exit throws with the output's tail.
-    async Task<string?> RunForResultAsync(IReadOnlyList<string> arguments, Action<string>? log, CancellationToken cancellationToken)
+    async Task<string?> RunForResultAsync(IReadOnlyList<string> arguments, Action<string>? log, CancellationToken cancellationToken, List<HeldClip>? variations = null)
     {
         string? result = null;
         var tail = new Queue<string>();
         int exitCode = await _process.RunAsync(arguments, line =>
         {
+            if (PreparerProtocol.TrySplit(line, PreparerProtocol.VariationPrefix, out string clip, out string frame))
+            {
+                variations?.Add(new(clip, float.Parse(frame, System.Globalization.CultureInfo.InvariantCulture)));
+                return;
+            }
             if (line.StartsWith(ResultPrefix, StringComparison.Ordinal))
             {
                 result = line[ResultPrefix.Length..].Trim();

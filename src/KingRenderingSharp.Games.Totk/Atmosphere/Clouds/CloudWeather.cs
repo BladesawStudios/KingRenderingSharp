@@ -8,7 +8,7 @@ namespace KingRenderingSharp.Games.Totk.Atmosphere.Clouds;
 /// The weather's own cloud data from <c>Pack/Bootup.Nin_NX_NVN.pack.zs</c>: per-layer motion (<c>PrequelPrCloud</c>, three layers) and the look of each
 /// cloud weather (<c>PrequelCwCloud</c>, three weathers by two layers).
 /// </summary>
-public sealed class CloudWeather
+internal sealed class CloudWeather
 {
     public const int LayerCount = 3;
     public const int WeatherCount = 3;

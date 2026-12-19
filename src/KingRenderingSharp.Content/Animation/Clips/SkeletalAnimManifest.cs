@@ -10,7 +10,7 @@ namespace KingRenderingSharp.Content.Animation.Clips;
 /// Corresponds to a BFRES FSKA, loaded from
 /// <c>&lt;Model&gt;.&lt;AnimName&gt;.anim.json</c> in the cache.
 /// </summary>
-public sealed class SkeletalAnimManifest : IAnimClip
+internal sealed class SkeletalAnimManifest : IAnimClip
 {
     [JsonPropertyName("name")] public string Name { get; set; } = "";
     [JsonPropertyName("frame_count")] public int FrameCount { get; set; }

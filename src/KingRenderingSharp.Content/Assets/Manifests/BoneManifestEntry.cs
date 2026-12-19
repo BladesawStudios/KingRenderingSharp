@@ -4,7 +4,7 @@ using System.Text.Json.Serialization;
 namespace KingRenderingSharp.Content.Assets.Manifests;
 
 /// <summary>One bone of a model's skeleton, as the pack's records say.</summary>
-public sealed class BoneManifestEntry
+internal sealed class BoneManifestEntry
 {
     [JsonPropertyName("name")] public string Name { get; set; } = "";
     [JsonPropertyName("parent_index")] public int ParentIndex { get; set; } = -1;

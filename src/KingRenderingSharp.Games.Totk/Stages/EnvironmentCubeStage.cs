@@ -9,6 +9,7 @@ using KingRenderingSharp.Games.Totk.Sky;
 using KingRenderingSharp.Games.Totk.Sky.PostFx;
 using KingRenderingSharp.Games.Totk.Sky.Precompute;
 using KingRenderingSharp.Content.Rendering.Lighting;
+using KingRenderingSharp.Content.Rendering.Settings;
 
 namespace KingRenderingSharp.Games.Totk.Stages;
 
@@ -26,8 +27,7 @@ internal sealed class EnvironmentCubeStage(StageServices services, SkyBake bake,
     public void Run(FrameContext frame)
     {
         var environment = frame.TotkEnvironment();
-        bool sky = frame.Lighting.Background == BackgroundMode.Sky && environment.Settings.UseRealSkyShader && _sky.Available
-            && bake.BakedInscatter != 0
+        bool sky = environment.Settings.UseRealSkyShader && _sky.Available && bake.BakedInscatter != 0
             && environment.Settings.PaletteName != EnvPaletteLibrary.StudioLightPaletteName;
         if (!sky)
         {
@@ -62,16 +62,16 @@ internal sealed class EnvironmentCubeStage(StageServices services, SkyBake bake,
     void UseAmbient(FrameContext frame, in SceneSkyLight light)
     {
         var environment = frame.TotkEnvironment();
-        float scale = frame.Lighting.AmbientScale * environment.Palette.AmbientScale;
+        float scale = frame.Settings.Light.AmbientScale * environment.Palette.AmbientScale;
         Vector3 sky = light.AmbientSky * scale, ground = light.AmbientGround * scale;
         frame.Setup = frame.Setup with { HemiSky = sky, HemiGround = ground };
 
         var (entranceSky, entranceGround) = environment.EntranceLight(sky, ground);
-        var lighting = environment.ResolveLighting(frame.Lighting) with
+        var lighting = environment.ResolveLighting(frame.Settings) with
         {
             HemiSky = sky, HemiGround = ground, EntranceSky = entranceSky, EntranceGround = entranceGround,
         };
-        services.Resources.Bind(services.Profile.Lighting(FrameSetupStage.BuildSceneLighting(frame.Setup, frame.Lighting, lighting, frame.Targets.Height)));
+        services.Resources.Bind(services.Profile.Lighting(FrameSetupStage.BuildSceneLighting(frame.Setup, frame.Settings, lighting, frame.Targets.Height)));
     }
 
     public void Dispose()

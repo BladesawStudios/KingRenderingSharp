@@ -2,6 +2,7 @@ using KingRenderingSharp.Games.Totk.Atmosphere.Clouds;
 using KingRenderingSharp.Games.Totk.Atmosphere.Palettes;
 using KingRenderingSharp.Games.Totk.Gloom;
 using KingRenderingSharp.Games.Totk.Terrain;
+using KingRenderingSharp.Core.Logging;
 using KingRenderingSharp.Core.Rom;
 
 namespace KingRenderingSharp.Games.Totk.Atmosphere;
@@ -10,7 +11,7 @@ namespace KingRenderingSharp.Games.Totk.Atmosphere;
 /// The world data a frame is lit by that comes from the romfs rather than a model: the environment palettes, the sky and cloud
 /// postfx baseline, the final colour grade, and the sky LUT.
 /// </summary>
-public sealed class RenderEnvironment
+internal sealed class RenderEnvironment
 {
     public EnvPaletteLibrary Palettes { get; private set; } = EnvPaletteLibrary.Empty();
 
@@ -28,6 +29,9 @@ public sealed class RenderEnvironment
 
     public DemoShotLibrary Shots { get; private set; } = new();
 
+    // The overrides already warned of, so a frame loop does not repeat one.
+    readonly HashSet<string> _reported = [];
+
     public void LoadFrom(IRomAccess? rom)
     {
         HdrCompose = HdrComposeParam.Load(rom);
@@ -40,14 +44,18 @@ public sealed class RenderEnvironment
         CloudWeather = CloudWeather.Load(rom);
     }
 
-    public TotkEnvironment Resolve(TotkSettings settings, ITerrainHost? terrain = null, IGloomSource? gloom = null)
+    public TotkEnvironment Resolve(TotkEnvironmentSettings settings, ITerrainHost? terrain = null, IGloomSource? gloom = null)
     {
         var palette = Palettes.Get(settings.PaletteName);
         var shot = Shots.Get(settings.ShotName);
         if (shot is not null)
             palette = shot.ApplyFog(palette);
         if (settings.PaletteOverrides.Count > 0)
-            palette = palette.With(settings.PaletteOverrides);
+        {
+            foreach (string key in palette.UnknownKeys(settings.PaletteOverrides.Values).Where(k => _reported.Add($"{palette.Name}|{k}")))
+                Log.Warning($"Palette override '{key}' is not a field of palette '{palette.Name}'; it is kept but nothing reads it unless the game does.");
+            palette = palette.With(settings.PaletteOverrides.Values);
+        }
         return new(palette, SkyPostFx, CloudPostFx, terrain, settings, CloudWeather, HdrCompose, DungeonEntrance, gloom, shot, PaletteStatic);
     }
 

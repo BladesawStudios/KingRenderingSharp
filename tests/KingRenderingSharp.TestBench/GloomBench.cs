@@ -1,3 +1,4 @@
+using Silk.NET.OpenGL;
 using KingRenderingSharp.Gpu;
 using System.Numerics;
 using KingRenderingSharp;
@@ -21,13 +22,13 @@ sealed unsafe class GloomBench : IGloomSource
     // The material ID the compose program writes for the gloom is 32; counts the pixels of the last frame's G-buffer that carry it.
     public static void Report(KingRenderer renderer)
     {
-        var targets = renderer.View.Targets;
-        byte[] ids = targets.ReadPixelsRgba8(targets.GBuffer[0]);
+
+        byte[] ids = renderer.Diagnostics.ReadGBuffer(0);
         int claimed = Enumerable.Range(0, ids.Length / 4).Count(i => ids[i * 4] == 32);
-        Console.WriteLine($"gloom: composed={renderer.Pipeline.GloomComposed}, material-ID-32 pixels {claimed} of {ids.Length / 4}");
+        Console.WriteLine($"gloom: composed={renderer.Diagnostics.GloomComposed}, material-ID-32 pixels {claimed} of {ids.Length / 4}");
     }
 
-    public GloomBench(GpuApi gl, Vector3 centre, float size)
+    public GloomBench(Silk.NET.OpenGL.GL gl, Vector3 centre, float size)
     {
         uint noise = gl.GenTexture();
         gl.BindTexture(TextureTarget.Texture3D, noise);

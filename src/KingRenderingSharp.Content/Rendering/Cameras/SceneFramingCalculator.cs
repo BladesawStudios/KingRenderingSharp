@@ -3,7 +3,7 @@ using System.Numerics;
 namespace KingRenderingSharp.Content.Rendering.Cameras;
 
 /// <summary>Derives the near and far planes, AO radius and shadow bias from a model's bounding radius, because model scales differ by a factor of hundreds.</summary>
-internal static class SceneFramingCalculator
+public static class SceneFramingCalculator
 {
     const float SwordRadius = 0.7386f;
     const float AoRadiusFraction = 0.035f / SwordRadius;

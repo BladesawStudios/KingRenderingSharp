@@ -6,6 +6,7 @@ using KingRenderingSharp.Content.Graphics.Ubos;
 using KingRenderingSharp.Graph.Pipeline.Drawing;
 using KingRenderingSharp.Graph.Pipeline.Targets;
 using KingRenderingSharp.Content.Rendering.Lighting;
+using KingRenderingSharp.Content.Rendering.Settings;
 
 namespace KingRenderingSharp.Graph.Pipeline.Frame;
 
@@ -17,15 +18,15 @@ internal sealed class FrameSetupStage(StageServices services) : IFrameStage
     public void Run(FrameContext frame)
     {
         var profile = services.Profile;
-        var lighting = frame.Lighting;
-        services.Drawer.DefaultBake.Strength = lighting.DefaultBakeStrength;
+        var lighting = frame.Settings;
+        services.Drawer.DefaultBake.Strength = lighting.Light.DefaultBakeStrength;
         var environment = frame.Environment.ResolveLighting(lighting);
 
         var cam = CameraData.From(frame.Camera, frame.Targets.Width, frame.Targets.Height);
-        if (lighting.EdgeFovDegrees > 0f)
-            cam = cam with { StatedFovRadians = MathF.Min(float.DegreesToRadians(lighting.EdgeFovDegrees), frame.Camera.FovRadians) };
+        if (lighting.Camera.EdgeFovDegrees > 0f)
+            cam = cam with { StatedFovRadians = MathF.Min(float.DegreesToRadians(lighting.Camera.EdgeFovDegrees), frame.Camera.FovRadians) };
         var flipped = cam.FlippedY();
-        var sunWorld = SunDirection.FromElevationAzimuth(lighting.SunElevation, lighting.SunAzimuth);
+        var sunWorld = SunDirection.FromElevationAzimuth(lighting.Light.SunElevation, lighting.Light.SunAzimuth);
         var sunView = SunDirection.ToView(sunWorld, cam.View);
         bool gameOrigin = ClipOrigin.Supported(services.Gl);
 
@@ -36,17 +37,17 @@ internal sealed class FrameSetupStage(StageServices services) : IFrameStage
 
         services.Resources.Bind(profile.Camera(FrameUniformKeys.SceneCamera, cam));
         services.Resources.Bind(profile.Camera(FrameUniformKeys.GBufferCamera, gameOrigin ? cam : flipped));
-        services.Resources.Bind(profile.Lighting(BuildSceneLighting(frame.Setup, frame.Lighting, environment, frame.Targets.Height)));
+        services.Resources.Bind(profile.Lighting(BuildSceneLighting(frame.Setup, frame.Settings, environment, frame.Targets.Height)));
     }
 
     // The game's own ratio (ModelSceneExtension::calcParticle_, p_dynamic_resolution_ratio): the view's height over 900 once it is taller than that, else 1. The resolve programs
     // multiply the pixel offsets of their toon edge by it, so the edge keeps its share of the picture as the picture grows.
     const float ReferenceHeight = 900f;
 
-    internal static SceneLightingData BuildSceneLighting(FrameSetup setup, LightingContext lighting, EnvironmentLighting environment, int renderHeight) =>
+    internal static SceneLightingData BuildSceneLighting(FrameSetup setup, CommonSettings settings, EnvironmentLighting environment, int renderHeight) =>
         new(setup.SunView, setup.SunWorld, environment.SunColor, environment.HemiSky, environment.HemiGround,
             environment.VolumeMaskColor, environment.VolumeMaskIntensity, RenderTargets.ShadowMapSize,
-            lighting.MidScale, lighting.HighlightScale, environment.EntranceSky, environment.EntranceGround,
+            settings.Light.MidScale, settings.Light.HighlightScale, environment.EntranceSky, environment.EntranceGround,
             renderHeight > ReferenceHeight ? renderHeight / ReferenceHeight : 1f,
             environment.CharacterSunScale, environment.DynamicExposure);
 

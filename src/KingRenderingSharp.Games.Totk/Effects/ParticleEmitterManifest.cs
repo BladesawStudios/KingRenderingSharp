@@ -10,7 +10,7 @@ namespace KingRenderingSharp.Games.Totk.Effects;
 /// An emitter's files sit in the effects store under its id: this manifest, the static block (the emitter's first <see cref="StaticBlockBytes"/>
 /// bytes, which its shaders read directly), and the mesh. Its decompiled program is in the shaders store as <see cref="ProgramName"/>.
 /// </remarks>
-public sealed record ParticleEmitterManifest(
+internal sealed record ParticleEmitterManifest(
     int Life, float[] ParticleScale, float[] Translation, float[] Scale, float[] Color0,
     int BlendMode, int CullMode, int VertexCount, int IndexCount, bool TriangleStrip, float[] ShapeRadius, float ParticlesAlive)
 {

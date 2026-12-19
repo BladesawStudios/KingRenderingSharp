@@ -48,7 +48,7 @@ internal sealed class BotwResolveStage(StageServices services, BotwPasses passes
 
         targets.BindColorTarget(targets.Final);
         gl.UseProgram(_flip);
-        int debug = environment?.DebugPreShading ?? -1;
+        int debug = environment?.Settings.DebugPreShading ?? -1;
         gl.BindTextureUniform(_flip, "t", 0, debug >= 0 ? lighting.PreShading.Texture(debug) : targets.ResolvePass.Handle);
         gl.BindTextureUniform(_flip, "tEmission", 1, targets.GBuffer[BotwGBuffer.Emission].Handle);
         resources.DrawFullscreenTriangle();

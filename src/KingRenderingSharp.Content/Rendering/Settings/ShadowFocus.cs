@@ -1,6 +1,6 @@
 using System.Numerics;
 
-namespace KingRenderingSharp.Graph.Pipeline.Shadows;
+namespace KingRenderingSharp.Content.Rendering.Settings;
 
 /// <summary>A sphere the shadow map is fitted to.</summary>
 public readonly record struct ShadowFocus(Vector3 Center, float Radius)

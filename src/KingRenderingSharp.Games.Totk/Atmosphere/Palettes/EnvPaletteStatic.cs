@@ -5,7 +5,7 @@ using KingRenderingSharp.Core.Rom;
 namespace KingRenderingSharp.Games.Totk.Atmosphere.Palettes;
 
 /// <summary>The values every environment palette shares, from <c>Pack/PrequelEnvPaletteStatic.pack.zs</c>, which the game writes over its scene files' each frame.</summary>
-public sealed record EnvPaletteStatic(
+internal sealed record EnvPaletteStatic(
     float RayleighBaseHeight, float MieBaseHeight, float MieScatteringCoeff, float ScatterFogFar, float ScatterFogDensity, float YFogEnd,
     Vector4 BloomComposeColor, IReadOnlyList<Vector4?> BloomLevelColors)
 {

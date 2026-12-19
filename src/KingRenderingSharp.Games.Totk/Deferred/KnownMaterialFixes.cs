@@ -10,7 +10,7 @@ namespace KingRenderingSharp.Games.Totk.Deferred;
 
 /// <summary>
 /// Manual, individually verified corrections for game rendering behaviour the shader-driven pipeline cannot derive; see <see
-/// cref="Atmosphere.TotkSettings.EnableKnownMaterialFixes"/>.
+/// cref="KingRenderingSharp.Content.Rendering.Settings.DebugSettings.KnownMaterialFixes"/>.
 /// </summary>
 internal sealed class KnownMaterialFixes : IDisposable
 {

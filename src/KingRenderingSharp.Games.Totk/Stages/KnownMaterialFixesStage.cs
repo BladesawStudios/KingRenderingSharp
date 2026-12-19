@@ -13,14 +13,14 @@ internal sealed class KnownMaterialFixesStage(StageServices services, DeferredSc
 
     public void Run(FrameContext frame)
     {
-        var lighting = frame.Lighting;
-        if (!frame.TotkEnvironment().Settings.EnableKnownMaterialFixes || !scene.NeedsKnownMaterialFixes)
+        var lighting = frame.Settings;
+        if (!frame.Settings.Debug.KnownMaterialFixes || !scene.NeedsKnownMaterialFixes)
             return;
 
         var targets = frame.Targets;
         flip.Copy(services.Resources, targets, targets.Scene, targets.Final, flip: true);
         _fixes.Run(services.Resources, targets, frame.Setup.OpaqueGroups, frame.Setup.FlippedCam.ViewProj,
-            lighting.EmissionScale, lighting.Exposure);
+            lighting.Light.EmissionScale, lighting.Camera.Exposure);
         flip.Copy(services.Resources, targets, targets.Final, targets.Scene, flip: true);
         GLDiagnostics.CheckPass(services.Gl, "known material fixes");
     }

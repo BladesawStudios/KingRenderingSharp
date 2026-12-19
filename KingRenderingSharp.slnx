@@ -20,6 +20,7 @@
     <Project Path="tests/KingRenderingSharp.Games.Botw.Tests/KingRenderingSharp.Games.Botw.Tests.csproj" />
     <Project Path="tests/KingRenderingSharp.Games.Totk.Tests/KingRenderingSharp.Games.Totk.Tests.csproj" />
     <Project Path="tests/KingRenderingSharp.TestBench/KingRenderingSharp.TestBench.csproj" />
+    <Project Path="tests/KingRenderingSharp.GlChecks/KingRenderingSharp.GlChecks.csproj" />
   </Folder>
   <Folder Name="/vendor/" />
   <Folder Name="/vendor/AampSharp/" />

@@ -9,7 +9,7 @@ namespace KingRenderingSharp.Content.Animation.Clips;
 /// A visibility animation: which bones, or which materials, are drawn over its frames.
 /// Loaded from <c>&lt;Model&gt;.&lt;AnimName&gt;.visanim.json</c> in the cache.
 /// </summary>
-public sealed class VisibilityAnimManifest : IAnimClip
+internal sealed class VisibilityAnimManifest : IAnimClip
 {
     [JsonPropertyName("name")] public string Name { get; set; } = "";
 
@@ -25,7 +25,7 @@ public sealed class VisibilityAnimManifest : IAnimClip
 }
 
 /// <summary>One bone or material of a visibility animation: its visibility before any key and the curve that drives it, if any.</summary>
-public sealed class VisibilityAnimEntry
+internal sealed class VisibilityAnimEntry
 {
     [JsonPropertyName("name")] public string Name { get; set; } = "";
     [JsonPropertyName("base")] public bool Base { get; set; }
@@ -36,7 +36,7 @@ public sealed class VisibilityAnimEntry
 }
 
 /// <summary>A stepped or baked 0/1 curve, as the loader evaluates integer curves.</summary>
-public sealed class VisibilityAnimCurve
+internal sealed class VisibilityAnimCurve
 {
     [JsonPropertyName("curve_type")] public int CurveType { get; set; }
     [JsonPropertyName("start_frame")] public float StartFrame { get; set; }

@@ -1,20 +1,16 @@
 using System.Numerics;
-using KingRenderingSharp.Content.Assets;
-using KingRenderingSharp.Content.Assets.Baking;
 using KingRenderingSharp.Content.Assets.Textures;
 using KingRenderingSharp.Gpu;
+using KingRenderingSharp.Features;
 using KingRenderingSharp.Hosting.Content;
 using KingRenderingSharp.Hosting.Views;
 using KingRenderingSharp.Graph.Pipeline;
 using KingRenderingSharp.Graph.Pipeline.Drawing;
 using KingRenderingSharp.Graph.Pipeline.Shadows;
-using KingRenderingSharp.Games.Totk;
-using KingRenderingSharp.Games.Totk.Atmosphere;
-using KingRenderingSharp.Games.Totk.Gloom;
-using KingRenderingSharp.Games.Totk.Terrain;
 using KingRenderingSharp.Content.Rendering;
 using KingRenderingSharp.Content.Rendering.Cameras;
 using KingRenderingSharp.Content.Rendering.Lighting;
+using KingRenderingSharp.Content.Rendering.Settings;
 using KingRenderingSharp.Core.Rom;
 using KingRenderingSharp.Scene;
 using KingRenderingSharp.Core.Storage;
@@ -23,51 +19,54 @@ using KingRenderingSharp.Effects;
 namespace KingRenderingSharp;
 
 /// <summary>
-/// The whole live renderer in one object: a pipeline, the world it is lit by, the actors placed in it, and a view to draw them
+/// The whole live renderer for one game in one object: a pipeline, the world it is lit by, the scene placed in it, and a view to draw it
 /// into.
 /// </summary>
+/// <remarks>
+/// A renderer is made for one game and keeps it. What only that game has is on <see cref="Totk"/> or <see cref="Botw"/>, and the other is null.
+/// </remarks>
 public sealed class KingRenderer : IDisposable
 {
     readonly GpuApi _gl;
-    readonly List<RenderActor> _actors = [];
-    readonly List<InstanceBatch> _instances = [];
     readonly ModelFactory _models;
-    readonly BakeAttachment _bakes;
+    readonly BakeAttachment? _bakes;
     readonly KingContent _content;
+    readonly IGameRuntime _runtime;
 
+    public KingGame Game { get; }
     public CacheLayout Cache { get; }
-    public RenderEnvironment Environment { get; }
-    public LightingContext Lighting { get; } = new();
-    public TotkSettings Totk { get; } = new();
-    public DeferredPipeline Pipeline { get; }
+    /// <summary>What a host can change about how this renderer draws; a change takes effect on the next frame.</summary>
+    public RenderSettings Settings { get; }
 
-    /// <summary>The particle effects playing in the scene.</summary>
-    public SceneEffects Effects { get; }
+    internal DeferredPipeline Pipeline { get; }
 
-    public SceneView View { get; }
+    /// <summary>The actors, instance batches and particle effects drawn.</summary>
+    public KingScene Scene { get; }
 
-    public ExternalTextures ExternalTextures { get; }
+    internal SceneView View { get; }
 
-    public SharedTextures SharedTextures { get; }
+    /// <summary>The texture coordinates to draw <see cref="Render"/>'s texture with, as (top-left, bottom-right); a view mode may flip it.</summary>
+    public (System.Numerics.Vector2 Uv0, System.Numerics.Vector2 Uv1) OutputUv => View.ImGuiUv;
 
-    // The game's terrain programs, for a host that hands its terrain over (Terrain); null when the pipeline is not TotK's.
-    public TerrainShading? TerrainShading => (Pipeline.Graph as TotkFrameGraph)?.Terrain;
+    /// <summary>Looks into the last frame: the buffers, timings and draw counts, for a tool that inspects it.</summary>
+    public RendererDiagnostics Diagnostics { get; }
 
-    // The game's programs for a crbin mesh, for a host that draws caves, sky islands and the like; null when the pipeline is not TotK's.
-    public CaveShading? CaveShading => (Pipeline.Graph as TotkFrameGraph)?.Cave;
+    internal ExternalTextures ExternalTextures { get; }
 
-    public DepthsShading? DepthsShading => (Pipeline.Graph as TotkFrameGraph)?.Depths;
+    internal SharedTextures SharedTextures { get; }
 
-    public IReadOnlyList<RenderActor> Actors => _actors;
+    /// <summary>What only Tears of the Kingdom has; null for another game.</summary>
+    public TotkFeatures? Totk { get; }
+
+    /// <summary>What only Breath of the Wild has; null for another game.</summary>
+    public BotwFeatures? Botw { get; }
 
     public ulong FrameId { get; private set; }
 
-    public float AoRadius { get; set; } = 0.035f;
-    public float ShadowBias { get; set; } = 0.0015f;
 
     public (int ActorIndex, int ShapeIndex)? Highlight { get; set; }
 
-    public KingRenderer(GpuApi gl, CacheLayout cache, IRomAccess? rom, RenderEnvironment? environment = null, int initialWidth = 1280, int initialHeight = 720)
+    public KingRenderer(GpuApi gl, KingGame game, CacheLayout cache, IRomAccess? rom, int initialWidth = 1280, int initialHeight = 720)
     {
         GLDebug.GLInit(gl);
         if (!cache.HasSystemAssets)
@@ -75,197 +74,82 @@ public sealed class KingRenderer : IDisposable
                 $"The cache at '{cache.Root}' has no system assets yet. Run IModelPreparer.EnsureSystemAssetsAsync against the romfs first.");
 
         _gl = gl;
+        Game = game;
         Cache = cache;
-        Effects = new SceneEffects(gl, cache);
+        var effects = new SceneEffects(gl, cache);
         _content = new KingContent(cache);
-        Environment = environment ?? RenderEnvironment.Load(rom);
+        _runtime = GameRuntimes.Create(game, rom);
+        Settings = GameRuntimes.CreateSettings(_runtime);
 
         using (GLHostState.Enter(gl))
         {
-            Pipeline = new DeferredPipeline(gl, _content.Stores, initialWidth, initialHeight, new TotkProfile());
+            Pipeline = new DeferredPipeline(gl, _content.Stores, initialWidth, initialHeight, _runtime.Profile);
             View = new SceneView(gl, Pipeline);
+            Diagnostics = new RendererDiagnostics(this);
             ExternalTextures = new ExternalTextures(gl);
             SharedTextures = new SharedTextures(gl);
             SharedTextures.Residency = Pipeline.Drawer.Merged.Residency;
-            _models = new ModelFactory(gl, Pipeline.Programs, _content, ExternalTextures, SharedTextures, Totk, Pipeline.Drawer.Merged);
-            _bakes = new BakeAttachment(gl, cache);
-            // The atmosphere bake is scene-independent and about 600 draw calls, so it runs once here against the palette that will be used.
-            Pipeline.PrepareEnvironment(Environment.Resolve(Totk));
+            _models = new ModelFactory(gl, Pipeline.Programs, _content, ExternalTextures, SharedTextures, _runtime, Pipeline.Drawer.Merged, Settings);
+            Scene = new KingScene(gl, Pipeline, _models, effects);
+            _runtime.Prepare(Pipeline, Settings);
         }
+
+        (Totk, Botw, _bakes) = GameRuntimes.CreateFeatures(_runtime, gl, cache);
     }
 
-    public bool CompactModelVertices
-    {
-        get => _models.CompactVertices;
-        set => _models.CompactVertices = value;
-    }
+    public bool Advance(float deltaSeconds) => Scene.Advance(deltaSeconds);
 
-    /// <summary>The largest a model's texture may be in pixels on its longest side, the levels above it left out of the card; 0 for no limit. Applies to models loaded after it is set.</summary>
-    public int TextureMaxSize
-    {
-        get => _models.TextureMaxSize;
-        set => _models.TextureMaxSize = value;
-    }
-
-    public BakeLibrary Bakes => _bakes.Library;
-
-    public IReadOnlyList<string> AttachBake(InstanceBatch batch, IReadOnlyList<ulong> hashes) => _bakes.Attach(batch, hashes);
-
-    public void ApplyBake(InstanceBatch batch, BakeActor?[] perInstance) => _bakes.Apply(batch, perInstance);
-
-    public LoadedModel LoadModelOnWorker(string resolvedModelName) => _models.LoadOnWorker(resolvedModelName);
-
-    public (BakeActor?[] PerInstance, IReadOnlyList<string> Missing) FindBakes(IReadOnlyList<ulong> hashes) => _bakes.Find(hashes);
-
-    public LoadedModel LoadModel(string resolvedModelName) => _models.Load(resolvedModelName);
-
-    internal IReadOnlyList<(string Name, LoadedModel Model)> LoadEachModel(string resolvedModelName) => _models.LoadEach(resolvedModelName);
-
-    public RenderActor AddActor(string resolvedModelName)
-    {
-        var actor = new RenderActor { Model = LoadModel(resolvedModelName), ModelName = resolvedModelName, Name = resolvedModelName };
-        AddActor(actor);
-        return actor;
-    }
-
-    public IReadOnlyList<InstanceBatch> Instances => _instances;
-
-    public ShadowFocus? ShadowFocus { get; set; }
-
-    public IReadOnlyList<ShadowFocus>? ShadowCascades { get; set; }
-
-    // The view depths at which the first cascades end, in metres. Each of those cascades is fitted to the slice of the view from the one before to its end and drawn afresh every
-    // frame, and the cascades after them are the ShadowCascades' own regions, kept between frames.
-    public IReadOnlyList<float>? ShadowSliceEnds { get; set; }
-
-    public ITerrainHost? Terrain { get; set; }
-
-    // The host's gloom, composed into the G-buffer with the game's own programs; null for none.
-    public IGloomSource? Gloom { get; set; }
-
-    public InstanceBatch AddInstances(LoadedModel model, IReadOnlyList<Vector4[]> placements, bool updateScene = true)
-    {
-        using var _ = GLHostState.Enter(_gl);
-        var batch = new InstanceBatch(_gl, model, placements);
-        // Linked now, while the host is loading: a link that misses the program binary cache costs 100-500 ms and would hitch the first visible frame.
-        foreach (var shape in model.Shapes)
-            ActorDrawGroup.EnsureInstancedPrograms(Pipeline.Programs, shape);
-        Pipeline.Drawer.Merged.Prepare(batch);
-        _instances.Add(batch);
-        if (updateScene)
-            SceneChanged();
-        return batch;
-    }
-
-    public void RemoveInstances(InstanceBatch batch, bool disposeModel = true)
-    {
-        if (!_instances.Remove(batch))
-            return;
-        SceneChanged();
-        using var _ = GLHostState.Enter(_gl);
-        batch.Dispose();
-        if (disposeModel)
-            DisposeModelIfUnused(batch.Model);
-    }
-
-    public void ClearInstances()
-    {
-        var all = _instances.ToList();
-        _instances.Clear();
-        SceneChanged();
-        using var _ = GLHostState.Enter(_gl);
-        foreach (var batch in all)
-            batch.Dispose();
-        foreach (var model in all.Select(b => b.Model).Distinct())
-            DisposeModelIfUnused(model);
-    }
-
-    void DisposeModelIfUnused(LoadedModel model)
-    {
-        if (!_instances.Any(b => ReferenceEquals(b.Model, model)) && !_actors.Any(a => ReferenceEquals(a.Model, model)))
-            model.Dispose();
-    }
-
-    public void AddActor(RenderActor actor)
-    {
-        _actors.Add(actor);
-        SceneChanged();
-    }
-
-    public void RemoveActor(RenderActor actor, bool dispose = true)
-    {
-        if (!_actors.Remove(actor))
-            return;
-        SceneChanged();
-        if (dispose)
-        {
-            using var _ = GLHostState.Enter(_gl);
-            actor.Dispose();
-        }
-    }
-
-    public void ClearActors(bool dispose = true)
-    {
-        var all = _actors.ToList();
-        _actors.Clear();
-        SceneChanged();
-        if (dispose)
-        {
-            using var _ = GLHostState.Enter(_gl);
-            foreach (var a in all)
-                a.Dispose();
-        }
-    }
-
-    public void SceneChanged()
-    {
-        using var _ = GLHostState.Enter(_gl);
-        Pipeline.SetScene(_actors.Select(a => a.Model).Concat(_instances.Select(b => b.Model)).Distinct().ToList());
-        Pipeline.InvalidateShadowCache();
-    }
-
-    public bool Advance(float deltaSeconds)
-    {
-        bool moved = false;
-        foreach (var actor in _actors)
-            moved |= actor.AdvanceAnimation(deltaSeconds);
-        moved |= Effects.Advance(deltaSeconds);
-        return moved;
-    }
-
+    /// <summary>The middle and the radius of the visible actors, with the camera's near and far planes set to suit that size. Changes nothing else; for the AO radius and bias that go with a size, turn on <see cref="ShadowSettings.AutoFrame"/>.</summary>
     public (Vector3 Center, float Radius) FrameFor(Camera camera)
     {
-        var (center, radius) = RenderActor.CombinedBounds(_actors.Where(a => a.Visible));
+        var (center, radius) = RenderActor.CombinedBounds(Scene.Actors.Where(a => a.Visible));
         var framing = SceneFramingCalculator.ForModelRadius(radius);
-        AoRadius = framing.AoRadius;
-        ShadowBias = framing.ShadowBias;
         camera.NearPlane = framing.Near;
         camera.FarPlane = framing.Far;
         return (center, radius);
     }
 
-    public FrameRequest BuildRequest(Camera camera, float deltaSeconds)
+    // The framing of every visible actor and instance batch together.
+    SceneFraming SceneFraming()
+    {
+        var (_, radius) = RenderActor.CombinedBounds(Scene.Actors.Where(a => a.Visible));
+        foreach (var batch in Scene.Instances)
+            radius = MathF.Max(radius, (batch.BoundsMax - batch.BoundsMin).Length() * 0.5f);
+        return SceneFramingCalculator.ForModelRadius(radius);
+    }
+
+    /// <summary>Raised on the render thread at the start of a frame, with the groups of <see cref="Settings"/> changed since the last one; a change takes effect on that frame.</summary>
+    public event Action<SettingsChange>? SettingsChanged;
+
+    internal FrameRequest BuildRequest(Camera camera, float deltaSeconds)
     {
         FrameId++;
-        foreach (var actor in _actors)
+        if (Settings.TakeChanges() is { Groups.Count: > 0 } change)
+            SettingsChanged?.Invoke(change);
+        foreach (var actor in Scene.Actors)
             actor.ApplyMaterialAnimations();
-        var inputs = RenderActor.BuildRenderInputs(_actors, deltaSeconds, FrameId);
-        if (Totk.UseFieldHaze && Lighting.Background == BackgroundMode.Sky)
-            Effects.Surround(FieldHazeEffect.File, FieldHazeEffect.Sets, camera.Eye);
+        var inputs = RenderActor.BuildRenderInputs(Scene.Actors, deltaSeconds, FrameId);
+        if (_runtime.Surroundings(Settings) is { } around)
+            Scene.Effects.Surround(around.File, around.Sets, camera.Eye);
         else
-            Effects.ClearSurroundings();
-        return new FrameRequest(camera, Lighting, Environment.Resolve(Totk, Terrain, Gloom), inputs,
-            AoRadius, ShadowBias, Highlight, _instances, ShadowFocus, ShadowCascades, ShadowSliceEnds) { Effects = Effects };
+            Scene.Effects.ClearSurroundings();
+        return new FrameRequest(camera, Settings, _runtime.Resolve(Settings), inputs,
+            Highlight, Scene.Instances, Settings.Shadows.Focus, Settings.Shadows.Cascades, Settings.Shadows.SliceEnds)
+        {
+            Effects = Scene.Effects,
+            Framing = Settings.Shadows.AutoFrame ? SceneFraming() : null,
+        };
     }
 
     public uint? Render(Camera camera, int width, int height, float deltaSeconds)
     {
         // A host's ground is something to draw on its own: a cave, a sky island or a shrine has no placed actors.
-        if (!_actors.Any(a => a.Visible) && !_instances.Any(b => b.Visible.Count > 0) && Terrain is null && Effects.Instances.Count == 0)
+        if (!Scene.Actors.Any(a => a.Visible) && !Scene.Instances.Any(b => b.Visible.Count > 0) && Totk?.TerrainHost is null && Scene.Effects.Instances.Count == 0)
             return null;
 
         using var _ = GLHostState.Enter(_gl);
         var request = BuildRequest(camera, deltaSeconds);
+        View.AntiAliasing = Settings.Camera.AntiAliasing;
         View.Render(request, width, height);
         return View.OutputTexture;
     }
@@ -281,19 +165,11 @@ public sealed class KingRenderer : IDisposable
         using var _ = GLHostState.Enter(_gl);
         // Ahead of everything that deletes a texture: handles still resident then keep their textures on the card.
         Pipeline.Drawer.Merged.Residency.ReleaseAll(_gl);
-        foreach (var actor in _actors)
-            actor.Dispose();
-        _actors.Clear();
-        foreach (var batch in _instances)
-            batch.Dispose();
-        foreach (var model in _instances.Select(b => b.Model).Distinct())
-            model.Dispose();
-        _instances.Clear();
+        Scene.Dispose();
         View.Dispose();
         ExternalTextures.Dispose();
         SharedTextures.Dispose();
-        _bakes.Dispose();
-        Effects.Dispose();
+        _bakes?.Dispose();
         Pipeline.Dispose();
         _content.Dispose();
     }

@@ -4,7 +4,7 @@ namespace KingRenderingSharp.Games.Totk.Atmosphere.Clouds;
 /// One <c>WorldMgr/PrequelCwCloud/NNN_L.game__wm__PrequelCwCloud.bgyml</c>: how layer L looks under cloud weather NNN (the file number selects the
 /// weather, and only layers 0 and 1 have files). It overrides the layer's <c>CloudParamN</c> fields it names.
 /// </summary>
-public sealed class CloudLookLayer
+internal sealed class CloudLookLayer
 {
     readonly IReadOnlyDictionary<string, object?> _map;
 

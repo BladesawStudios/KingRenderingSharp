@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 namespace KingRenderingSharp.Content.Animation.Clips;
 
 /// <summary>Animation data for which texture to use on which frames.</summary>
-public sealed class TexturePatternSamplerEntry
+internal sealed class TexturePatternSamplerEntry
 {
     [JsonPropertyName("sampler")] public string Sampler { get; set; } = "";
     [JsonPropertyName("start_frame")] public float StartFrame { get; set; }

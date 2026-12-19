@@ -6,7 +6,7 @@ namespace KingRenderingSharp.Content.Assets.Manifests;
 /// See BFRES 9.0 FSKA documentation:
 /// https://wiki.wexosmk.xyz/index.php/BFRES_(File_Format)/Switch#FSKA
 /// </summary>
-public enum SkeletonScalingMode
+internal enum SkeletonScalingMode
 {
     // Bone scale is never applied at all.
     None = 0,

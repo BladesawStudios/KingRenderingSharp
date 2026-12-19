@@ -1,3 +1,4 @@
+using KingRenderingSharp.Content.Rendering.Settings;
 using System.Numerics;
 using KingRenderingSharp.Content.Rendering.Cameras;
 using KingRenderingSharp.Core.Imaging;
@@ -16,7 +17,7 @@ static class MotionBench
     // More copies of the first actor, in rows behind and beside it, sharing its model.
     public static List<RenderActor> AddCrowd(KingRenderer renderer, int count, float spacing)
     {
-        var first = renderer.Actors[0];
+        var first = renderer.Scene.Actors[0];
         var added = new List<RenderActor>();
         int across = (int)MathF.Ceiling(MathF.Sqrt(count));
         for (int i = 1; i < count; i++)
@@ -26,7 +27,7 @@ static class MotionBench
                 Model = first.Model, ModelName = first.ModelName, Name = first.Name,
                 Position = first.Position + new Vector3((i % across - across / 2) * spacing, 0f, -(i / across) * spacing),
             };
-            renderer.AddActor(actor);
+            renderer.Scene.AddActor(actor);
             added.Add(actor);
         }
         return added;
@@ -34,7 +35,7 @@ static class MotionBench
 
     public static void SetShadowMaps(KingRenderer renderer, string mode)
     {
-        foreach (var actor in renderer.Actors)
+        foreach (var actor in renderer.Scene.Actors)
             actor.ShadowMap = Enum.Parse<ActorShadowMap>(mode, ignoreCase: true);
     }
 
@@ -44,10 +45,10 @@ static class MotionBench
         byte[] Picture()
         {
             renderer.Render(camera, size, size, 1f / 60f);
-            return renderer.View.ReadOutputRgba8();
+            return renderer.Diagnostics.ReadOutputRgba8();
         }
 
-        var characters = renderer.Actors.Except(floor).ToList();
+        var characters = renderer.Scene.Actors.Except(floor).ToList();
         static void Move(IEnumerable<RenderActor> actors, Vector3 by)
         {
             foreach (var actor in actors)
@@ -69,7 +70,7 @@ static class MotionBench
         var onFloor = Covered(floor);
         onFloor.ExceptWith(onCharacters);
         // The pixels are found in the finished picture and compared in the buffer asked for.
-        renderer.View.Mode = measure;
+        renderer.Diagnostics.Mode = measure;
 
         var changes = new List<(int Characters, int Floor)>();
         // Every pixel that ever changed, red over the dimmed picture, to show where.
@@ -80,11 +81,11 @@ static class MotionBench
         {
             renderer.Advance(1f / 30f);
             var before = Picture();
-            Move(renderer.Actors, step);
+            Move(renderer.Scene.Actors, step);
             camera.Eye += step;
             camera.Target += step;
             if (follow)
-                renderer.ShadowCascades = renderer.ShadowCascades?.Select(f => f with { Center = f.Center + step }).ToArray();
+                renderer.Settings.Shadows.Cascades = renderer.Settings.Shadows.Cascades?.Select(f => f with { Center = f.Center + step }).ToArray();
             var after = Picture();
             changes.Add((onCharacters.Count(i => Differs(before, after, i)), onFloor.Count(i => Differs(before, after, i))));
             for (int i = 0; i < changed.Length; i++)

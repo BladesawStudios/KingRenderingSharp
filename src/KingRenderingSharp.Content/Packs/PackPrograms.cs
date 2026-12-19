@@ -12,7 +12,7 @@ namespace KingRenderingSharp.Content.Packs;
 /// stage's binding in the vertex stage too: a texture is bound once for a program, and a GL uniform of one name has one binding, while the game numbers each stage's texture slots on its own.
 /// The archives must have been prepared with the reflected text, and with every pass the renderer draws, or a program is missing.
 /// </remarks>
-public sealed partial class PackPrograms(IReadOnlyDictionary<string, PreparedArchive> archives) : IContentFiles
+internal sealed partial class PackPrograms(IReadOnlyDictionary<string, PreparedArchive> archives) : IContentFiles
 {
     readonly ConcurrentDictionary<string, PreparedModel?> _models = new(StringComparer.Ordinal);
     readonly ConcurrentDictionary<(string Shading, int Program), (string? Vertex, string? Fragment)> _texts = new();

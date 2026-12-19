@@ -3,7 +3,7 @@ using KingRenderingSharp.Content.Graphics.Contracts;
 using KingRenderingSharp.Games.Botw.Shaders;
 using KingRenderingSharp.Games.Totk.Shaders;
 
-namespace KingRenderingSharp.TestBench;
+namespace KingRenderingSharp.GlChecks;
 
 /// <summary>Compiles and links every extracted program of a shader folder as the renderer cleans it, and says how many build and why the others do not.</summary>
 /// <remarks>The folder holds <c>name.vert</c> and <c>name.frag</c> pairs; each source goes through the game's cleaning pass first, as it does on load, so a failure here is a failure the renderer would have.</remarks>

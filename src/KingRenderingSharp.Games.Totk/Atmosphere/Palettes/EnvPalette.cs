@@ -31,6 +31,10 @@ public sealed class EnvPalette
         return new EnvPalette(Name, merged);
     }
 
+    // The overrides whose first part names no field this palette has, which a typo or another game's key would be.
+    public IEnumerable<string> UnknownKeys(IReadOnlyDictionary<string, object?> overrides) =>
+        overrides.Keys.Where(key => !_raw.ContainsKey(key.Split('.')[0]));
+
     // A dotted key such as Cloud1.ColorHilight reaches into a nested map, which is copied first so the palette it came from keeps its own.
     static void Set(Dictionary<string, object?> map, string[] path, object? value)
     {
@@ -53,6 +57,7 @@ public sealed class EnvPalette
             switch (raw)
             {
                 case double d: value = (float)d; return true;
+                case float f: value = f; return true;
                 case string s when float.TryParse(s, out var f): value = f; return true;
             }
         }
@@ -91,6 +96,7 @@ public sealed class EnvPalette
     static float ToFloat(object? v) => v switch
     {
         double d => (float)d,
+        float f => f,
         string s when float.TryParse(s, out var f) => f,
         _ => 0f,
     };

@@ -4,7 +4,7 @@ using KingRenderingSharp.Core.Storage;
 namespace KingRenderingSharp.Content.Packs;
 
 /// <summary>The pack of the data that belongs to no model, opened, and the stores a renderer draws from out of it.</summary>
-public sealed class SystemPack : IDisposable
+internal sealed class SystemPack : IDisposable
 {
     public const string ShadersStore = "Shaders", DeferredMaterialsStore = "DeferredMaterials", SystemTexturesStore = "SystemTextures", EffectsStore = "Effects", BakeStore = "Bake", GrassStore = "GrassShaders";
 

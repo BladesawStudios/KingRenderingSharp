@@ -5,6 +5,7 @@ using KingRenderingSharp.Games.Totk.Atmosphere.Palettes;
 using KingRenderingSharp.Games.Totk.Gloom;
 using KingRenderingSharp.Games.Totk.Terrain;
 using KingRenderingSharp.Content.Rendering.Lighting;
+using KingRenderingSharp.Content.Rendering.Settings;
 
 namespace KingRenderingSharp.Games.Totk.Atmosphere;
 
@@ -12,17 +13,17 @@ namespace KingRenderingSharp.Games.Totk.Atmosphere;
 /// TotK's environment for one frame: the palette in effect plus the static sky and cloud settings that come with the
 /// game's data.
 /// </summary>
-public sealed class TotkEnvironment(
+internal sealed class TotkEnvironment(
     EnvPalette palette, SkyPostFx? skyPostFx = null, CloudPostFx? cloudPostFx = null,
     ITerrainHost? terrain = null,
-    TotkSettings? settings = null, CloudWeather? cloudWeather = null, HdrComposeParam? hdrCompose = null, DungeonEntranceParam? dungeonEntrance = null,
+    TotkEnvironmentSettings? settings = null, CloudWeather? cloudWeather = null, HdrComposeParam? hdrCompose = null, DungeonEntranceParam? dungeonEntrance = null,
     IGloomSource? gloom = null, DemoShot? shot = null, EnvPaletteStatic? paletteStatic = null) : IFrameEnvironment
 {
     public IGloomSource? Gloom { get; } = gloom;
 
     public ITerrainHost? Terrain { get; } = terrain;
 
-    public TotkSettings Settings { get; } = settings ?? new();
+    public TotkEnvironmentSettings Settings { get; } = settings ?? new();
     public EnvPalette Palette { get; } = palette;
     public SkyPostFx SkyPostFx { get; } = skyPostFx ?? SkyPostFx.Default;
     public CloudPostFx CloudPostFx { get; } = cloudPostFx ?? CloudPostFx.Default;
@@ -33,16 +34,15 @@ public sealed class TotkEnvironment(
 
     internal Vector3 CharacterAmbientTint => shot?.CharacterAmbientScale ?? Vector3.One;
 
-    public EnvironmentLighting ResolveLighting(LightingContext lighting)
+    public EnvironmentLighting ResolveLighting(CommonSettings settings)
     {
-        var (hemiSky, hemiGround) = AmbientLighting.ResolveHemisphereColors(Palette, lighting.AmbientScale, SkyPostFx);
+        var (hemiSky, hemiGround) = AmbientLighting.ResolveHemisphereColors(Palette, settings.Light.AmbientScale, SkyPostFx);
 
         // The palette's own "ignore my tint" switch.
         Vector3 volumeMaskColor = Palette.VolumeMaskColorNoUse ? Vector3.Zero : Palette.VolumeMaskColor;
         float volumeMaskIntensity = Palette.VolumeMaskColorNoUse ? 0f : Palette.VolumeMaskIntensity;
 
         Vector3 sun = AmbientLighting.SunColor(Palette);
-        hemiGround += AmbientLighting.GroundBounce(sun, lighting.SunElevation, Settings.GroundBounce);
         var (entranceSky, entranceGround) = EntranceLight(hemiSky, hemiGround);
         return new EnvironmentLighting(sun, hemiSky, hemiGround, volumeMaskColor, volumeMaskIntensity, entranceSky, entranceGround,
             shot?.CharacterSunScale, Palette.Exposure);
@@ -64,7 +64,7 @@ public sealed class TotkEnvironment(
             var grade = Palette.ColorCorrectEnable
                 ? new PresentGrade(Palette.ColorCorrectSaturation, Palette.ColorCorrectBrightness, Palette.ColorCorrectGamma)
                 : PresentGrade.Neutral;
-            return grade with { Saturation = grade.Saturation * Settings.Saturation };
+            return grade;
         }
     }
 }

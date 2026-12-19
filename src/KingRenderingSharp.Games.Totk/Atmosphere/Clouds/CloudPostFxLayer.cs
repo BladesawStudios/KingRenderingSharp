@@ -5,7 +5,7 @@ using KingRenderingSharp.Games.Totk.Atmosphere.Palettes;
 namespace KingRenderingSharp.Games.Totk.Atmosphere.Clouds;
 
 /// <summary>One <c>CloudParamN</c> block of <c>postfx/master_field.baglclwd</c>, the per-layer parameters of the cloud billboard-dome shading model.</summary>
-public sealed class CloudPostFxLayer
+internal sealed class CloudPostFxLayer
 {
     public bool IsEnable = true;
     public int BaseTextureNo;

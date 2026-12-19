@@ -1,3 +1,4 @@
+using KingRenderingSharp.Content.Rendering.Settings;
 using System.Numerics;
 using KingRenderingSharp.Content.Rendering.Cameras;
 using KingRenderingSharp.Gpu;
@@ -25,7 +26,7 @@ internal sealed class CharacterShadowFit
     public readonly record struct Character(object Key, Vector3 Lo, Vector3 Hi, Vector3 Root, ActorShadowMap Mode);
 
     // Every character in the scene, the models standing on one root taken as one.
-    public static List<Character> Characters(IReadOnlyList<ActorRenderInput> actors)
+    public static List<Character> Characters(IReadOnlyList<ActorRenderInput> actors, ActorShadowMap fallback)
     {
         var characters = new List<Character>();
         foreach (var actor in actors.Where(IsCharacter))
@@ -37,15 +38,19 @@ internal sealed class CharacterShadowFit
             int same = characters.FindIndex(c => Vector3.DistanceSquared(c.Root, root) < SameRoot * SameRoot);
             if (same < 0)
             {
-                characters.Add(new Character(actor.Owner ?? actor.Model, lo, hi, root, actor.ShadowMap));
+                characters.Add(new Character(actor.Owner ?? actor.Model, lo, hi, root, Resolved(actor.ShadowMap, fallback)));
                 continue;
             }
             var other = characters[same];
-            var mode = other.Mode == ActorShadowMap.Automatic ? actor.ShadowMap : actor.ShadowMap == ActorShadowMap.Own ? ActorShadowMap.Own : other.Mode;
+            var own = Resolved(actor.ShadowMap, fallback);
+            var mode = other.Mode == ActorShadowMap.Automatic ? own : own == ActorShadowMap.Own ? ActorShadowMap.Own : other.Mode;
             characters[same] = other with { Lo = Vector3.Min(other.Lo, lo), Hi = Vector3.Max(other.Hi, hi), Mode = mode };
         }
         return characters;
     }
+
+    // An actor left on Automatic takes the scene's choice.
+    static ActorShadowMap Resolved(ActorShadowMap actor, ActorShadowMap fallback) => actor == ActorShadowMap.Automatic ? fallback : actor;
 
     // Those that get a map this frame, in the scene's order, so which map serves a pixel two boxes share does not change as the camera moves.
     public List<Character> Select(List<Character> characters, Matrix4x4 viewProj, Vector3 eye, ShadowFocus first, int automatic)

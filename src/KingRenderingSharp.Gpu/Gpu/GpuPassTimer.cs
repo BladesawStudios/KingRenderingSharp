@@ -5,7 +5,7 @@ namespace KingRenderingSharp.Gpu;
 /// How long each pass of a frame took on the GPU, from timestamp queries written between passes and read back a few frames later,
 /// so measuring never waits on the card.
 /// </summary>
-public sealed class GpuPassTimer : IDisposable
+internal sealed class GpuPassTimer : IDisposable
 {
     const int Latency = 4;
     readonly GpuApi _gl;

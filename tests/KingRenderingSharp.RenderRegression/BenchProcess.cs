@@ -6,7 +6,7 @@ namespace KingRenderingSharp.RenderRegression;
 sealed class BenchProcess(string benchDll)
 {
     // Clouds hold still so a scene renders the same every time.
-    static readonly Dictionary<string, string> Pinned = new() { ["static-clouds"] = "1" };
+    const string PinnedSetting = "Totk.AnimateClouds=false";
 
     public static BenchProcess Locate(string projectDirectory)
     {
@@ -47,7 +47,9 @@ sealed class BenchProcess(string benchDll)
             yield return "--cache";
             yield return cache;
         }
-        var options = scene.Game == "totk" ? Pinned.Concat(scene.Options) : scene.Options;
+        var options = new Dictionary<string, string>(scene.Options);
+        if (scene.Game == "totk")
+            options["set"] = options.TryGetValue("set", out var own) ? $"{PinnedSetting};{own}" : PinnedSetting;
         foreach (var (name, value) in options)
         {
             yield return "--" + name;

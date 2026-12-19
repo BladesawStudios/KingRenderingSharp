@@ -6,4 +6,4 @@ namespace KingRenderingSharp.Core.Storage;
 /// <param name="SystemTextures">The sky and noise textures (<c>SunDisc.tex</c>).</param>
 /// <param name="Effects">The effect data: particle emitters, the field haze.</param>
 /// <param name="ProgramCache">A folder to keep linked program binaries in, or null for none.</param>
-public sealed record ContentStores(IContentFiles Shaders, IContentFiles DeferredMaterials, IContentFiles SystemTextures, IContentFiles Effects, string? ProgramCache);
+internal sealed record ContentStores(IContentFiles Shaders, IContentFiles DeferredMaterials, IContentFiles SystemTextures, IContentFiles Effects, string? ProgramCache);
