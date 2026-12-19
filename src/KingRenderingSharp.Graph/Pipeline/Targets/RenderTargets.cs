@@ -4,7 +4,7 @@ using KingRenderingSharp.Gpu;
 namespace KingRenderingSharp.Graph.Pipeline.Targets;
 
 /// <summary>Every size-dependent render target the deferred pipeline uses, plus the fixed-size shadow map.</summary>
-public sealed class RenderTargets : IDisposable
+internal sealed class RenderTargets : IDisposable
 {
     public const int BloomLevelCount = 4;
     public const int ShadowMapSize = ShadowTargets.MapSize, DefaultCascadeSize = ShadowTargets.DefaultCascadeSize, MaxCascades = ShadowTargets.MaxCascades;

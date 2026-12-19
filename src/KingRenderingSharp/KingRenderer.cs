@@ -38,16 +38,22 @@ public sealed class KingRenderer : IDisposable
     /// <summary>What a host can change about how this renderer draws; a change takes effect on the next frame.</summary>
     public RenderSettings Settings { get; }
 
-    public DeferredPipeline Pipeline { get; }
+    internal DeferredPipeline Pipeline { get; }
 
     /// <summary>The actors, instance batches and particle effects drawn.</summary>
     public KingScene Scene { get; }
 
-    public SceneView View { get; }
+    internal SceneView View { get; }
 
-    public ExternalTextures ExternalTextures { get; }
+    /// <summary>The texture coordinates to draw <see cref="Render"/>'s texture with, as (top-left, bottom-right); a view mode may flip it.</summary>
+    public (System.Numerics.Vector2 Uv0, System.Numerics.Vector2 Uv1) OutputUv => View.ImGuiUv;
 
-    public SharedTextures SharedTextures { get; }
+    /// <summary>Looks into the last frame: the buffers, timings and draw counts, for a tool that inspects it.</summary>
+    public RendererDiagnostics Diagnostics { get; }
+
+    internal ExternalTextures ExternalTextures { get; }
+
+    internal SharedTextures SharedTextures { get; }
 
     /// <summary>What only Tears of the Kingdom has; null for another game.</summary>
     public TotkFeatures? Totk { get; }
@@ -79,6 +85,7 @@ public sealed class KingRenderer : IDisposable
         {
             Pipeline = new DeferredPipeline(gl, _content.Stores, initialWidth, initialHeight, _runtime.Profile);
             View = new SceneView(gl, Pipeline);
+            Diagnostics = new RendererDiagnostics(this);
             ExternalTextures = new ExternalTextures(gl);
             SharedTextures = new SharedTextures(gl);
             SharedTextures.Residency = Pipeline.Drawer.Merged.Residency;
@@ -114,7 +121,7 @@ public sealed class KingRenderer : IDisposable
     /// <summary>Raised on the render thread at the start of a frame, with the groups of <see cref="Settings"/> changed since the last one; a change takes effect on that frame.</summary>
     public event Action<SettingsChange>? SettingsChanged;
 
-    public FrameRequest BuildRequest(Camera camera, float deltaSeconds)
+    internal FrameRequest BuildRequest(Camera camera, float deltaSeconds)
     {
         FrameId++;
         if (Settings.TakeChanges() is { Groups.Count: > 0 } change)

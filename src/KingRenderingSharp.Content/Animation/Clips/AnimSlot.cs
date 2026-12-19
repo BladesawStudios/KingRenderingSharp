@@ -1,7 +1,7 @@
 namespace KingRenderingSharp.Content.Animation.Clips;
 
 /// <summary>The playback state of a single animation</summary>
-public sealed class AnimSlot<T> where T : class, IAnimClip
+internal sealed class AnimSlot<T> where T : class, IAnimClip
 {
     public AnimSlot(T clip, bool stepped)
     {

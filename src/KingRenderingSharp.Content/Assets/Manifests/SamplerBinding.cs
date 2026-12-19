@@ -6,7 +6,7 @@ namespace KingRenderingSharp.Content.Assets.Manifests;
 /// One texture binding from a shape's <c>samplers</c>, <c>zonly_samplers</c> or <c>material_samplers</c> manifest list: a shader
 /// sampler unit joined through the material's sampler assignment to the exported texture file.
 /// </summary>
-public sealed class SamplerBinding
+internal sealed class SamplerBinding
 {
     [JsonPropertyName("unit")] public int Unit { get; set; }
     [JsonPropertyName("key")] public string Key { get; set; } = "";

@@ -7,7 +7,7 @@ namespace KingRenderingSharp.Content.Rendering;
 /// <summary>
 /// Wrapper class to register OpenGL debug callbacks
 /// </summary>
-public class GLDebug {
+internal class GLDebug {
     // The driver's notifications are too verbose for a log unless asked for.
     static bool ShowNotificationMessages => Environment.GetEnvironmentVariable("KRS_GLDEBUG_NOTIFICATIONS") == "1";
     

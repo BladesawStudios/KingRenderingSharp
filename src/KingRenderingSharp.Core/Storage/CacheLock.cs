@@ -6,7 +6,7 @@ namespace KingRenderingSharp.Core.Storage;
 /// all write the same files together. With it the first makes them and the rest wait, then find them current and do nothing. The operating system releases the file when the
 /// process holding it ends, however it ends, so a crashed preparer never leaves the lock held.
 /// </remarks>
-public sealed class CacheLock : IDisposable
+internal sealed class CacheLock : IDisposable
 {
     readonly FileStream _held;
 

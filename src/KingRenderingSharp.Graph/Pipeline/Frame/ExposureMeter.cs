@@ -5,7 +5,7 @@ using KingRenderingSharp.Graph.Pipeline.Targets;
 namespace KingRenderingSharp.Graph.Pipeline.Frame;
 
 /// <summary>Measures what exposure the CURRENT scene actually needs, instead of leaving it a guessed constant.</summary>
-public static class ExposureMeter
+internal static class ExposureMeter
 {
     public const float TargetGrey = 0.18f;
 

@@ -11,7 +11,7 @@ namespace KingRenderingSharp.Games.Totk.Atmosphere;
 /// The world data a frame is lit by that comes from the romfs rather than a model: the environment palettes, the sky and cloud
 /// postfx baseline, the final colour grade, and the sky LUT.
 /// </summary>
-public sealed class RenderEnvironment
+internal sealed class RenderEnvironment
 {
     public EnvPaletteLibrary Palettes { get; private set; } = EnvPaletteLibrary.Empty();
 

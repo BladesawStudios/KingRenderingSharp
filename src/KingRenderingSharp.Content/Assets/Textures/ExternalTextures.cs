@@ -3,7 +3,7 @@ using KingRenderingSharp.Gpu;
 namespace KingRenderingSharp.Content.Assets.Textures;
 
 /// <summary>Textures a host supplies by name instead of each model carrying its own - the terrain's material arrays above all.</summary>
-public sealed class ExternalTextures : IDisposable
+internal sealed class ExternalTextures : IDisposable
 {
     readonly GpuApi _gl;
     readonly Dictionary<string, LoadedTexture> _byName = new(StringComparer.Ordinal);

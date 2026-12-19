@@ -2,7 +2,7 @@ namespace KingRenderingSharp.Core.Storage;
 
 /// <summary>Named files of the content a renderer draws from, wherever they are kept: a folder, or an asset pack's entries.</summary>
 /// <remarks>A name is a plain file name (<c>terrain_prog2_extracted.frag</c>); what it means to a store is the store's own. A store that cannot give a file says so by <see cref="Exists"/>.</remarks>
-public interface IContentFiles
+internal interface IContentFiles
 {
     bool Exists(string name);
 
@@ -16,7 +16,7 @@ public interface IContentFiles
     string Stamp(string name);
 }
 
-public static class ContentFilesExtensions
+internal static class ContentFilesExtensions
 {
     public static string ReadText(this IContentFiles files, string name) => System.Text.Encoding.UTF8.GetString(files.ReadBytes(name));
 
@@ -24,7 +24,7 @@ public static class ContentFilesExtensions
 }
 
 /// <summary>The files of a folder. A folder that is not there holds no files.</summary>
-public sealed class FolderContentFiles(string directory) : IContentFiles
+internal sealed class FolderContentFiles(string directory) : IContentFiles
 {
     public string Directory { get; } = directory;
 

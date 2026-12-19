@@ -4,7 +4,7 @@ namespace KingRenderingSharp.Games.Totk.Atmosphere.Clouds;
 /// A weather cloud parameter that either holds <see cref="Base"/> or breathes between <see cref="Min"/> and <see cref="Max"/> on a sine whose
 /// phase advances by <see cref="SinSeedAdd"/> per frame (<c>FUN_7100b4bc00</c> in the game: <c>(sin(phase) + 1) / 2</c> between the two).
 /// </summary>
-public readonly record struct CloudWeatherValue(float Base, float Min, float Max, bool UseBase, float SinSeedAdd)
+internal readonly record struct CloudWeatherValue(float Base, float Min, float Max, bool UseBase, float SinSeedAdd)
 {
     // The game runs at 30 frames a second; the per-frame phase step is converted to seconds with it.
     const float FramesPerSecond = 30f;

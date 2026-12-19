@@ -35,7 +35,7 @@ static class ActorOptions
             string[] at = entry.Split('@');
             string[] part = at[0].Split('=');
             var slot = actor.LayerClip(part[0], part.Length > 1 ? float.Parse(part[1], CultureInfo.InvariantCulture) : 0f, at.Length > 1 ? at[1].Split('+') : null);
-            Console.WriteLine($"layering {part[0]} over the clip: {slot.Clip.BoneAnims.Count} bones");
+            Console.WriteLine($"layering {part[0]} over the clip: {slot.FrameCount} frames");
         }
     }
 

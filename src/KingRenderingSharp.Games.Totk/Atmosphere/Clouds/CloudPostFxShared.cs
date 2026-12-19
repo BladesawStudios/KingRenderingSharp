@@ -8,7 +8,7 @@ namespace KingRenderingSharp.Games.Totk.Atmosphere.Clouds;
 /// The real <c>agl::fx::Cloud</c> top-level "Cloud" object - settings shared by both layers (as opposed to <see
 /// cref="CloudPostFxLayer"/>'s per-layer settings).
 /// </summary>
-public sealed class CloudPostFxShared
+internal sealed class CloudPostFxShared
 {
     public bool IsEnable = true;
     public bool IsDrawReduceBuffer = true;

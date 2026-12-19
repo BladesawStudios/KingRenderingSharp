@@ -20,7 +20,7 @@ public sealed class LoadedModel : IDisposable
     public required Vector3 BoundsMin { get; init; }
     public required Vector3 BoundsMax { get; init; }
 
-    public SkeletonManifest? Skeleton { get; init; }
+    internal SkeletonManifest? Skeleton { get; init; }
 
     internal Sources.IModelSource Source { get; init; } = null!;
 
@@ -28,13 +28,13 @@ public sealed class LoadedModel : IDisposable
     public string Name => Source.Name;
 
     /// <summary>Reads one of the animations the model lists, whichever kind.</summary>
-    public SkeletalAnimManifest LoadSkeletalAnim(string name) => Source.SkeletalAnim(name);
+    internal SkeletalAnimManifest LoadSkeletalAnim(string name) => Source.SkeletalAnim(name);
 
-    public TexturePatternAnimManifest LoadTexturePatternAnim(string name) => Source.TexturePatternAnim(name);
+    internal TexturePatternAnimManifest LoadTexturePatternAnim(string name) => Source.TexturePatternAnim(name);
 
-    public MaterialAnimManifest LoadMaterialAnim(string name) => Source.MaterialAnim(name);
+    internal MaterialAnimManifest LoadMaterialAnim(string name) => Source.MaterialAnim(name);
 
-    public VisibilityAnimManifest LoadVisibilityAnim(string name) => Source.VisibilityAnim(name);
+    internal VisibilityAnimManifest LoadVisibilityAnim(string name) => Source.VisibilityAnim(name);
 
     public IReadOnlyList<string> AvailableAnims { get; init; } = [];
 
@@ -70,7 +70,7 @@ public sealed class LoadedModel : IDisposable
 
     // Holds material and texture pattern animations at the given frames, once, as an actor playing them would. For a model drawn only in instances, which has
     // no actor to play them; on the render thread, before the model's instances are added.
-    public void Dress(IReadOnlyList<(MaterialAnimManifest Clip, float Frame)> materials, IReadOnlyList<(TexturePatternAnimManifest Clip, float Frame)> patterns)
+    internal void Dress(IReadOnlyList<(MaterialAnimManifest Clip, float Frame)> materials, IReadOnlyList<(TexturePatternAnimManifest Clip, float Frame)> patterns)
     {
         if (patterns.Count > 0)
             TexturePatternPose.Apply(this, [.. patterns.Select(p => new TexturePatternPose.Playing(p.Clip, p.Frame))], Textures);

@@ -14,7 +14,7 @@ namespace KingRenderingSharp.Hosting.Views;
 /// An offscreen view of a scene: renders a <see cref="FrameRequest"/> through a <see cref="DeferredPipeline"/> into an RGBA8 texture the
 /// host displays. Every method needs the GL context current.
 /// </summary>
-public sealed class SceneView : IDisposable
+internal sealed class SceneView : IDisposable
 {
     readonly GpuApi _gl;
     readonly FrameProbe _probe = new();

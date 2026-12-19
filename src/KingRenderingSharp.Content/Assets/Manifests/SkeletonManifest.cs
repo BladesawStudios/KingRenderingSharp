@@ -9,7 +9,7 @@ namespace KingRenderingSharp.Content.Assets.Manifests;
 /// Deserialized <c>&lt;Model&gt;.skeleton.json</c>, everything needed to build the bone palette at bind pose or at a pose from a <see
 /// cref="SkeletalAnimManifest"/>.
 /// </summary>
-public sealed class SkeletonManifest
+internal sealed class SkeletonManifest
 {
     // The bind pose worked out once for the skeleton and shared; see SkeletonPose.SharedBindPoseWorld.
     [JsonIgnore] internal System.Numerics.Matrix4x4[]? SharedBindPose { get; set; }

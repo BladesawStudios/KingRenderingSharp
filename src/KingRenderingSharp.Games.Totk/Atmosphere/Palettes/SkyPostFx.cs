@@ -7,7 +7,7 @@ namespace KingRenderingSharp.Games.Totk.Atmosphere.Palettes;
 /// The <c>agl::pfx::Sky</c> config the game loads at runtime: <c>postfx/master_field.baglsky</c> inside
 /// <c>Env/GameScene.Nin_NX_NVN.genvb.zs</c> (a SARC of AAMP <c>.bagl*</c> files).
 /// </summary>
-public sealed class SkyPostFx
+internal sealed class SkyPostFx
 {
     public Vector3 RayleighScatteringCoeff = new(0.0041f, 0.0113f, 0.0284f);
     public float RayleighBaseHeight = 24f;

@@ -7,7 +7,7 @@ namespace KingRenderingSharp.Content.Animation.Clips;
 /// An animation curve to be applied to a bone.
 /// Only outputs to a single translation/rotation/scale component.
 /// </summary>
-public sealed class AnimCurveManifestEntry
+internal sealed class AnimCurveManifestEntry
 {
     // TODO: Make this an enum.
     /// <summary>

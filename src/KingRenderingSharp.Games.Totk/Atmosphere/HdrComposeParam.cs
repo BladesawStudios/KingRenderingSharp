@@ -8,7 +8,7 @@ namespace KingRenderingSharp.Games.Totk.Atmosphere;
 /// The game's <c>HdrComposeParam</c>, from <c>Pack/Bootup.Nin_NX_NVN.pack.zs</c>: the saturation the HDR compose applies to the dark end and to the bright end
 /// of the tonemapped image. The compose shader's <c>cParam.x</c> is the bottom and <c>cParam.y</c> the rise from it to the top.
 /// </summary>
-public sealed record HdrComposeParam(float SaturationBottom, float SaturationTop)
+internal sealed record HdrComposeParam(float SaturationBottom, float SaturationTop)
 {
     const string Entry = "Pack/Bootup.Nin_NX_NVN.pack.zs//System/GameGraphics/ModelSceneExtensionParam/Default.game__gfx__ModelSceneExtensionParam.bgyml";
 

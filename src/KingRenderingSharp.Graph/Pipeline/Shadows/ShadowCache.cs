@@ -4,7 +4,7 @@ using KingRenderingSharp.Graph.Pipeline.Targets;
 namespace KingRenderingSharp.Graph.Pipeline.Shadows;
 
 /// <summary>What the last shadow map was drawn from, so an unchanged scene can reuse it.</summary>
-public sealed class ShadowCache
+internal sealed class ShadowCache
 {
     internal Vector3? SunWorld;
     internal Vector4[][]? ModelRowsPerActor;

@@ -6,7 +6,7 @@ namespace KingRenderingSharp.Content.Packs;
 
 /// <summary>The game's grass programs, as the system pack of a cache holds them: for each kind of vegetation the decompiled vertex and fragment stage, and the default material block every program reads as its own.</summary>
 /// <remarks>The programs are the game's, as the translator wrote them; a host that draws grass spells them for its own context. A stage is the GLSL, the constants its control block bakes in, the slots of the uniform blocks it names and the names of its samplers by the translator's hex name for their slot.</remarks>
-public sealed class GrassPrograms
+internal sealed class GrassPrograms
 {
     /// <summary>The kinds of vegetation by name.</summary>
     public static readonly IReadOnlyList<string> Kinds =

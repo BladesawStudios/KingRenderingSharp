@@ -271,6 +271,15 @@ sky postfx's own `GroundColor` times the ambient scales, with no fitted scale or
 - **Preparer returns `PreparedActor`:** the packing process reads the clips from the romfs it prepared from and answers with `KRS_VARIATION` lines, so `IModelPreparer.PrepareAsync` hands a host the model and its clips without the GL thread touching the romfs. `KingScene.AddActor(actorName, modelName)`, which read the romfs on the GL thread, is gone. The variations are read from the plain romfs, not from mod layers.
 - **Construction time (phase 1's open item), TotK 337 ms, BotW 81 ms, warm cache:** TotK spends 143 ms loading the game's data (palettes, shots, post-fx, colour tables) before the GL work, 145 ms building the pipeline's programs and 36 ms on the sky bake; the shared content stores take 6 ms. BotW spends 56 ms on the pipeline. What a shared context could share is under 10 ms, so there is none: switching games is the cost of the other game's own data and programs.
 
+## Phase 5 results (2026-12-18)
+
+- Public types went from 153 to 92. What a host needs is public; what a signature of those drags in stays public only as far as the compiler requires (`LoadedShape`, `LoadedTexture`, `GpuMemory`, `InstanceShadowRuns`, `SceneEffects`, `EffectInstance`, `RomRecording`, `LayeredRom`, `BakeActor`). The target of under 50 is not met: a further cut needs those signatures changed, not more types hidden, and the settings groups cannot go (they are the property types of `RenderSettings`).
+- Hidden, with the control kept: the animation manifests, `AnimSlot` and `AnimChannel` (the actor has `ClipNames`, `PlayClip`, `StopClip`, `CurrentClip`, `ClipFrame`, `ClipPlaying`, `LayerClip` returning a `ClipLayer`, `HoldClip`, `PosedBones()` returning `ActorBone`s); `Pipeline`, `View`, `ExternalTextures`, `SharedTextures` and `BuildRequest` of the renderer (`renderer.Diagnostics` has the view mode, buffer reads, probes, pass times and draw counts, `OutputUv` the texture coordinates); the raw GL calls of `GpuApi` (a host that needs GL uses its own). `SceneFramingCalculator` and `ShadowCascadeLayout` stay public because a host that frames its own camera or sets its own cascades needs them.
+- Lost on purpose: handing the renderer a hand-built animation clip. If a host needs that, a clip type is added to the facade then; nothing hidden has to be made public again for it.
+- The bench no longer sees internals. Its GL probes (`--check-*`, `--bindless-limit`) are the new `KingRenderingSharp.GlChecks` project, which does; the bench uses `Silk.NET.OpenGL` itself where it needs raw GL.
+- All 28 scenes stayed byte-identical and the tests pass.
+- Not done: `ShadowFocus`, `ShadowCascades` and `ShadowSliceEnds` are still per-frame properties of the renderer, not choices in `ShadowSettings`. They work and are public; moving them means deciding how a non-scalar setting is described and saved as a preset, which I have not designed.
+
 ## Open items
 
 - **Does sharing a context help switching?** 370 ms is the whole cost today. Phase 1 reports how much of it the shared parts (program

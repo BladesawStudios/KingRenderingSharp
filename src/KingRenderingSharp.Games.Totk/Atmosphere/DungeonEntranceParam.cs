@@ -11,7 +11,7 @@ namespace KingRenderingSharp.Games.Totk.Atmosphere;
 /// before it writes it to the environment block. The fog is a colour with its strength in alpha, a damp, and the distances it starts and ends at. The entrance's pre-shading and
 /// resolve passes read the two lights from the environment block in place of the scene's ambient.
 /// </remarks>
-public sealed record DungeonEntranceParam(Vector3 SkyColor, Vector3 GroundColor, Vector4 FogColor, float FogDamp, float FogStart, float FogEnd)
+internal sealed record DungeonEntranceParam(Vector3 SkyColor, Vector3 GroundColor, Vector4 FogColor, float FogDamp, float FogStart, float FogEnd)
 {
     const string Entry = "Pack/Bootup.Nin_NX_NVN.pack.zs//System/GameGraphics/ModelSceneExtensionParam/Default.game__gfx__ModelSceneExtensionParam.bgyml";
 

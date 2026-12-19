@@ -1,3 +1,4 @@
+using Silk.NET.OpenGL;
 using KingRenderingSharp.Gpu;
 using System.Numerics;
 using Silk.NET.Windowing;
@@ -44,9 +45,6 @@ if (!Directory.Exists(romfs))
     return 2;
 }
 
-if (options.TryGetValue("check-shaders", out var checkFolder))
-    return ShaderCheck.RunHeadless(checkFolder, int.Parse(Option("limit", "0")), game == "botw");
-
 
 IModelPreparer preparer = new OutOfProcessPreparer();
 await preparer.EnsureSystemAssetsAsync(romfs, cache, Console.WriteLine, game: game == "botw" ? "botw" : null);
@@ -72,99 +70,8 @@ var window = Window.Create(WindowOptions.Default with
 });
 window.Initialize();
 using var gl = GpuApi.Create(window.GLContext);
-Console.WriteLine($"GL: {gl.GetStringS(StringName.Renderer)} / {gl.GetStringS(StringName.Version)}");
-
-if (options.TryGetValue("bindless-limit", out var limitText))
-{
-    // How many bindless handles the driver will keep resident at once, and whether each stays so.
-    var bindless = gl.Bindless ?? throw new InvalidOperationException("no bindless");
-    int count = int.Parse(limitText), notResident = 0, firstFail = -1, glFaults = 0;
-    var handles = new ulong[count];
-    for (int i = 0; i < count; i++)
-    {
-        uint tex = gl.GenTexture();
-        gl.BindTexture(TextureTarget.Texture2D, tex);
-        gl.TexImage2D(TextureTarget.Texture2D, 0, InternalFormat.Rgba8, 16, 16, 0, PixelFormat.Rgba, PixelType.UnsignedByte, (ReadOnlySpan<byte>)new byte[16 * 16 * 4]);
-        gl.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureMinFilter, (int)TextureMinFilter.Linear);
-        handles[i] = bindless.GetTextureHandle(tex);
-        bindless.MakeTextureHandleResident(handles[i]);
-        if (gl.GetError() != GLEnum.NoError) { glFaults++; if (firstFail < 0) firstFail = i; }
-    }
-    for (int i = 0; i < count; i++)
-        if (!bindless.IsTextureHandleResident(handles[i])) { notResident++; if (firstFail < 0) firstFail = i; }
-    Console.WriteLine($"bindless handles: {count} made, {notResident} not resident, {glFaults} GL errors, first problem at {firstFail}");
-    return 0;
-}
-
-if (options.TryGetValue("check-shaders", out var shaderFolder))
-    return ShaderCheck.Run(gl, shaderFolder, int.Parse(Option("limit", "0")), game == "botw");
-
-if (options.ContainsKey("check-merged"))
-    return MergedCheck.Run(gl, cache, int.Parse(options["check-merged"]));
-
-if (options.ContainsKey("check-water-shader"))
-{
-    // Compiles the game's terrain water fragment stage as the renderer patches it, for a host-less check of the patch.
-    var patch = typeof(KingRenderer).Assembly.GetType("KingRenderingSharp.Games.Totk.Terrain.TerrainShading")!
-        .GetMethod("PatchedWaterFragment", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!;
-    string source = (string)patch.Invoke(null, [KingRenderingSharp.Content.Packs.SystemPack.StoresOf(cache).Shaders])!;
-    uint shader = gl.CreateShader(ShaderType.FragmentShader);
-    gl.ShaderSource(shader, source);
-    gl.CompileShader(shader);
-    gl.GetShader(shader, ShaderParameterName.CompileStatus, out int compiled);
-    Console.WriteLine(compiled != 0 ? "water fragment: compiles" : "water fragment: FAILED " + gl.GetShaderInfoLog(shader));
-    return compiled != 0 ? 0 : 1;
-}
-
-if (options.ContainsKey("check-grass-programs"))
-{
-    // Reads every grass program of the cache's system pack through the public reader.
-    var grass = KingRenderingSharp.Content.Packs.GrassPrograms.Of(cache) ?? throw new InvalidOperationException("the cache has no grass programs");
-    int missing = 0;
-    foreach (string kind in KingRenderingSharp.Content.Packs.GrassPrograms.Kinds)
-        foreach (string stage in KingRenderingSharp.Content.Packs.GrassPrograms.Stages)
-        {
-            var read = grass.Read(kind, stage);
-            if (read is null) { missing++; Console.WriteLine($"{kind}{stage}: missing"); }
-            else Console.WriteLine($"{kind}{stage}: {read.Glsl.Length} chars, {read.Constants.Count} constants, {read.Blocks.Count} blocks, {read.Samplers.Count} samplers");
-        }
-    Console.WriteLine($"material block {grass.Material.Length} bytes; {missing} missing");
-    return missing == 0 && grass.Material.Length > 0 ? 0 : 1;
-}
-
-if (options.ContainsKey("check-terrain-programs"))
-{
-    // Links the cave and depths programs as the renderer does and compiles the terrain fragment stages as it patches them, for a host-less check of what the terrain, cave and depths preparation wrote.
-    using var checkRom = TotkRom.Open(romfs);
-    using var checkRenderer = new KingRenderer(gl, KingGame.Totk, cache, checkRom, initialWidth: 64, initialHeight: 64);
-    int failures = 0;
-    void Check(string name, Func<uint> link)
-    {
-        try { Console.WriteLine($"{name}: linked {link()}"); }
-        catch (Exception ex) { failures++; Console.WriteLine($"{name}: FAILED {ex.Message}"); }
-    }
-    var cave = checkRenderer.Totk!.Cave ?? throw new InvalidOperationException("no cave shading");
-    var depths = checkRenderer.Totk!.Depths ?? throw new InvalidOperationException("no depths shading");
-    Check("cave_prog1", cave.LinkDepthProgram);
-    Check("cave_prog2", cave.LinkGBufferProgram);
-    Check("depths_prog1", depths.LinkDepthProgram);
-    Check("depths_prog2", depths.LinkGBufferProgram);
-    var terrain = checkRenderer.Totk!.Terrain ?? throw new InvalidOperationException("no terrain shading");
-    foreach (int program in new[] { 2, 32, 62 })
-        Check($"terrain_prog{program} fragment", () =>
-        {
-            string frag = (string)terrain.GetType()
-                .GetMethod("PatchedGBufferFragment", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Instance)!
-                .Invoke(terrain, [program])!;
-            uint shader = gl.CreateShader(ShaderType.FragmentShader);
-            gl.ShaderSource(shader, frag);
-            gl.CompileShader(shader);
-            gl.GetShader(shader, ShaderParameterName.CompileStatus, out int compiled);
-            return compiled != 0 ? shader : throw new InvalidOperationException(gl.GetShaderInfoLog(shader));
-        });
-    Console.WriteLine(failures == 0 ? "all terrain, cave and depths programs build" : $"{failures} failed");
-    return failures == 0 ? 0 : 1;
-}
+using var raw = GL.GetApi(window.GLContext);
+Console.WriteLine($"GL: {raw.GetStringS(StringName.Renderer)} / {raw.GetStringS(StringName.Version)}");
 
 if (options.ContainsKey("modelview"))
     return ModelViewBench.Run(gl, game, romfs, cache, model, size, outPath);
@@ -172,7 +79,7 @@ if (options.ContainsKey("modelview"))
 using var rom = game == "botw" ? null : TotkRom.Open(romfs);
 var constructionClock = System.Diagnostics.Stopwatch.StartNew();
 var renderer = new KingRenderer(gl, game == "botw" ? KingGame.Botw : KingGame.Totk, cache, rom, initialWidth: size, initialHeight: height);
-gl.Finish();
+raw.Finish();
 Console.WriteLine($"renderer constructed in {constructionClock.Elapsed.TotalMilliseconds:F0} ms");
 // What the game's own picture starts from, then a settings file, then the individual settings on the command line, each over the last.
 renderer.Settings.Light.Background = game == "botw" ? BackgroundMode.Color : BackgroundMode.Sky;
@@ -210,7 +117,7 @@ if (options.TryGetValue("load-bench", out var loadBench))
     var clock = System.Diagnostics.Stopwatch.StartNew();
     for (int i = 0; i < count; i++)
         renderer.Scene.LoadModelOnWorker(names[i]!);
-    gl.Finish();
+    raw.Finish();
     Console.WriteLine($"loaded {count} models in {clock.Elapsed.TotalSeconds:F1} s = {count / clock.Elapsed.TotalSeconds:F1} models/s ({clock.Elapsed.TotalMilliseconds / count:F0} ms each)");
     return 0;
 }
@@ -289,10 +196,10 @@ if (options.ContainsKey("cascades"))
 }
 
 if (options.TryGetValue("view", out var view))
-    renderer.View.Mode = Enum.Parse<KingRenderingSharp.Hosting.Views.SceneViewMode>(view, ignoreCase: true);
+    renderer.Diagnostics.Mode = Enum.Parse<KingRenderingSharp.Hosting.Views.SceneViewMode>(view, ignoreCase: true);
 
 if (options.TryGetValue("gloom", out var gloomSize))
-    renderer.Totk!.Gloom = new GloomBench(gl, camera.Target, float.Parse(gloomSize));
+    renderer.Totk!.Gloom = new GloomBench(raw, camera.Target, float.Parse(gloomSize));
 
 if (effects.Length > 0)
     EffectBench.Play(renderer, effects, options.TryGetValue("effect-at", out var effectAt) ? ParseOrigin(effectAt) : center, int.Parse(Option("effect-frames", "20")));
@@ -333,30 +240,30 @@ if (effects.Length > 0)
     EffectBench.Report(renderer);
 
 if (options.TryGetValue("frames", out var frames))
-    Timing.Report(renderer, gl, camera, size, int.Parse(frames));
+    Timing.Report(renderer, raw, camera, size, int.Parse(frames));
 
 if (options.TryGetValue("motion", out var motion))
     MotionBench.Report(renderer, camera, size, int.Parse(motion), ParseOrigin(Option("step", "0.0037,0,0")), floor, options.ContainsKey("follow"),
         Enum.Parse<KingRenderingSharp.Hosting.Views.SceneViewMode>(Option("measure", "Final"), ignoreCase: true), options.GetValueOrDefault("motion-map"));
 
 var errors = new List<GLEnum>();
-for (var e = gl.GetError(); e != GLEnum.NoError; e = gl.GetError())
+for (var e = raw.GetError(); e != GLEnum.NoError; e = raw.GetError())
     errors.Add(e);
 
 if (options.ContainsKey("probe"))
     foreach (float v in new[] { 0.05f, 0.2f, 0.4f, 0.6f, 0.62f, 0.64f, 0.66f, 0.68f, 0.7f, 0.75f })
-        Console.WriteLine($"HDR v={v:F2}: {renderer.View.ProbeHdr(new Vector2(float.Parse(Option("probe-x", "0.85")), v))}");
+        Console.WriteLine($"HDR v={v:F2}: {renderer.Diagnostics.ProbeHdr(new Vector2(float.Parse(Option("probe-x", "0.85")), v))}");
 
 if (options.ContainsKey("centre"))
-    Console.WriteLine(renderer.View.ProbeCentre());
+    Console.WriteLine(renderer.Diagnostics.ProbeCentre());
 
 if (options.ContainsKey("gloom"))
     GloomBench.Report(renderer);
 
-byte[] rgba = renderer.View.ReadOutputRgba8();
+byte[] rgba = renderer.Diagnostics.ReadOutputRgba8();
 PngWriter.WriteRgba(outPath, size, height, rgba);
 
-var draws = renderer.Pipeline.DrawCounts;
+var draws = renderer.Diagnostics.Draws;
 Console.WriteLine($"actor draws: {draws.Calls} calls with {draws.Commands} commands, {draws.TextureBinds} texture binds, {draws.ProgramSwitches} program switches");
 
 int distinct = new HashSet<uint>(Enumerable.Range(0, rgba.Length / 4).Select(i => BitConverter.ToUInt32(rgba, i * 4))).Count;

@@ -4,7 +4,7 @@ using KingRenderingSharp.Gpu;
 namespace KingRenderingSharp.Content.Assets.Textures;
 
 /// <summary>Textures shared between models, counted by how many models hold each.</summary>
-public sealed class SharedTextures : IDisposable
+internal sealed class SharedTextures : IDisposable
 {
     readonly GpuApi _gl;
     readonly Dictionary<string, (LoadedTexture Texture, int Refs)> _byKey = new(StringComparer.Ordinal);

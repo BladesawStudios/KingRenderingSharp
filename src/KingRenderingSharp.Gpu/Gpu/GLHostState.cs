@@ -5,7 +5,7 @@ namespace KingRenderingSharp.Gpu;
 /// Puts the GL context into the default state the renderer was written against, and puts the host's own state back afterwards:
 /// <c>using (GLHostState.Enter(gl)) { ... render ... }</c>.
 /// </summary>
-public sealed class GLHostState : IDisposable
+internal sealed class GLHostState : IDisposable
 {
     public const int SavedBufferBindings = 16;
 

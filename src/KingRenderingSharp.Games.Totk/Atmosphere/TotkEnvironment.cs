@@ -13,7 +13,7 @@ namespace KingRenderingSharp.Games.Totk.Atmosphere;
 /// TotK's environment for one frame: the palette in effect plus the static sky and cloud settings that come with the
 /// game's data.
 /// </summary>
-public sealed class TotkEnvironment(
+internal sealed class TotkEnvironment(
     EnvPalette palette, SkyPostFx? skyPostFx = null, CloudPostFx? cloudPostFx = null,
     ITerrainHost? terrain = null,
     TotkEnvironmentSettings? settings = null, CloudWeather? cloudWeather = null, HdrComposeParam? hdrCompose = null, DungeonEntranceParam? dungeonEntrance = null,

@@ -11,6 +11,40 @@ public partial class RenderActor
     /// <summary>Turns and moves applied to named bones after the clips, every frame, and carried down to their children; a face's corner bones are moved so to change an expression.</summary>
     public Dictionary<string, BoneOffset> BoneOffsets { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>The names of the clips the model can play, for <see cref="PlayClip"/> and <see cref="LayerClip"/>.</summary>
+    public IReadOnlyList<string> ClipNames => Model.AvailableAnims;
+
+    /// <summary>The body clip now playing, or null.</summary>
+    public string? CurrentClip => Skeletal?.Name;
+
+    /// <summary>The frame of the body clip, which a host sets to hold it or step it; ignored without a clip.</summary>
+    public float ClipFrame
+    {
+        get => Skeletal?.Frame ?? 0f;
+        set => Skeletal?.Seek(value);
+    }
+
+    /// <summary>Whether the body clip advances with time.</summary>
+    public bool ClipPlaying
+    {
+        get => Skeletal?.Playing ?? false;
+        set { if (Skeletal is { } slot) slot.Playing = value; }
+    }
+
+    // The frame id the clip is evaluated under for a reading: one no drawn frame uses, so the cached pose a frame draws from is left alone.
+    const ulong ReadingFrame = ulong.MaxValue;
+
+    /// <summary>Where each bone of the actor's current pose is in the world, for placing a <see cref="BoneOffsets"/> entry or measuring a pose; null without a body clip.</summary>
+    public IReadOnlyList<ActorBone>? PosedBones()
+    {
+        if (Model.Skeleton?.Bones is not { } bones || EvaluatePosedSkeleton(0f, ReadingFrame) is not { } world)
+            return null;
+        return [.. bones.Select((bone, i) => new ActorBone(bone.Name, bone.ParentIndex >= 0 ? bones[bone.ParentIndex].Name : null, world[i].Translation))];
+    }
+
+    /// <summary>Stops the body clip, leaving the model in its bind pose.</summary>
+    public void StopClip() => StopSkeletal();
+
     /// <summary>Plays the model's clip of this name, matched without regard to case, from <paramref name="startSeconds"/> in.</summary>
     /// <exception cref="ArgumentException">The model has no such clip; the message lists the ones it has.</exception>
     public void PlayClip(string name, float startSeconds = 0f)
@@ -23,7 +57,7 @@ public partial class RenderActor
     }
 
     /// <summary>Holds a clip over the body clip at a frame, replacing only the bones it animates, or only those whose names start with one of <paramref name="bonePrefixes"/>.</summary>
-    public AnimSlot<SkeletalAnimManifest> LayerClip(string name, float frame, IReadOnlyList<string>? bonePrefixes = null)
+    public ClipLayer LayerClip(string name, float frame, IReadOnlyList<string>? bonePrefixes = null)
     {
         var clip = Model.LoadSkeletalAnim(name);
         if (bonePrefixes is { Count: > 0 })
@@ -39,7 +73,7 @@ public partial class RenderActor
         var slot = SkeletalLayers.Add(clip);
         slot.Playing = false;
         slot.Seek(frame);
-        return slot;
+        return new ClipLayer(slot);
     }
 
     /// <summary>Holds the model's texture pattern or material animation of this name at a frame.</summary>

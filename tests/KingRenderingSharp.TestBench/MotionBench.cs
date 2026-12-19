@@ -44,7 +44,7 @@ static class MotionBench
         byte[] Picture()
         {
             renderer.Render(camera, size, size, 1f / 60f);
-            return renderer.View.ReadOutputRgba8();
+            return renderer.Diagnostics.ReadOutputRgba8();
         }
 
         var characters = renderer.Scene.Actors.Except(floor).ToList();
@@ -69,7 +69,7 @@ static class MotionBench
         var onFloor = Covered(floor);
         onFloor.ExceptWith(onCharacters);
         // The pixels are found in the finished picture and compared in the buffer asked for.
-        renderer.View.Mode = measure;
+        renderer.Diagnostics.Mode = measure;
 
         var changes = new List<(int Characters, int Floor)>();
         // Every pixel that ever changed, red over the dimmed picture, to show where.

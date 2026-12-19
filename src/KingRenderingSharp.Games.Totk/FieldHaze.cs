@@ -1,7 +1,7 @@
 namespace KingRenderingSharp.Games.Totk;
 
 /// <summary>TotK's field haze: seven shells of sprites around the camera, each an emitter set of the game's <c>static</c> effect file.</summary>
-public static class FieldHaze
+internal static class FieldHaze
 {
     public const string File = "static";
 

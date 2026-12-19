@@ -10,7 +10,7 @@ namespace KingRenderingSharp.Content.Animation.Clips;
 /// (i.e. BFRES <c>_fts</c>, <c>_fcl</c>, or <c>_fsp</c>).
 /// This is deserialized from <c>&lt;Model&gt;.&lt;AnimName&gt;.matanim.json</c> in the cache.
 /// </summary>
-public sealed class MaterialAnimManifest : IAnimClip
+internal sealed class MaterialAnimManifest : IAnimClip
 {
     [JsonPropertyName("name")] public string Name { get; set; } = "";
     

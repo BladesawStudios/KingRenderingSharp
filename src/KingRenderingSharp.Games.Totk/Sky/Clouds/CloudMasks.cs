@@ -8,7 +8,7 @@ namespace KingRenderingSharp.Games.Totk.Sky.Clouds;
 /// The three masks the game registers in its cloud texture table, extracted from the romfs by the preparer, and the flat stand-in for the
 /// sky bake's scatter table. A missing mask degrades the cloud's shape instead of failing.
 /// </summary>
-public sealed class CloudMasks : IDisposable
+internal sealed class CloudMasks : IDisposable
 {
     public const int Count = 3;
 

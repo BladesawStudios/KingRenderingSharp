@@ -1,7 +1,7 @@
 namespace KingRenderingSharp.Core.Storage;
 
 /// <summary>A store made of others searched in turn, to which more can be added while it is in use: the first that holds a name gives it.</summary>
-public sealed class LayeredContentFiles(IContentFiles first) : IContentFiles
+internal sealed class LayeredContentFiles(IContentFiles first) : IContentFiles
 {
     readonly List<IContentFiles> _layers = [first];
     readonly object _gate = new();

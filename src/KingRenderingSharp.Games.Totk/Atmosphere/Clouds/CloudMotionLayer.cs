@@ -4,7 +4,7 @@ namespace KingRenderingSharp.Games.Totk.Atmosphere.Clouds;
 /// One <c>WorldMgr/PrequelPrCloud/00N.game__wm__PrequelPrCloud.bgyml</c>: what layer N of the cloud dome is made of and how the wind moves it. These
 /// override the layer's <c>CloudParamN</c> from <c>master_field.baglclwd</c>.
 /// </summary>
-public sealed class CloudMotionLayer
+internal sealed class CloudMotionLayer
 {
     public int BaseTextureNo { get; init; }
     public int BaseTextureNoBlend { get; init; } = 2;

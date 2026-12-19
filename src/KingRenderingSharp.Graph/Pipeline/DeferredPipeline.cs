@@ -12,7 +12,7 @@ using KingRenderingSharp.Content.Shaders;
 namespace KingRenderingSharp.Graph.Pipeline;
 
 /// <summary>Renders frames: owns the GL resources, render targets and shadow cache, and runs the stages its game profile defines.</summary>
-public sealed class DeferredPipeline : IDisposable
+internal sealed class DeferredPipeline : IDisposable
 {
     readonly GpuApi _gl;
     readonly ExposureProbe _exposure = new();

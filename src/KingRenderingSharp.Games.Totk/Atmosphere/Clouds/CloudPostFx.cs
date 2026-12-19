@@ -3,7 +3,7 @@ using System.Text.Json;
 namespace KingRenderingSharp.Games.Totk.Atmosphere.Clouds;
 
 /// <summary>The baseline of the three cloud layers from the sky post-effect file, and the parameters they share.</summary>
-public sealed class CloudPostFx
+internal sealed class CloudPostFx
 {
     public CloudPostFxShared Shared = CloudPostFxShared.Default;
 

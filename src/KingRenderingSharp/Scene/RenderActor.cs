@@ -57,29 +57,29 @@ public partial class RenderActor : IDisposable
 
     // Per-actor animation state.
 
-    public SkeletalAnimManifest? SkeletalClip { get; private set; }
-    public AnimSlot<SkeletalAnimManifest>? Skeletal { get; private set; }
-    public AnimChannel<MaterialAnimManifest> ShaderParam { get; } = new();
-    public AnimChannel<MaterialAnimManifest> TextureSrt { get; } = new();
-    public AnimChannel<TexturePatternAnimManifest> TexturePattern { get; } = new(stepped: true);
-    public AnimChannel<VisibilityAnimManifest> Visibility { get; } = new(stepped: true);
+    internal SkeletalAnimManifest? SkeletalClip { get; private set; }
+    internal AnimSlot<SkeletalAnimManifest>? Skeletal { get; private set; }
+    internal AnimChannel<MaterialAnimManifest> ShaderParam { get; } = new();
+    internal AnimChannel<MaterialAnimManifest> TextureSrt { get; } = new();
+    internal AnimChannel<TexturePatternAnimManifest> TexturePattern { get; } = new(stepped: true);
+    internal AnimChannel<VisibilityAnimManifest> Visibility { get; } = new(stepped: true);
 
-    public IEnumerable<AnimSlot<MaterialAnimManifest>> MaterialSlots => ShaderParam.Slots.Concat(TextureSrt.Slots);
+    internal IEnumerable<AnimSlot<MaterialAnimManifest>> MaterialSlots => ShaderParam.Slots.Concat(TextureSrt.Slots);
 
-    public void PlaySkeletal(SkeletalAnimManifest clip)
+    internal void PlaySkeletal(SkeletalAnimManifest clip)
     {
         SkeletalClip = clip;
         Skeletal = new AnimSlot<SkeletalAnimManifest>(clip, stepped: false);
     }
 
-    public void StopSkeletal()
+    internal void StopSkeletal()
     {
         SkeletalClip = null;
         Skeletal = null;
     }
 
     // Clips drawn over the skeletal clip in order, each replacing only the bones it animates, such as a face expression over a body clip.
-    public AnimChannel<SkeletalAnimManifest> SkeletalLayers { get; } = new();
+    internal AnimChannel<SkeletalAnimManifest> SkeletalLayers { get; } = new();
 
     public void ResetAnimations()
     {
@@ -108,7 +108,7 @@ public partial class RenderActor : IDisposable
 
     protected virtual void ModifyPose(Matrix4x4[] world, float deltaSeconds) { }
 
-    public void ApplyMaterialAnimations()
+    internal void ApplyMaterialAnimations()
     {
         if (Pose is { } pose)
         {
@@ -137,10 +137,10 @@ public partial class RenderActor : IDisposable
             MaterialAnimPose.Clear(Model);
     }
 
-    public ActorRenderInput ToRenderInput(float deltaSeconds, ulong frameId) =>
+    internal ActorRenderInput ToRenderInput(float deltaSeconds, ulong frameId) =>
         new(Model, TransformRows(), EvaluatePosedSkeleton(deltaSeconds, frameId), ShadowMap, this);
 
-    public static List<ActorRenderInput> BuildRenderInputs(IEnumerable<RenderActor> actors, float deltaSeconds, ulong frameId) =>
+    internal static List<ActorRenderInput> BuildRenderInputs(IEnumerable<RenderActor> actors, float deltaSeconds, ulong frameId) =>
         actors.Where(a => a.Visible).Select(a => a.ToRenderInput(deltaSeconds, frameId)).ToList();
 
     public static (Vector3 Center, float Radius) CombinedBounds(IEnumerable<RenderActor> actors)
@@ -164,7 +164,7 @@ public partial class RenderActor : IDisposable
     private ulong? _lastPosedFrameId;
     private Matrix4x4[]? _lastPosedResult;
 
-    public Matrix4x4[]? EvaluatePosedSkeleton(float dt, ulong frameId)
+    internal Matrix4x4[]? EvaluatePosedSkeleton(float dt, ulong frameId)
     {
         if (ExternalPose is { } external)
             return external;

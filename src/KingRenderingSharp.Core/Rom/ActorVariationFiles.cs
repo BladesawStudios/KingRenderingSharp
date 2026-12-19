@@ -3,7 +3,7 @@ using BymlSharp;
 namespace KingRenderingSharp.Core.Rom;
 
 /// <summary>Reads the model animations an actor's own files pick for it, from its model info and the colour variation it changes for an event.</summary>
-public static class ActorVariationFiles
+internal static class ActorVariationFiles
 {
     // An actor's look by its model info, then what it changes for an event, which wins where both name a sampler.
     static readonly string[] Files =

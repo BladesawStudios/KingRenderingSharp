@@ -8,7 +8,7 @@ using KingRenderingSharp.Content.Rendering.Settings;
 namespace KingRenderingSharp.Graph.Pipeline;
 
 /// <summary>Everything needed to render one frame.</summary>
-public sealed record FrameRequest(
+internal sealed record FrameRequest(
     Camera Camera, CommonSettings Settings, IFrameEnvironment Environment, IReadOnlyList<ActorRenderInput> Actors,
     (int ActorIndex, int ShapeIndex)? Highlight = null,
     IReadOnlyList<InstanceBatch>? Instances = null,
