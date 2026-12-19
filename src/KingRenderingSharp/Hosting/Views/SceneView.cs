@@ -6,6 +6,7 @@ using KingRenderingSharp.Graph.Pipeline.Shadows;
 using KingRenderingSharp.Graph.Pipeline.Targets;
 using KingRenderingSharp.Content.Rendering.Lighting;
 using KingRenderingSharp.Content.Rendering.Settings;
+using KingRenderingSharp.Content.Rendering.Settings;
 
 namespace KingRenderingSharp.Hosting.Views;
 

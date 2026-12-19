@@ -38,6 +38,7 @@ Content.Packs.SystemPack
 Content.Rendering.Cameras.Camera
 Content.Rendering.GLDebug
 Content.Rendering.Lighting.BackgroundMode
+Content.Rendering.Settings.AntiAliasingMode
 Content.Rendering.Settings.CameraSettings
 Content.Rendering.Settings.CommonSettings
 Content.Rendering.Settings.DebugSettings
@@ -136,7 +137,6 @@ Hosting.Preparers.OutOfProcessPreparer
 Hosting.Preparers.PrepareBatchRequest
 Hosting.Preparers.PrepareOutcome
 Hosting.Preparers.PrepareRequest
-Hosting.Views.AntiAliasingMode
 Hosting.Views.SceneView
 Hosting.Views.SceneViewMode
 KingGame
@@ -145,3 +145,4 @@ RenderSettings
 Scene.KingScene
 Scene.RenderActor
 SettingDescription
+SettingsChange

@@ -3,6 +3,7 @@ using KingRenderingSharp.Content.Animation.Posing;
 using KingRenderingSharp.Content.Assets;
 using KingRenderingSharp.Content.Rendering.Cameras;
 using KingRenderingSharp.Content.Rendering.Lighting;
+using KingRenderingSharp.Content.Rendering.Settings;
 using KingRenderingSharp.Core.Rom;
 using KingRenderingSharp.Core.Rom.Games;
 using KingRenderingSharp.Core.Storage;
@@ -29,7 +30,7 @@ public sealed class ModelView : IDisposable
     readonly List<ModelPart> _parts = [];
     PictureCopyPass? _copy;
     // What the last picture drawn was of, or null when the next one may differ from it by more than the camera and the pose.
-    (int Width, int Height, string? Material, ModelPart? Part, int Hidden, bool Supersample, int Settings)? _settled;
+    (int Width, int Height, string? Material, ModelPart? Part, int Hidden, int Settings)? _settled;
 
     ModelView(GpuApi gl, KingGame game, string romfs, CacheLayout cache, string model, ModelViewOptions options)
     {
@@ -41,6 +42,7 @@ public sealed class ModelView : IDisposable
             _renderer = new KingRenderer(gl, game, cache, _rom, initialWidth: 8, initialHeight: 8);
             _renderer.Settings.Light.Background = BackgroundMode.Transparent;
             _renderer.Settings.Debug.ShowGrid = false;
+            _renderer.Settings.Camera.AntiAliasing = AntiAliasingMode.Fxaa;
             foreach (var (name, loaded) in _renderer.Scene.LoadEachModel(model))
             {
                 var actor = new RenderActor { Model = loaded, ModelName = model, Name = name };
@@ -85,8 +87,6 @@ public sealed class ModelView : IDisposable
     /// <summary>What a host can change about how the preview draws; a change takes effect on the next picture.</summary>
     public RenderSettings Settings => _renderer.Settings;
 
-    // Draws at twice the size on each side and averages down, in place of the cheaper edge smoothing.
-    public bool Supersample { get; set; }
 
     /// <summary>Leaves these materials out of every part from now on.</summary>
     public void Hide(IEnumerable<string> materials)
@@ -113,7 +113,7 @@ public sealed class ModelView : IDisposable
     public void Draw(Camera camera, int width, int height, uint texture, string? onlyMaterial = null, ModelPart? onlyPart = null)
     {
         FitShadowsToModel();
-        var shown = (width, height, onlyMaterial, onlyPart, Parts.Sum(p => p.Version), Supersample, SettingsVersion);
+        var shown = (width, height, onlyMaterial, onlyPart, Parts.Sum(p => p.Version), SettingsVersion);
         bool settled = _settled == shown;
         // A picture that fails leaves the view unsettled.
         _settled = null;
@@ -173,7 +173,6 @@ public sealed class ModelView : IDisposable
     // Draws as many frames as the picture needs and returns the view holding it.
     SceneView DrawFrames(Camera camera, int width, int height, bool settled)
     {
-        _renderer.View.AntiAliasing = Supersample ? AntiAliasingMode.Supersample2x : AntiAliasingMode.Fxaa;
 
         // The sky bake, shadow cache and exposure probe settle over the first frames; after that a moved camera needs only one.
         for (int i = 0; i < (settled ? 1 : _options.FirstPictureFrames); i++)

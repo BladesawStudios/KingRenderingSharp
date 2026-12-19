@@ -31,6 +31,10 @@ public sealed class EnvPalette
         return new EnvPalette(Name, merged);
     }
 
+    // The overrides whose first part names no field this palette has, which a typo or another game's key would be.
+    public IEnumerable<string> UnknownKeys(IReadOnlyDictionary<string, object?> overrides) =>
+        overrides.Keys.Where(key => !_raw.ContainsKey(key.Split('.')[0]));
+
     // A dotted key such as Cloud1.ColorHilight reaches into a nested map, which is copied first so the palette it came from keeps its own.
     static void Set(Dictionary<string, object?> map, string[] path, object? value)
     {

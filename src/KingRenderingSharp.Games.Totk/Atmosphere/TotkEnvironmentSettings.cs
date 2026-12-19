@@ -74,19 +74,19 @@ public sealed class TotkEnvironmentSettings : SettingsGroup
     [Setting("Gloom", SettingOrigin.Game, "Composes the host's gloom into the G-buffer with the game's own programs, where the host supplies one.")]
     public bool UseGloom { get => _gloom; set => Set(ref _gloom, value); }
 
-    [Setting("Show sun", SettingOrigin.Game, "Draws the game's sun sprite in the sky.")]
+    [Setting("Show sun", SettingOrigin.User, "Draws the sun sprite in the sky.")]
     public bool ShowSun { get => _showSun; set => Set(ref _showSun, value); }
 
-    [Setting("Show moon", SettingOrigin.Game, "Draws the game's moon sprite in the sky.")]
+    [Setting("Show moon", SettingOrigin.User, "Draws the moon sprite in the sky.")]
     public bool ShowMoon { get => _showMoon; set => Set(ref _showMoon, value); }
 
-    [Setting("Moon phase", SettingOrigin.Game, "Which of the game's moon phase textures is drawn.", Min = 0, Max = 7)]
+    [Setting("Moon phase", SettingOrigin.User, "Which of the moon phase textures is drawn.", Min = 0, Max = 7)]
     public int MoonPhase { get => _moonPhase; set => Set(ref _moonPhase, value); }
 
-    [Setting("Sun radius", SettingOrigin.Game, "The sun sprite's angular radius in degrees (the game's sun size).", Min = 0, Max = 20)]
+    [Setting("Sun radius", SettingOrigin.User, "The sun sprite's angular radius in degrees.", Min = 0, Max = 20)]
     public float SunAngularRadiusDegrees { get => _sunRadius; set => Set(ref _sunRadius, value); }
 
-    [Setting("Moon radius", SettingOrigin.Game, "The moon sprite's angular radius in degrees (the game's moon size).", Min = 0, Max = 20)]
+    [Setting("Moon radius", SettingOrigin.User, "The moon sprite's angular radius in degrees.", Min = 0, Max = 20)]
     public float MoonAngularRadiusDegrees { get => _moonRadius; set => Set(ref _moonRadius, value); }
 
     [Setting("Sun sprite intensity", SettingOrigin.User, "Scales the sun sprite's brightness; 1 is the game's.", Min = 0, Max = 16)]

@@ -111,4 +111,15 @@ public class SettingsTests
         Assert.Equal(1f, settings.Totk!.CloudBrightness);
         Assert.Equal(0f, settings.Totk.SkyHorizonHaze);
     }
+
+    [Fact]
+    public void ChangesNameTheGroupsThatMovedSinceTheLastFrame()
+    {
+        var settings = Both();
+        Assert.Equal(settings.AllGroups.Count(), settings.TakeChanges().Groups.Count);
+        Assert.Empty(settings.TakeChanges().Groups);
+        settings.Post.Saturation = 0.5f;
+        settings.Totk!.PaletteOverrides.SetFloat("BloomIntensity", 2f);
+        Assert.Equal(["Post", "Totk"], settings.TakeChanges().Groups);
+    }
 }

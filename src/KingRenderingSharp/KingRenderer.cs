@@ -111,9 +111,14 @@ public sealed class KingRenderer : IDisposable
         return (center, radius);
     }
 
+    /// <summary>Raised on the render thread at the start of a frame, with the groups of <see cref="Settings"/> changed since the last one; a change takes effect on that frame.</summary>
+    public event Action<SettingsChange>? SettingsChanged;
+
     public FrameRequest BuildRequest(Camera camera, float deltaSeconds)
     {
         FrameId++;
+        if (Settings.TakeChanges() is { Groups.Count: > 0 } change)
+            SettingsChanged?.Invoke(change);
         foreach (var actor in Scene.Actors)
             actor.ApplyMaterialAnimations();
         var inputs = RenderActor.BuildRenderInputs(Scene.Actors, deltaSeconds, FrameId);
@@ -133,6 +138,7 @@ public sealed class KingRenderer : IDisposable
 
         using var _ = GLHostState.Enter(_gl);
         var request = BuildRequest(camera, deltaSeconds);
+        View.AntiAliasing = Settings.Camera.AntiAliasing;
         View.Render(request, width, height);
         return View.OutputTexture;
     }

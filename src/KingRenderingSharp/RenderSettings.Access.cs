@@ -118,4 +118,20 @@ public sealed partial class RenderSettings
                 Totk.PaletteOverrides.Put(key, value);
         }
     }
+
+    readonly Dictionary<string, int> _seen = [];
+
+    /// <summary>The groups whose version differs from the last call's, and remembers the versions now.</summary>
+    internal SettingsChange TakeChanges()
+    {
+        var changed = new List<string>();
+        foreach (var (name, group) in AllGroups)
+            if (!_seen.TryGetValue(name, out int version) || version != group.Version)
+            {
+                changed.Add(name);
+                _seen[name] = group.Version;
+            }
+
+        return new SettingsChange(changed);
+    }
 }
