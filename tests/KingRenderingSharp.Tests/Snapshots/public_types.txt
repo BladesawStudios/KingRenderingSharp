@@ -55,6 +55,7 @@ Core.Imaging.PngReader
 Core.Imaging.PngWriter
 Core.Logging.Log
 Core.Logging.LogLevel
+Core.Rom.ActorVariationFiles
 Core.Rom.Games.BotwRom
 Core.Rom.Games.TotkRom
 Core.Rom.IRomAccess

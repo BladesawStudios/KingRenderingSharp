@@ -19,15 +19,13 @@ public sealed class KingScene : IDisposable
     readonly ModelFactory _models;
     readonly List<RenderActor> _actors = [];
     readonly List<InstanceBatch> _instances = [];
-    readonly Func<string, string, PreparedActor>? _variations;
 
-    internal KingScene(GpuApi gl, DeferredPipeline pipeline, ModelFactory models, SceneEffects effects, Func<string, string, PreparedActor>? variations)
+    internal KingScene(GpuApi gl, DeferredPipeline pipeline, ModelFactory models, SceneEffects effects)
     {
         _gl = gl;
         _pipeline = pipeline;
         _models = models;
         Effects = effects;
-        _variations = variations;
     }
 
     /// <summary>The particle effects playing in the scene.</summary>
@@ -61,8 +59,6 @@ public sealed class KingScene : IDisposable
         return actor;
     }
 
-    /// <summary>Adds an actor by its name and the model it was prepared as, with the variations its files pick; a renderer made without a romfs adds it plain.</summary>
-    public RenderActor AddActor(string actorName, string modelName) => AddActor(_variations?.Invoke(actorName, modelName) ?? new PreparedActor(actorName, modelName, []));
 
     public void AddActor(RenderActor actor)
     {

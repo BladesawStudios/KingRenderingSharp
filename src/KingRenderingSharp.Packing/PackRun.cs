@@ -6,7 +6,7 @@ namespace KingRenderingSharp.Packing;
 /// <summary>Runs the pack preparer for one model or a list of them and reports in the preparer protocol.</summary>
 sealed class PackRun(string romfs, CacheLayout cache, bool animations, bool force, IReadOnlyList<string>? layers = null)
 {
-    const string ResultPrefix = "KRS_RESULT ";
+    const string ResultPrefix = "KRS_RESULT ", VariationPrefix = "KRS_VARIATION ";
     readonly object _output = new();
 
     void Say(string line)
@@ -23,8 +23,10 @@ sealed class PackRun(string romfs, CacheLayout cache, bool animations, bool forc
     {
         try
         {
-            string model = Prepare(name, animationPacks, Say, modelFile: modelFile);
+            string model = Prepare(name, animationPacks, Say, out string? actor, modelFile: modelFile);
             Say(ResultPrefix + model);
+            foreach (var (clip, frame) in actor is null ? [] : Variations(actor))
+                Say($"{VariationPrefix}{clip}\t{frame.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
             return 0;
         }
         catch (Exception exception)
@@ -54,7 +56,7 @@ sealed class PackRun(string romfs, CacheLayout cache, bool animations, bool forc
             Say("KRS_BEGIN " + entry.Name);
             try
             {
-                string model = Prepare(entry.Name, entry.Packs, null, entry.Animated);
+                string model = Prepare(entry.Name, entry.Packs, null, out _, entry.Animated);
                 Say($"KRS_DONE {entry.Name}\t{model}");
             }
             catch (Exception exception)
@@ -65,9 +67,9 @@ sealed class PackRun(string romfs, CacheLayout cache, bool animations, bool forc
         return 0;
     }
 
-    string Prepare(string name, IReadOnlyList<string> animationPacks, Action<string>? log, bool animatedAnyway = false, string? modelFile = null)
+    string Prepare(string name, IReadOnlyList<string> animationPacks, Action<string>? log, out string? actorName, bool animatedAnyway = false, string? modelFile = null)
     {
-        string? actorName = null;
+        actorName = null;
         // A name that is an actor's resolves to its model, with the animation archives its pack lists unless the caller named some; a model name resolves to itself.
         using (RomfsFiles files = new(romfs, layers))
         {
@@ -100,6 +102,13 @@ sealed class PackRun(string romfs, CacheLayout cache, bool animations, bool forc
 
         log?.Invoke($"[prepare] {prepared.Name}: {prepared.Shapes} shapes, {prepared.Programs} programs, {prepared.Textures} textures, {prepared.Animations} animations");
         return prepared.Name;
+    }
+
+    // The clips the actor's own files hold, read from the romfs the model was prepared from, for the host to hold when it adds the actor.
+    List<(string Clip, float Frame)> Variations(string actor)
+    {
+        using var rom = KingRenderingSharp.Core.Rom.Games.TotkRom.Open(romfs);
+        return KingRenderingSharp.Core.Rom.ActorVariationFiles.ClipsOf(rom, actor);
     }
 
     // What the mod layers were when a model was prepared: their folders and the newest write time of the files that reach a model, so a changed mod is prepared again.

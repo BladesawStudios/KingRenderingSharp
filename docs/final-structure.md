@@ -265,6 +265,12 @@ sky postfx's own `GroundColor` times the ambient scales, with no fitted scale or
 - All 28 scenes stayed byte-identical, `face_bones` and `held_variation` included.
 - Not done: the out-of-process preparer still returns a model name, so a host that must keep the romfs off the GL thread calls `ActorVariations.Prepare` itself on its own thread; the `$parent` TODO is still open, because I have not seen what a file with a parent looks like.
 
+## Closing the leftovers (2026-12-18)
+
+- **`$parent`:** a ModelInfo or EventColorVariationParam file that leaves out `ModelVariationAnims` names `Work/Component/<Dir>/<Parent>.<kind>.gyml` as `$parent`, and the parent's file is packed with the parent actor (111 of 11,568 files, mostly `Armor_*_Lower` and `_Upper` inheriting from `_Head`). `ActorVariationFiles` (Core) follows it, a file's own list winning. A test on the real romfs (`KRS_TOTK_ROMFS`) checks that `Armor_001_Lower` gets `Armor_001_Head`'s clips.
+- **Preparer returns `PreparedActor`:** the packing process reads the clips from the romfs it prepared from and answers with `KRS_VARIATION` lines, so `IModelPreparer.PrepareAsync` hands a host the model and its clips without the GL thread touching the romfs. `KingScene.AddActor(actorName, modelName)`, which read the romfs on the GL thread, is gone. The variations are read from the plain romfs, not from mod layers.
+- **Construction time (phase 1's open item), TotK 337 ms, BotW 81 ms, warm cache:** TotK spends 143 ms loading the game's data (palettes, shots, post-fx, colour tables) before the GL work, 145 ms building the pipeline's programs and 36 ms on the sky bake; the shared content stores take 6 ms. BotW spends 56 ms on the pipeline. What a shared context could share is under 10 ms, so there is none: switching games is the cost of the other game's own data and programs.
+
 ## Open items
 
 - **Does sharing a context help switching?** 370 ms is the whole cost today. Phase 1 reports how much of it the shared parts (program

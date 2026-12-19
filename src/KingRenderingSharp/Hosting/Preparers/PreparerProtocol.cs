@@ -6,6 +6,7 @@ namespace KingRenderingSharp.Hosting.Preparers;
 static class PreparerProtocol
 {
     public const string ResultPrefix = "KRS_RESULT ";
+    public const string VariationPrefix = "KRS_VARIATION ";
     public const string BeginPrefix = "KRS_BEGIN ";
     public const string DonePrefix = "KRS_DONE ";
     public const string FailPrefix = "KRS_FAIL ";

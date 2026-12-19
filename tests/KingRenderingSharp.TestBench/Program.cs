@@ -50,15 +50,16 @@ if (options.TryGetValue("check-shaders", out var checkFolder))
 
 IModelPreparer preparer = new OutOfProcessPreparer();
 await preparer.EnsureSystemAssetsAsync(romfs, cache, Console.WriteLine, game: game == "botw" ? "botw" : null);
-string model = await preparer.PrepareAsync(new PrepareRequest(romfs, actorName, cache, Force: options.ContainsKey("force"), Game: game == "botw" ? "botw" : null), Console.WriteLine);
+var prepared = await preparer.PrepareAsync(new PrepareRequest(romfs, actorName, cache, Force: options.ContainsKey("force"), Game: game == "botw" ? "botw" : null), Console.WriteLine);
+string model = prepared.ModelName;
 var mixModels = new List<string>();
 if (options.TryGetValue("mix", out var mixNames))
     foreach (string name in mixNames.Split(',', StringSplitOptions.RemoveEmptyEntries))
-        mixModels.Add(await preparer.PrepareAsync(new PrepareRequest(romfs, name, cache), Console.WriteLine));
+        mixModels.Add((await preparer.PrepareAsync(new PrepareRequest(romfs, name, cache), Console.WriteLine)).ModelName);
 string? behindModel = options.TryGetValue("behind", out var behindActor)
-    ? await preparer.PrepareAsync(new PrepareRequest(romfs, behindActor, cache), Console.WriteLine) : null;
+    ? (await preparer.PrepareAsync(new PrepareRequest(romfs, behindActor, cache), Console.WriteLine)).ModelName : null;
 string? floorModel = options.TryGetValue("floor", out var floorName)
-    ? await preparer.PrepareAsync(new PrepareRequest(romfs, floorName, cache), Console.WriteLine) : null;
+    ? (await preparer.PrepareAsync(new PrepareRequest(romfs, floorName, cache), Console.WriteLine)).ModelName : null;
 Console.WriteLine($"prepared: {model}");
 var effects = EffectBench.Parse(Option("effect", ""));
 await EffectBench.PrepareAsync(romfs, cache, effects);
@@ -180,7 +181,7 @@ SettingsOptions.Apply(renderer.Settings, options);
 int instanceCount = int.Parse(Option("instances", "0"));
 if (instanceCount == 0 && mixModels.Count == 0)
 {
-    var actor = Option("variations", "1") != "0" ? renderer.Scene.AddActor(actorName, model) : renderer.Scene.AddActor(model);
+    var actor = renderer.Scene.AddActor(Option("variations", "1") != "0" ? prepared : prepared with { Variations = [] });
     // The actor's yaw, pitch and roll in degrees about its centre, as a weapon is stood up on its point.
     if (options.TryGetValue("turn", out var turn) && turn.Split(',').Select(float.Parse).ToArray() is [var yawTurn, var pitchTurn, var rollTurn])
         (actor.Yaw, actor.Pitch, actor.Roll) = (float.DegreesToRadians(yawTurn), float.DegreesToRadians(pitchTurn), float.DegreesToRadians(rollTurn));

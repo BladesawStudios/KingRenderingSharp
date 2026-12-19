@@ -83,7 +83,7 @@ public sealed class KingRenderer : IDisposable
             SharedTextures = new SharedTextures(gl);
             SharedTextures.Residency = Pipeline.Drawer.Merged.Residency;
             _models = new ModelFactory(gl, Pipeline.Programs, _content, ExternalTextures, SharedTextures, _runtime, Pipeline.Drawer.Merged, Settings);
-            Scene = new KingScene(gl, Pipeline, _models, effects, rom is null ? null : (actor, model) => ActorVariations.Prepare(rom, actor, model));
+            Scene = new KingScene(gl, Pipeline, _models, effects);
             _runtime.Prepare(Pipeline, Settings);
         }
 
