@@ -50,15 +50,13 @@ internal static class BakeExporter
 
     static void WritePack(string path, RomfsFiles files, Action<AssetContext> import)
     {
-        string temporary = path + ".tmp";
-        using (FileStream output = File.Create(temporary))
+        AtomicFile.Write(path, temporary =>
         {
+            using FileStream output = File.Create(temporary);
             PackWriter writer = new(output);
             import(new AssetContext(writer, files, ShaderArchiveSet.Empty, new Dictionary<ulong, string>(), TextureStorage.Linear));
             writer.Finish();
-        }
-
-        File.Move(temporary, path, true);
+        });
     }
 
     static HashSet<string> HeldTiles(string folder)

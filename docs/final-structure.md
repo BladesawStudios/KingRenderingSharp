@@ -1,7 +1,6 @@
 # Final structure
 
-The design that [restructure-plan.md](restructure-plan.md) builds toward, after going through its implications. Where the two differ, this
-document wins. Nothing here is built yet.
+The design the public API is being settled toward. Nothing here is built yet.
 
 ## Decisions
 
@@ -216,7 +215,7 @@ Machine: RTX 5070, driver 610.88, 640 px, Release.
 - **Renderer construction:** 365-375 ms for TotK with the program cache warm (`renderer constructed in` in the bench output). This is the
   cost of switching to a TotK renderer today.
 - Baselines are in `C:/Users/dylan/krs-regression/golden-a` (per machine, not committed). Command lines for the showcase and the cutscene
-  matches are the `scenes.json` entries and the command in `cutscene-match.md`.
+  matches are the `scenes.json` entries.
 
 ## Phase 0b results (2026-12-18)
 

@@ -15,10 +15,10 @@ static class SystemSealer
             (SystemPack.ShadersStore, layout.Shaders), (SystemPack.DeferredMaterialsStore, layout.DeferredMaterials),
             (SystemPack.SystemTexturesStore, layout.SystemTextures), (SystemPack.EffectsStore, layout.Effects), (SystemPack.GrassStore, layout.GrassShaders),
         ];
-        string temporary = layout.SystemPack + ".tmp";
         int files = 0;
-        using (FileStream output = File.Create(temporary))
+        AtomicFile.Write(layout.SystemPack, temporary =>
         {
+            using FileStream output = File.Create(temporary);
             PackWriter writer = new(output);
             foreach ((string store, string folder) in stores)
             {
@@ -32,9 +32,7 @@ static class SystemSealer
             }
 
             writer.Finish();
-        }
-
-        File.Move(temporary, layout.SystemPack, true);
+        });
         log($"{files} system files sealed into {layout.SystemPack}");
         return 0;
     }

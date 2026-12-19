@@ -12,5 +12,4 @@ internal sealed record StageServices(
     GLResourceCache Resources,
     ShaderProgramCache Programs,
     ShapeDrawer Drawer,
-    ExposureProbe Exposure,
     AssetDirectories Directories);

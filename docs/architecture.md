@@ -56,7 +56,7 @@ screen-space lighting, pass-ID mask, sky, resolve, grid, known material fixes, f
 measurement, lens flare, tonemap, highlight.
 
 Stages that use nothing game-specific (`FrameSetupStage`, `ScreenSpaceLightingStage`, `GridStage`,
-`ForwardStage`, `ExposureMeasureStage`, `HighlightStage`) live in
+`ForwardStage`, `HighlightStage`) live in
 `KingRenderingSharp.Graph/Pipeline/Frame` and can be reused as they are.
 
 ## Adding a game
@@ -114,5 +114,3 @@ dotnet run --project tests/KingRenderingSharp.TestBench -- --game totk --romfs <
 
 `tests/KingRenderingSharp.RenderRegression` runs the test bench over a fixed set of scenes and compares each render with a baseline recorded on the same
 machine; see its README.
-
-What is known about the games' renderers is in [game-research.md](game-research.md).

@@ -75,7 +75,6 @@ internal sealed class TotkFrameGraph : IFrameGraph, IDeferredDebug
             new ForwardSkyStage(forwardInputs, gamePreShading),
             new ForwardStage(services, forward),
             new SnapshotStage(1),
-            new ExposureMeasureStage(services),
             Own(new LensFlareStage(services)),
             new SnapshotStage(2),
             Own(new TonemapStage(services)),
