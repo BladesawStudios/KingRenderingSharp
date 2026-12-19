@@ -9,6 +9,7 @@ public sealed class LightSettings : SettingsGroup
     BackgroundMode _background = BackgroundMode.Color;
     Vector3 _backgroundColor = new(0.000075f, 0.00008f, 0.0001f);
     float _sunElevation = 0.6f, _sunAzimuth, _ambientScale = 1f, _midScale = 1f, _highlightScale = 1f, _emissionScale = 1f, _defaultBakeStrength = 1f;
+    bool _characterLocalLightMask = true;
 
     [Setting("Background", SettingOrigin.User, "What is behind the models: the game's sky, a flat colour, or nothing for a picture with transparency.")]
     public BackgroundMode Background { get => _background; set => Set(ref _background, value); }
@@ -36,4 +37,7 @@ public sealed class LightSettings : SettingsGroup
 
     [Setting("Default bake strength", SettingOrigin.Game, "The share of baked lighting a static object with none of its own gets, 0 to 1; the game's is 1 (the object-bake default of its scene material).", Min = 0, Max = 1)]
     public float DefaultBakeStrength { get => _defaultBakeStrength; set => Set(ref _defaultBakeStrength, value); }
+
+    [Setting("Character local-light mask", SettingOrigin.Game, "On, a character keeps its toon edge term only where a local light falls, as the game does; off, it keeps it everywhere, as a lit cutscene face does.")]
+    public bool CharacterLocalLightMask { get => _characterLocalLightMask; set => Set(ref _characterLocalLightMask, value); }
 }

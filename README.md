@@ -6,7 +6,7 @@
 
 [Use it](#using-it-from-a-tool) · [Architecture](docs/architecture.md) · [Build](#building)
 
-<img src="docs/images/hero.webp" alt="Prerender from TotK on the left, KingRenderingSharp on the right." width="900">
+<img src="docs/images/hero.gif" alt="A TotK cutscene prerender on the left; on the right, KingRenderingSharp stepping through its render passes to the same picture." width="900">
 
 <sub>Prerender from TotK on the left, KingRenderingSharp on the right.</sub>
 

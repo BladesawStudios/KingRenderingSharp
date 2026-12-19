@@ -106,7 +106,8 @@ internal sealed class GamePreShading(StageServices services, DeferredScene scene
         _shadowFade.Run(resources, targets, frame.Camera.NearPlane, frame.Camera.FarPlane);
         _characterFinish.Run(resources, frame);
         // The game's preshading_filter then keeps the characters' toon edge term only where a local light falls.
-        if (CharacterPassIds() is { Count: > 0 } characterPasses)
+        // TODO: KRS draws no local lights, so the light pre-pass is black and the mask zeroes every character; Light.CharacterLocalLightMask turns it off for scenes that are lit by them.
+        if (frame.Settings.Light.CharacterLocalLightMask && CharacterPassIds() is { Count: > 0 } characterPasses)
             _localLightMask.Run(resources, targets, characterPasses, LightPrepassThreshold(sceneMaterial));
         _dilate.Run(resources, targets);
         _textures.Unbind();
