@@ -1,118 +1,68 @@
 # Architecture
 
-The renderer is split into a game-neutral core and one profile per game. A profile knows how its
-game's shaders want to be fed; the core knows how to draw a frame.
+The renderer has a game-neutral core and one profile per game. A profile knows how its game's shaders want to be fed, and the core knows how to draw a frame.
 
-Dependencies point one way: each layer is a project that references only the layers below it, so a violation does not compile. `PublicApiTests` pins the types a host can see; everything else is internal to the layers (they share it through `build/KingRenderingSharp.Layer.props`).
+## Layers
 
-| Layer | Project | Namespaces | What it is |
-| --- | --- | --- | --- |
-| 0 | `KingRenderingSharp.Core` | `Core.Storage`, `Core.Rom`, `Core.Imaging`, `Core.Logging` | the cache layout, ROM access, image export and the log; nothing here knows about rendering |
-| 1 | `KingRenderingSharp.Gpu` | `Gpu` | GL helpers: program building, uniform and texture helpers, the host's GL state, GPU matrix layout, draw statistics |
-| 2 | `KingRenderingSharp.Content` | `Content.Rendering`, `Content.Animation`, `Content.Graphics`, `Content.Shaders`, `Content.Assets` | camera and lighting state, clips, curve evaluation and posing, the game-neutral contracts and uniform block writer, the shader program cache, prepared-model loading |
-| 3 | `KingRenderingSharp.Graph` | `Graph.Pipeline`, `Graph.Debug` | the pipeline, its targets, resources, drawing and the passes any game can use |
-| 4 | `KingRenderingSharp.Effects` | `Effects` | particle effects: reads effect packs and plays them through PtclSharp in the forward pass |
-| 4 | `KingRenderingSharp.Games.Botw`, `KingRenderingSharp.Games.Totk` | `Games.Botw`, `Games.Totk` | everything specific to one game; the two do not reference each other |
-| 5 | `KingRenderingSharp` | `Scene`, `Hosting`, root | `RenderActor`, views, background loading, the model preparers and `KingRenderer` |
+Each layer is a project that references only the layers below it, so a violation doesn't compile. Internals are shared between layers through `build/KingRenderingSharp.Layer.props`, and `PublicApiTests` pins the types a host can see.
 
-Each layer project keeps its own shaders under its `Glsl/`, one file each, embedded: `Pipeline/` in Graph, `Totk/` and `Botw/` in their game projects.
+| Layer | Project | What it is |
+| --- | --- | --- |
+| 0 | `Core` | cache layout, ROM access, image export, the log |
+| 1 | `Gpu` | GL calls and state, program building, GPU matrix layout |
+| 2 | `Content` | camera and lighting state, animation, uniform block writer, shader program cache, model loading |
+| 3 | `Graph` | the pipeline, render targets, drawing and the passes any game can use |
+| 4 | `Effects` | particle effects, played through PtclSharp |
+| 4 | `Games.Botw`, `Games.Totk` | everything specific to one game; they don't reference each other |
+| 5 | `KingRenderingSharp` | `KingRenderer`, `RenderActor`, views, background loading and the model preparers |
 
+Only `Gpu` references Silk.NET.OpenGL, so every GL call goes through `GpuApi`. Its calls and enums are generated. When code needs one that isn't there, add it and run:
 
-## GL stays in `Gpu`
+```bash
+dotnet run --project tools/GpuApiGenerator -- <repo root> src/KingRenderingSharp.Gpu/Gpu/Api
+```
 
-Only `KingRenderingSharp.Gpu` references Silk.NET.OpenGL (its compile assets do not flow to other projects), so a pass cannot reach the driver any other way than `GpuApi`. `GpuApi` has the GL calls the renderer makes, under the same names, with its own enums (`Gpu/Api/GpuApi.Generated.cs`, `GpuEnums.Generated.cs`). They are generated: when code needs a call or an enum value that is not there, write it, then run `dotnet run --project tools/GpuApiGenerator -- <repo root> src/KingRenderingSharp.Gpu/Gpu/Api`. Calls that take pointers or spans of enums, and the extensions, are written by hand in `GpuApi.cs`.
-
-The one exception is `KingRenderingSharp.Effects`, which hands `GpuApi.Native` to PtclSharp's particle renderer so that the games' particles are drawn by one implementation. It draws inside `GLHostState`, so nothing it sets outlives its draw.
-
-## The contract: `Graphics/`
-
-The renderer describes a frame in neutral terms and a profile turns that into the bytes its
-shaders read.
-
-| Neutral input | Meaning |
-| --- | --- |
-| `CameraData` | view, projection, view-projection, inverse view, near/far, texel size |
-| `SceneLightingData` | sun direction and colour, hemisphere ambient, volume mask, shadow map size |
-| `SkinningData` | an actor's placement, skeleton and posed bones |
-
-`IGameProfile` turns them into `Ubo`s (the bytes of one block, the `UboSpec` that names its shader block, binding and size, and the key
-of the GL buffer it is kept in) and also supplies:
-
-- `ShaderBindings` - the binding points the shared passes use for the camera, environment and material blocks
-- `IShaderSources` - how a game's decompiled GLSL is cleaned, corrected and instanced
-- `CreateFrameGraph` - the ordered stages of its frame
-
-The renderer's world is right-handed and Y-up, the Wild-era games' own. Cameras, actor placements and the sun are given in it as they are, and the
-uniform blocks are written without any conversion.
+`Effects` is the one exception: it hands `GpuApi.Native` to PtclSharp so the games' particles are drawn by a single implementation.
 
 ## A frame
 
-`DeferredPipeline.RenderFrame` builds a `FrameContext` from the `FrameRequest` and hands it to the
-profile's `IFrameGraph`, which runs its `IFrameStage`s in order. Each stage reads what earlier stages
-left on the context and records what it produces.
+`DeferredPipeline.RenderFrame` builds a `FrameContext` from the request and runs the profile's stages in order. Each stage reads what the stages before it left on the context and adds its own output.
 
-TotK's order (`src/KingRenderingSharp.Games.Totk/TotkFrameGraph.cs`): setup, frame constants, G-buffer, shadows,
-screen-space lighting, pass-ID mask, sky, resolve, grid, known material fixes, forward, exposure
-measurement, lens flare, tonemap, highlight.
+TotK's order, from `TotkFrameGraph.cs`: setup, frame constants, G-buffer, shadows, screen-space lighting, pass-ID mask, sky, resolve, grid, known material fixes, forward, lens flare, tonemap, highlight.
 
-Stages that use nothing game-specific (`FrameSetupStage`, `ScreenSpaceLightingStage`, `GridStage`,
-`ForwardStage`, `ExposureMeasureStage`, `HighlightStage`) live in
-`KingRenderingSharp.Graph/Pipeline/Frame` and can be reused as they are.
+## Telling the core about a game
+
+The core describes a frame in neutral terms (`CameraData`, `SceneLightingData`, `SkinningData`). `IGameProfile` turns them into uniform blocks (`Ubo`s) and supplies:
+
+- `ShaderBindings`, the binding points the shared passes use
+- `IShaderSources`, how the game's decompiled GLSL is cleaned and instanced
+- `CreateFrameGraph`, the ordered stages
+
+A game's palette, sky and cloud data travel as an opaque `IFrameEnvironment`, which the profile's stages read as their own concrete type. The world is right-handed and Y-up, as in the games.
 
 ## Adding a game
 
-1. Create a `KingRenderingSharp.Games.<Game>` project with a `<Game>Bindings` class naming each binding point.
-2. Describe each uniform block as a `UboSpec` beside the slot constants of its layout, and fill it with a `UboWriter`. The camera, light and
-   scene-material slots the Wild-era games share are in `KingRenderingSharp.Content/Graphics/Ubos/Gsys*`, so write those through them. Build blocks from the neutral inputs, not from
-   renderer internals; what each slot holds is in `uniform_blocks.md`.
-3. Write the three small builders (camera, lighting, actor) and a `<Game>Profile : IGameProfile`
-   that exposes them, its `ShaderBindings` and its `IShaderSources` (start from `DecompiledGlsl.Clean`).
-4. Write the stages the game's frame needs. Reuse the neutral ones; put game-specific passes under
-   that project, next to the shaders they drive.
-5. Assemble them in a `<Game>FrameGraph : IFrameGraph` and return it from `CreateFrameGraph`.
-6. Pass the profile to `DeferredPipeline`.
-7. Add snapshot tests for each new UBO builder (below).
-
-The renderer carries a game's palette, sky, cloud and grade data as an opaque `IFrameEnvironment`
-(`FrameRequest.Environment`). TotK's is `TotkEnvironment` in `KingRenderingSharp.Games.Totk/Atmosphere`, along with
-`EnvPalette`, `SkyPostFx` and the rest of its data models; a profile's stages read the concrete type.
-
-`LightingContext` holds only what every game reads: exposure, sun, scales, background mode. A game's own
-live settings sit beside it (`KingRenderer.Totk` is a `TotkSettings`) and travel on its environment.
-
-The prepared-model manifest carries what every game needs. Keys the loader does not know are kept in
-`ShapeManifestEntry.Extensions`, surface as `LoadedShape.Tags`, and the profile reads them through its own
-accessors (`LoadedShape.DeferredPass()` for TotK).
-
-AAMP files are read with the AampSharp submodule (`vendor/AampSharp`), which any code can reference; a
-profile decides which fields it takes from them (`PostFxAamp` for TotK).
+1. Make a `KingRenderingSharp.Games.<Game>` project with a `<Game>Bindings` class.
+2. Describe each uniform block as a `UboSpec` and fill it with a `UboWriter`. The Wild-era camera, light and scene-material slots are in `Content/Graphics/Ubos/Gsys*`, and what each slot holds is in [uniform_blocks.md](uniform_blocks.md).
+3. Write the camera, lighting and actor builders, and a `<Game>Profile : IGameProfile` that exposes them.
+4. Write the stages the game needs, reusing the neutral ones in `Graph/Pipeline/Frame`.
+5. Assemble them in a `<Game>FrameGraph`, return it from `CreateFrameGraph`, and pass the profile to `DeferredPipeline`.
+6. Add snapshot tests for each new uniform block builder.
 
 ## Shaders
 
-The renderer's own GLSL lives as files under each layer project's `Glsl/` and is read with
-`GlslFiles.Load("Totk/Sky/LensFlare/Bright.frag")`. The game's decompiled shaders are never committed: the
-preparer writes them into the cache and the pipeline loads them from there. `GlslFilesTests` fails the build if
-GLSL reappears inside C# or a decompiler-named symbol turns up in `Glsl/`.
+The renderer's own GLSL is in each layer's `Glsl/` folder, one file per shader, loaded with `GlslFiles.Load("Totk/Sky/LensFlare/Bright.frag")`. The games' decompiled shaders are never committed: the preparer writes them to the cache and the pipeline loads them from there. `GlslFilesTests` fails if GLSL ends up inside C# or a decompiler-named symbol turns up in `Glsl/`.
 
 ## Tests
-
-Each layer has a test project of its own (`Core.Tests`, `Content.Tests`, `Graph.Tests`, `Games.Botw.Tests`, `Games.Totk.Tests`) that references only that layer, so a test cannot lean on a layer above it; `Tests.Support` holds the snapshot helper and the fixed test camera they share. `KingRenderingSharp.Tests` is what spans layers: the public API, the GLSL embedding, the preparers and the pack parity checks. None of them needs a GL context.
 
 ```bash
 dotnet test KingRenderingSharp.slnx
 ```
 
-`UboSnapshotTests` (in `Games.Totk.Tests`) and `PassUboSnapshotTests` (in `KingRenderingSharp.Tests`) pin the exact bytes of every UBO builder to a recorded SHA-256 in the `Snapshots/` folder of the project whose test records it; re-record after a deliberate layout change with `KRS_UPDATE_SNAPSHOTS=1`. `PublicApiTests` pins the public types in `Snapshots/public_types.txt`.
+Each layer has its own test project that references only that layer. `KingRenderingSharp.Tests` covers what spans layers. None of them need a GL context or a romfs.
 
-`tests/KingRenderingSharp.TestBench` is the GL check: it prepares one actor from a romfs, renders it through the real pipeline in a hidden GL 4.5 window
-and writes a PNG, failing on GL errors or a blank image. `--frames <n>` reports per-frame CPU and GPU time and allocations, and `--instances <n>` draws
-that many copies as one batch. `--effect <file>:<set>;...` prepares and plays particle effects (TotK), with `--effect-at x,y,z` and `--effect-frames <n>`.
+Uniform block builders are pinned to recorded SHA-256 snapshots. After a deliberate layout change, re-record them with `KRS_UPDATE_SNAPSHOTS=1`.
 
-```bash
-dotnet run --project tests/KingRenderingSharp.TestBench -- --game totk --romfs <romfs dir> --actor Npc_Zelda_AncientHyrule --out zelda.png
-```
+`tests/KingRenderingSharp.TestBench` is the GL check. It prepares an actor, renders it in a hidden GL 4.5 window, and writes a PNG. `--frames <n>` reports per-frame timing and allocations, `--instances <n>` draws that many copies as one batch, and `--effect <file>:<set>` plays a particle effect.
 
-`tests/KingRenderingSharp.RenderRegression` runs the test bench over a fixed set of scenes and compares each render with a baseline recorded on the same
-machine; see its README.
-
-What is known about the games' renderers is in [game-research.md](game-research.md).
+`tests/KingRenderingSharp.RenderRegression` runs the test bench over a fixed set of scenes and compares them with images recorded on your machine. See its README.

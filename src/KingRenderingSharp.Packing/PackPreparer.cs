@@ -8,6 +8,7 @@ using BfShaderSharp.Prepared;
 using BfShaderSharp.Preparation;
 
 using KingRenderingSharp.Content.Packs;
+using KingRenderingSharp.Core.Storage;
 
 namespace KingRenderingSharp.Packing;
 
@@ -88,10 +89,7 @@ static class PackPreparer
     {
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(shared)!);
-            string temporary = shared + "." + Environment.ProcessId + ".tmp";
-            File.Copy(prepared, temporary, true);
-            File.Move(temporary, shared, true);
+            AtomicFile.Write(shared, temporary => File.Copy(prepared, temporary, true));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
@@ -116,6 +114,18 @@ static class PackPreparer
         }
 
         string archives = shaderFolder + ".tmp";
+        PrepareArchives(romfs, shaderFolder, archives, use, log);
+
+        // The pack and its archives are moved into place together, so a model is prepared only once both are there.
+        if (Directory.Exists(shaderFolder)) Directory.Delete(shaderFolder, true);
+        Directory.Move(archives, shaderFolder);
+        File.Move(temporary, packPath, true);
+
+        return Open(name, packPath, shaderFolder);
+    }
+
+    static void PrepareArchives(string romfs, string shaderFolder, string archives, ProgramUse? use, Action<string>? log)
+    {
         if (Directory.Exists(archives)) Directory.Delete(archives, true);
         Directory.CreateDirectory(archives);
         using (RomfsFiles files = new(romfs))
@@ -145,12 +155,11 @@ static class PackPreparer
                 log?.Invoke($"prepared shaders of {archive.Name} (read {read} ms, prepare {clock.ElapsedMilliseconds - read} ms)");
             }
         }
+    }
 
-        // The pack and its archives are moved into place together, so a model is prepared only once both are there.
-        if (Directory.Exists(shaderFolder)) Directory.Delete(shaderFolder, true);
-        Directory.Move(archives, shaderFolder);
-        File.Move(temporary, packPath, true);
-
+    // Opens what was written and counts it, which also shows any problem the model has.
+    static PreparedPackModel Open(string name, string packPath, string shaderFolder)
+    {
         ModelPack opened = new(packPath, shaderFolder, name);
         try
         {

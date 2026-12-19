@@ -15,7 +15,6 @@ namespace KingRenderingSharp.Graph.Pipeline;
 internal sealed class DeferredPipeline : IDisposable
 {
     readonly GpuApi _gl;
-    readonly ExposureProbe _exposure = new();
     readonly ShadowCache _mainShadowCache = new();
 
     IReadOnlyList<LoadedModel> _models = [];
@@ -53,8 +52,6 @@ internal sealed class DeferredPipeline : IDisposable
 
     public (long Frames, IReadOnlyList<long> Redraws) CascadeRedraws => (_mainShadowCache.FrameCount, _mainShadowCache.CascadeRedraws);
 
-    public ExposureMeter.Result? LastExposureMeasurement => _exposure.Last;
-
     internal DeferredPipeline(GpuApi gl, ContentStores stores, int width, int height, IGameProfile profile)
     {
         _gl = gl;
@@ -70,10 +67,8 @@ internal sealed class DeferredPipeline : IDisposable
         Drawer = new ShapeDrawer(gl, Programs);
         Timer = new GpuPassTimer(gl);
 
-        Graph = Profile.CreateFrameGraph(new StageServices(gl, Profile, Resources, Programs, Drawer, _exposure, directories));
+        Graph = Profile.CreateFrameGraph(new StageServices(gl, Profile, Resources, Programs, Drawer, directories));
     }
-
-    public void RequestExposureMeasurement() => _exposure.Request();
 
     public void SetScene(IReadOnlyList<LoadedModel> models)
     {

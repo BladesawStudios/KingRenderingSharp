@@ -31,11 +31,12 @@ static class EffectPackExporter
         EmitterResource[] emitters = [.. source.File.Vfxb.EmitterSets.Where(set => sets.Contains(set.Name))
             .SelectMany(set => reader.ReadSet(source.File.Vfxb, set).AllEmitters)];
 
-        string unfinished = path + ".tmp";
-        using (FileStream output = File.Create(unfinished))
-        using (EffectPackWriter writer = new(output, source.File.Version, source.File.Vfxb.Data, sets))
+        AtomicFile.Write(path, unfinished =>
+        {
+            using FileStream output = File.Create(unfinished);
+            using EffectPackWriter writer = new(output, source.File.Version, source.File.Vfxb.Data, sets);
             Write(writer, source, emitters);
-        File.Move(unfinished, path, overwrite: true);
+        });
 
         foreach (string message in source.Messages.Distinct())
             log(message);
