@@ -142,7 +142,11 @@ Hosting.Views.SceneViewMode
 KingGame
 KingRenderer
 RenderSettings
+Scene.ActorVariations
+Scene.BoneOffset
+Scene.HeldClip
 Scene.KingScene
+Scene.PreparedActor
 Scene.RenderActor
 SettingDescription
 SettingsChange

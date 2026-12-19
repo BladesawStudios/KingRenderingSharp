@@ -12,7 +12,7 @@ namespace KingRenderingSharp.Scene;
 /// One instance of a loaded model placed in the scene, with its own placement and its own animation channels (skeletal,
 /// shader-param, texture-SRT, texture-pattern), so placed actors animate independently.
 /// </summary>
-public class RenderActor : IDisposable
+public partial class RenderActor : IDisposable
 {
     public required LoadedModel Model { get; init; }
 
@@ -173,7 +173,7 @@ public class RenderActor : IDisposable
             return null;
 
         bool modifies = ModifiesPose;
-        if (Skeletal == null && SkeletalLayers.Slots.Count == 0 && !modifies)
+        if (Skeletal == null && SkeletalLayers.Slots.Count == 0 && !modifies && BoneOffsets.Count == 0)
             return null;
 
         if (_lastPosedFrameId == frameId)
@@ -187,6 +187,8 @@ public class RenderActor : IDisposable
             ? SkeletonPose.AnimatedWorldMatrices(skel, playing)
             : SkeletonPose.BindPoseWorldMatrices(skel);
 
+        if (BoneOffsets.Count > 0)
+            world = WithBoneOffsets(world);
         if (modifies)
             ModifyPose(world, dt);
 

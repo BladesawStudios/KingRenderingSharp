@@ -180,12 +180,12 @@ SettingsOptions.Apply(renderer.Settings, options);
 int instanceCount = int.Parse(Option("instances", "0"));
 if (instanceCount == 0 && mixModels.Count == 0)
 {
-    var actor = renderer.Scene.AddActor(model);
+    var actor = Option("variations", "1") != "0" ? renderer.Scene.AddActor(actorName, model) : renderer.Scene.AddActor(model);
     // The actor's yaw, pitch and roll in degrees about its centre, as a weapon is stood up on its point.
     if (options.TryGetValue("turn", out var turn) && turn.Split(',').Select(float.Parse).ToArray() is [var yawTurn, var pitchTurn, var rollTurn])
         (actor.Yaw, actor.Pitch, actor.Roll) = (float.DegreesToRadians(yawTurn), float.DegreesToRadians(pitchTurn), float.DegreesToRadians(rollTurn));
     if (rom is not null && Option("variations", "1") != "0")
-        ActorVariations.Apply(actor, rom, actorName, Option("hold", ""), Option("matanim-set", ""));
+        ActorOptions.Hold(actor, Option("hold", ""), Option("matanim-set", ""));
     // Prepared models drawn where the actor stands, as an actor's sub-models are (a shrine entrance's hall), comma separated.
     var withActors = Option("with", "").Split(',', StringSplitOptions.RemoveEmptyEntries).Select(renderer.Scene.AddActor).ToList();
     // Only the shapes whose name contains --only draw, and none whose name contains --hide.
@@ -310,45 +310,18 @@ if (floorModel is not null)
 if (options.TryGetValue("clip", out var clipName))
 {
     var animated = renderer.Scene.Actors.Except(floor).ToList();
-    var names = animated[0].Model.AvailableAnims;
-    var clip = animated[0].Model.LoadSkeletalAnim(names.FirstOrDefault(n => n.Equals(clipName, StringComparison.OrdinalIgnoreCase))
-        ?? throw new ArgumentException($"no clip {clipName}; the model has: {string.Join(", ", names)}"));
     for (int i = 0; i < animated.Count; i++)
     {
-        animated[i].PlaySkeletal(clip);
-        animated[i].AdvanceAnimation(i * 0.17f);
+        animated[i].PlayClip(clipName, i * 0.17f);
     }
 }
 // Face clips and the like, held over the body clip at the given frame; each replaces only the bones it animates.
 if (options.TryGetValue("face", out var faceClips))
-{
-    var actor = renderer.Scene.Actors[0];
-    foreach (string entry in faceClips.Split(',', StringSplitOptions.RemoveEmptyEntries))
-    {
-        // clip=frame@Prefix+Prefix keeps only the bones whose names start with one of the prefixes, such as the mouth's.
-        string[] at = entry.Split('@');
-        string[] part = at[0].Split('=');
-        var clip = actor.Model.LoadSkeletalAnim(part[0]);
-        if (at.Length > 1)
-        {
-            string[] prefixes = at[1].Split('+');
-            clip = new KingRenderingSharp.Content.Animation.Clips.SkeletalAnimManifest
-            {
-                // Named for its bones too: a layer is a slot by name, and the eyes and the mouth of one clip may be held at different frames.
-                Name = $"{clip.Name}@{at[1]}", FrameCount = clip.FrameCount, Loop = clip.Loop, RotationIsQuaternion = clip.RotationIsQuaternion,
-                ScalingMode = clip.ScalingMode, BoneAnims = clip.BoneAnims.Where(b => prefixes.Any(p => b.BoneName.StartsWith(p, StringComparison.Ordinal))).ToList(),
-            };
-        }
-        var slot = actor.SkeletalLayers.Add(clip);
-        slot.Playing = false;
-        slot.Seek(part.Length > 1 ? float.Parse(part[1]) : 0f);
-        Console.WriteLine($"layering {part[0]} over the clip: {clip.BoneAnims.Count} bones");
-    }
-}
+    ActorOptions.Face(renderer.Scene.Actors[0], faceClips);
 if (options.TryGetValue("bones", out var boneTurns))
-    BonePosing.Apply(renderer.Scene.Actors[0], boneTurns);
+    ActorOptions.Bones(renderer.Scene.Actors[0], boneTurns);
 if (options.ContainsKey("bone-points"))
-    BonePosing.Print(renderer.Scene.Actors[0], camera, size);
+    BonePoints.Print(renderer.Scene.Actors[0], camera, size);
 if (options.TryGetValue("shadowmap", out var shadowMap))
     MotionBench.SetShadowMaps(renderer, shadowMap);
 

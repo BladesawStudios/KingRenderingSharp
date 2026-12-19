@@ -257,6 +257,14 @@ sky postfx's own `GroundColor` times the ambient scales, with no fitted scale or
 - `PresentGrade` saturation is now `Post.Saturation` for both games (default 1).
 - Not done in this phase: the renderer does not yet act on group versions. Everything is still re-read each frame, which gives the "applies on the next Render" behaviour; versions are used by `ModelView` to know when a picture needs full settling. Reacting per group (re-bake on a palette change, reallocate cascades on a resolution change) is left until it is measured to matter. Unknown palette-override keys are not yet reported through `Diagnostics`, and `AntiAliasing`/`Supersample` still live on the view and `ModelView`.
 
+## Phase 3 leftovers and phase 4 results (2026-12-18)
+
+- `AntiAliasing` is `Camera.AntiAliasing`; `ModelView.Supersample` is gone (a preview defaults it to FXAA). `KingRenderer.SettingsChanged` raises the groups that moved since the last frame. A palette override whose key the palette lacks is warned of once. The sky bake and shadow caches were already keyed, so nothing is redone per version; reacting to versions stays unmeasured and unneeded until a frame shows it.
+- Origins were corrected where a description claimed the game for this renderer's own choice (flare constants, sprite sizes, shadow sizes). Exposure, bloom, saturation, shadows, flare, AO and anti-aliasing were already in the common groups; the TotK group holds only what BotW has no counterpart of.
+- `RenderActor` has `PlayClip`, `LayerClip`, `HoldClip`, `SetMaterialConstant` and `BoneOffsets`, the offsets applied to the pose every frame. `ActorVariations.Prepare(rom, actor, model)` returns a `PreparedActor`; `KingScene.AddActor(PreparedActor)` holds its clips, and `AddActor(actorName, modelName)` does both for a renderer made with a romfs. `ActorVariations.cs` and `BonePosing.cs` are gone from the bench, which only parses options (`ActorOptions`).
+- All 28 scenes stayed byte-identical, `face_bones` and `held_variation` included.
+- Not done: the out-of-process preparer still returns a model name, so a host that must keep the romfs off the GL thread calls `ActorVariations.Prepare` itself on its own thread; the `$parent` TODO is still open, because I have not seen what a file with a parent looks like.
+
 ## Open items
 
 - **Does sharing a context help switching?** 370 ms is the whole cost today. Phase 1 reports how much of it the shared parts (program
