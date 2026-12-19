@@ -1,5 +1,6 @@
 using System.Numerics;
 using KingRenderingSharp.Content.Rendering.Lighting;
+using KingRenderingSharp.Content.Rendering.Settings;
 
 namespace KingRenderingSharp.Content.Graphics.Contracts;
 
@@ -17,7 +18,7 @@ public readonly record struct PresentGrade(float Saturation, float Brightness, f
 /// <summary>A game's per-frame environment data (palette, sky, clouds, grade).</summary>
 public interface IFrameEnvironment
 {
-    EnvironmentLighting ResolveLighting(LightingContext lighting);
+    EnvironmentLighting ResolveLighting(CommonSettings settings);
 
     PresentGrade PresentGrade { get; }
 

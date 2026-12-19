@@ -17,15 +17,15 @@ internal sealed class TonemapStage(StageServices services) : IFrameStage, IDispo
 
     public void Run(FrameContext frame)
     {
-        var lighting = frame.Lighting;
+        var lighting = frame.Settings;
         var palette = frame.TotkEnvironment().Palette;
         var targets = frame.Targets;
 
-        var exposed = _tonemap.RunExposure(services.Resources, targets, lighting.Exposure);
+        var exposed = _tonemap.RunExposure(services.Resources, targets, lighting.Camera.Exposure);
         GLDiagnostics.CheckPass(services.Gl, "exposure");
 
         // The palette owns bloom's shape and authored strength; the viewer's intensity scales it.
-        float bloomIntensity = palette.BloomEnable ? palette.BloomIntensity * lighting.BloomIntensity : 0f;
+        float bloomIntensity = palette.BloomEnable ? palette.BloomIntensity * lighting.Post.BloomIntensity : 0f;
         var shared = frame.TotkEnvironment().PaletteStatic;
         _bloom.Run(services.Resources, targets, exposed, new BloomPass.Look(palette.BloomThreshold, palette.BloomClampedLuminance, bloomIntensity,
             shared.BloomComposeColor, [.. shared.BloomLevelColors.Select(colour => colour ?? palette.BgDifColorAlpha)]));

@@ -1,5 +1,6 @@
 using KingRenderingSharp.Content.Graphics.Contracts;
 using KingRenderingSharp.Content.Rendering.Lighting;
+using KingRenderingSharp.Content.Rendering.Settings;
 using KingRenderingSharp.Graph.Pipeline.Frame;
 
 namespace KingRenderingSharp.Graph.Pipeline;
@@ -20,10 +21,10 @@ internal interface IGameRuntime
     bool EnableDecompilerCorrections { get; }
 
     /// <summary>Does what must happen once the pipeline exists and before any frame: the work that does not depend on the scene.</summary>
-    void Prepare(DeferredPipeline pipeline, LightingContext lighting);
+    void Prepare(DeferredPipeline pipeline, CommonSettings settings);
 
-    IFrameEnvironment Resolve(LightingContext lighting);
+    IFrameEnvironment Resolve(CommonSettings settings);
 
     /// <summary>What to play around the camera this frame, or null for nothing.</summary>
-    EffectSurround? Surroundings(LightingContext lighting);
+    EffectSurround? Surroundings(CommonSettings settings);
 }

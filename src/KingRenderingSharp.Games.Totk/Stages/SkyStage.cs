@@ -10,6 +10,7 @@ using KingRenderingSharp.Games.Totk.Sky.Clouds;
 using KingRenderingSharp.Games.Totk.Sky.PostFx;
 using KingRenderingSharp.Games.Totk.Sky.Precompute;
 using KingRenderingSharp.Content.Rendering.Lighting;
+using KingRenderingSharp.Content.Rendering.Settings;
 
 namespace KingRenderingSharp.Games.Totk.Stages;
 
@@ -27,16 +28,16 @@ internal sealed class SkyStage(StageServices services, SkyBake bake) : IFrameSta
 
     public void Run(FrameContext frame)
     {
-        var lighting = frame.Lighting;
+        var lighting = frame.Settings;
         var environment = frame.TotkEnvironment();
         var settings = environment.Settings;
 
-        _background.Run(services.Resources, frame.Targets, lighting.Background, lighting.BackgroundColor,
+        _background.Run(services.Resources, frame.Targets, lighting.Light.Background, lighting.Light.BackgroundColor,
             new BackgroundPass.Inputs(environment.Palette, frame.Setup.SunWorld, frame.Setup.Cam.ViewInv, frame.Setup.Cam.TanHalf,
                 environment.SkyPostFx, environment.CloudPostFx, settings.AtmosphereIntensity));
         GLDiagnostics.CheckPass(services.Gl, "background");
 
-        if (lighting.Background != BackgroundMode.Sky)
+        if (lighting.Light.Background != BackgroundMode.Sky)
             return;
 
         if (settings.UseRealSkyShader && _skyPostFx.Available)
@@ -86,7 +87,7 @@ internal sealed class SkyStage(StageServices services, SkyBake bake) : IFrameSta
 
     void DrawBodies(FrameContext frame)
     {
-        var lighting = frame.Lighting;
+        var lighting = frame.Settings;
         var environment = frame.TotkEnvironment();
         var settings = environment.Settings;
         var palette = environment.Palette;
@@ -96,7 +97,7 @@ internal sealed class SkyStage(StageServices services, SkyBake bake) : IFrameSta
         // palette's own SkySunColor, so a high sun is not tinted by an atmosphere it has barely crossed.
         float rayleighAmplifier = MathF.Max(0.02f, palette.SkyRayleighAmplifier);
         float mieAmplifier = palette.SkyMieAmplifier > 0f ? palette.SkyMieAmplifier : 1f;
-        Vector3 sunHue = SunTransmittance.Colour(environment.SkyPostFx, rayleighAmplifier, mieAmplifier, lighting.SunElevation)
+        Vector3 sunHue = SunTransmittance.Colour(environment.SkyPostFx, rayleighAmplifier, mieAmplifier, lighting.Light.SunElevation)
             / Vector3.Max(SunTransmittance.Colour(environment.SkyPostFx, rayleighAmplifier, mieAmplifier, MathF.PI / 2f), new Vector3(1e-4f));
         float sunPeak = MathF.Max(sunHue.X, MathF.Max(sunHue.Y, sunHue.Z));
         if (sunPeak > 1e-6f) sunHue /= sunPeak;
@@ -116,7 +117,7 @@ internal sealed class SkyStage(StageServices services, SkyBake bake) : IFrameSta
 
     void DrawClouds(FrameContext frame)
     {
-        var lighting = frame.Lighting;
+        var lighting = frame.Settings;
         var environment = frame.TotkEnvironment();
         var settings = environment.Settings;
         var palette = environment.Palette;
@@ -127,7 +128,7 @@ internal sealed class SkyStage(StageServices services, SkyBake bake) : IFrameSta
 
         _cloudDome.Run(services.Resources, frame.Targets, layers,
             new CloudDomePass.Frame(palette, environment.CloudPostFx.Shared, seconds, cam, frame.Camera.Eye, frame.Setup.SunWorld,
-                settings.CloudBrightness, lighting.Exposure, settings.CloudFade, palette.FogColor, settings.CloudResolutionScale, bake.BakedInscatter));
+                settings.CloudBrightness, lighting.Camera.Exposure, settings.CloudFade, palette.FogColor, lighting.Performance.CloudResolutionScale, bake.BakedInscatter));
         GLDiagnostics.CheckPass(services.Gl, "cloud dome");
     }
 
@@ -143,7 +144,7 @@ internal sealed class SkyStage(StageServices services, SkyBake bake) : IFrameSta
         var resolved = new List<(int Index, CloudPostFxLayer Layer)>();
         for (int i = 0; i < CloudWeather.LayerCount; i++)
         {
-            if (!settings.CloudLayerEnabled[i])
+            if (!settings.IsCloudLayerEnabled(i))
                 continue;
             var layer = weather == CloudWeather.Empty
                 ? (i == 0 ? baseline[0] : null)

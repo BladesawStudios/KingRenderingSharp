@@ -4,5 +4,5 @@ namespace KingRenderingSharp.Graph.Pipeline.Frame;
 internal sealed class ExposureMeasureStage(StageServices services) : IFrameStage
 {
     public void Run(FrameContext frame) =>
-        services.Exposure.MeasureIfRequested(frame.Targets, frame.Lighting.Exposure);
+        services.Exposure.MeasureIfRequested(frame.Targets, frame.Settings.Camera.Exposure);
 }

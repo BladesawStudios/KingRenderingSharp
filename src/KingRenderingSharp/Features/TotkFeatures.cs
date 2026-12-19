@@ -22,8 +22,6 @@ public sealed class TotkFeatures
         _bakes = bakes;
     }
 
-    public TotkSettings Settings => _runtime.Settings;
-
     public EnvPaletteLibrary Palettes => _runtime.Environment.Palettes;
 
     public DemoShotLibrary Shots => _runtime.Environment.Shots;

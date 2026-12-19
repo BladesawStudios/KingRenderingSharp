@@ -25,9 +25,9 @@ string Option(string key, string fallback) => options.TryGetValue(key, out var v
 if (!options.TryGetValue("romfs", out var romfs) || !options.TryGetValue("actor", out var actorName))
 {
     Console.Error.WriteLine("usage: --game totk|botw --romfs <dir> --actor <name> [--cache <dir>] [--out <png>] [--size <px>] [--height <px>] " +
-        "[--background sky|color] [--sun <radians>] [--azimuth <radians>] [--lookup <degrees>] [--exposure <x>] [--probe 1] [--slices <m,m>] [--gloom <box size>] [--frames <n>] [--instances <n> [--spacing <x>]] " +
+        "[--lookup <degrees>] [--probe 1] [--slices <m,m>] [--gloom <box size>] [--frames <n>] [--instances <n> [--spacing <x>]] " +
         "[--crowd <n> [--crowd-spacing <m>]] [--shadowmap automatic|shared|own] [--motion <frames> [--step x,y,z] [--follow 1] [--measure <view>] [--motion-map <png>]] [--grid 0|1] [--floor <actor> [--floor-at x,y,z]] [--clip <name>] [--bones <bone>=<x,y,z degrees>[,dx,dy,dz metres];...] [--bone-points 1] [--effect <file>:<set>;... [--effect-at x,y,z] [--effect-frames <n>]] [--with <model>,...] [--eye x,y,z] [--look x,y,z] [--fov <degrees>] [--turn <yaw,pitch,roll degrees>] [--only <shape>] [--hide <shape>,...] [--variations 0|1] [--hold <animation>=<frame>,... [--matanim-set <material>.<byte offset>=<value>;...]] [--background color [--background-color r,g,b]] [--face <clip>=<frame>[@<bone prefix>+...],...] " +
-        (Option("game", "totk") == "totk" ? TotkBenchOptions.Usage : ""));
+        SettingsOptions.Usage + (Option("game", "totk") == "totk" ? TotkBenchOptions.Usage : ""));
     return 2;
 }
 
@@ -173,12 +173,10 @@ var constructionClock = System.Diagnostics.Stopwatch.StartNew();
 var renderer = new KingRenderer(gl, game == "botw" ? KingGame.Botw : KingGame.Totk, cache, rom, initialWidth: size, initialHeight: height);
 gl.Finish();
 Console.WriteLine($"renderer constructed in {constructionClock.Elapsed.TotalMilliseconds:F0} ms");
-renderer.Lighting.Background = Option("background", game == "botw" ? "color" : "sky") == "color" ? BackgroundMode.Color : BackgroundMode.Sky;
-// The colour backdrop's linear HDR colour, standing in for scenery that is not drawn.
-if (options.TryGetValue("background-color", out var backgroundColor))
-    renderer.Lighting.BackgroundColor = ParseOrigin(backgroundColor);
-// The largest side a texture is kept at, as the World view sets it; zero keeps them whole.
-renderer.TextureMaxSize = int.Parse(Option("texmax", "0"));
+// What the game's own picture starts from, then a settings file, then the individual settings on the command line, each over the last.
+renderer.Settings.Light.Background = game == "botw" ? BackgroundMode.Color : BackgroundMode.Sky;
+TotkBenchOptions.ApplyShot(renderer, options);
+SettingsOptions.Apply(renderer.Settings, options);
 int instanceCount = int.Parse(Option("instances", "0"));
 if (instanceCount == 0 && mixModels.Count == 0)
 {
@@ -200,21 +198,12 @@ if (instanceCount == 0 && mixModels.Count == 0)
             shape.ForceForward = true;
 }
 if (game == "totk")
-    TotkBenchOptions.Apply(renderer, options);
-if (options.TryGetValue("debug-attachment", out var debugAttachment) && renderer.Botw is { } botwFeatures)
-    botwFeatures.DebugPreShading = int.Parse(debugAttachment);
-renderer.Lighting.ShowGrid = Option("grid", "1") != "0";
-if (options.TryGetValue("bloom", out var bloom))
-    renderer.Lighting.BloomIntensity = float.Parse(bloom);
-if (options.TryGetValue("azimuth", out var azimuth))
-    renderer.Lighting.SunAzimuth = float.Parse(azimuth);
-if (options.TryGetValue("sun", out var sun))
-    renderer.Lighting.SunElevation = float.Parse(sun);
+    TotkBenchOptions.Report(renderer, options);
 if (options.TryGetValue("load-bench", out var loadBench))
 {
     // How long a host's loader thread takes per model: the prepared models of the cache, loaded one after another as World view's loader loads them.
-    renderer.CompactModelVertices = true;
-    renderer.TextureMaxSize = 512;
+    renderer.Settings.Performance.CompactModelVertices = true;
+    renderer.Settings.Performance.TextureMaxSize = 512;
     var names = Directory.EnumerateDirectories(cache.Root).Select(Path.GetFileName).Where(n => n is not null && !n.StartsWith('_') && cache.IsPrepared(n)).Order().ToList();
     int count = Math.Min(int.Parse(loadBench), names.Count);
     var clock = System.Diagnostics.Stopwatch.StartNew();
@@ -286,10 +275,6 @@ if (options.TryGetValue("eye", out var eye))
     camera.Eye = ParseOrigin(eye);
 if (options.TryGetValue("look", out var look))
     camera.Target = ParseOrigin(look);
-if (options.TryGetValue("edgefov", out var edgeFov))
-    renderer.Lighting.EdgeFovDegrees = float.Parse(edgeFov);
-if (options.TryGetValue("exposure", out var exposure))
-    renderer.Lighting.Exposure = float.Parse(exposure);
 
 if (options.ContainsKey("cascades"))
 {

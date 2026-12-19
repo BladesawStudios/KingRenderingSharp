@@ -1,5 +1,6 @@
 using KingRenderingSharp.Content.Graphics.Contracts;
 using KingRenderingSharp.Content.Rendering.Lighting;
+using KingRenderingSharp.Content.Rendering.Settings;
 using KingRenderingSharp.Core.Rom;
 using KingRenderingSharp.Games.Totk.Atmosphere;
 using KingRenderingSharp.Games.Totk.Gloom;
@@ -18,14 +19,14 @@ internal sealed class TotkRuntime(IRomAccess? rom) : IGameRuntime
 
     public RenderEnvironment Environment { get; } = RenderEnvironment.Load(rom);
 
-    public TotkSettings Settings { get; } = new();
+    public TotkEnvironmentSettings Settings { get; } = new();
 
     public ITerrainHost? Terrain { get; set; }
 
     // The host's gloom, composed into the G-buffer with the game's own programs; null for none.
     public IGloomSource? Gloom { get; set; }
 
-    public bool EnableDecompilerCorrections => Settings.EnableKnownMaterialFixes;
+    public bool EnableDecompilerCorrections => true;
 
     public TerrainShading TerrainShading => Graph.Terrain;
 
@@ -35,15 +36,15 @@ internal sealed class TotkRuntime(IRomAccess? rom) : IGameRuntime
 
     TotkFrameGraph Graph => _pipeline?.Graph as TotkFrameGraph ?? throw new InvalidOperationException("The runtime has not been prepared against a pipeline.");
 
-    public void Prepare(DeferredPipeline pipeline, LightingContext lighting)
+    public void Prepare(DeferredPipeline pipeline, CommonSettings settings)
     {
         _pipeline = pipeline;
         // The atmosphere bake is scene-independent and about 600 draw calls, so it runs once against the palette that will be used.
         pipeline.PrepareEnvironment(Environment.Resolve(Settings));
     }
 
-    public IFrameEnvironment Resolve(LightingContext lighting) => Environment.Resolve(Settings, Terrain, Gloom);
+    public IFrameEnvironment Resolve(CommonSettings settings) => Environment.Resolve(Settings, Terrain, Gloom);
 
-    public EffectSurround? Surroundings(LightingContext lighting) =>
-        Settings.UseFieldHaze && lighting.Background == BackgroundMode.Sky ? new EffectSurround(FieldHaze.File, FieldHaze.Sets) : null;
+    public EffectSurround? Surroundings(CommonSettings settings) =>
+        Settings.UseFieldHaze && settings.Light.Background == BackgroundMode.Sky ? new EffectSurround(FieldHaze.File, FieldHaze.Sets) : null;
 }

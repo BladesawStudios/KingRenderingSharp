@@ -26,7 +26,7 @@ internal sealed class ResolveStage(
 
     public void Run(FrameContext frame)
     {
-        var lighting = frame.Lighting;
+        var lighting = frame.Settings;
         var resources = services.Resources;
         var targets = frame.Targets;
         StartPendingTrace(targets);
@@ -55,7 +55,7 @@ internal sealed class ResolveStage(
         // The pass that lights the terrain, which no actor stamps, in whichever half it runs in.
         int defaultPass = stamper.ClaimPass(frame);
 
-        _resolve.Run(resources, targets, scene.ResolvedPasses, lighting.EmissionScale, lighting.Exposure,
+        _resolve.Run(resources, targets, scene.ResolvedPasses, lighting.Light.EmissionScale, lighting.Camera.Exposure,
             twoHalves ? name => !sceneColorPasses.Contains(name) : null, defaultPass);
         GLDiagnostics.CheckPass(services.Gl, "deferred resolve");
 
@@ -75,12 +75,12 @@ internal sealed class ResolveStage(
     void ResolveSceneColorShapes(FrameContext frame, bool hasShapes, ITerrainHost? waterHost, HashSet<string> sceneColorPasses,
         List<ActorDrawGroup> doorway, int defaultPass)
     {
-        var lighting = frame.Lighting;
+        var lighting = frame.Settings;
         var resources = services.Resources;
         var targets = frame.Targets;
         var gl = services.Gl;
 
-        float emissionUnits = lighting.Exposure / MathF.Max(1e-4f, lighting.EmissionScale);
+        float emissionUnits = lighting.Camera.Exposure / MathF.Max(1e-4f, lighting.Light.EmissionScale);
         _sceneColorShapes.CopyInputs(resources, targets, emissionUnits);
         if (hasShapes || doorway.Count > 0)
         {
@@ -108,7 +108,7 @@ internal sealed class ResolveStage(
             terrain.DrawWater(waterHost, targets, frame.Camera, stamp: true);
             resources.BindCamera(FrameUniformKeys.SceneCamera);
         }
-        _resolve.Run(resources, targets, scene.ResolvedPasses, lighting.EmissionScale, lighting.Exposure,
+        _resolve.Run(resources, targets, scene.ResolvedPasses, lighting.Light.EmissionScale, lighting.Camera.Exposure,
             sceneColorPasses.Contains, defaultPass);
         GLDiagnostics.CheckPass(gl, "scene-colour shapes resolve");
     }

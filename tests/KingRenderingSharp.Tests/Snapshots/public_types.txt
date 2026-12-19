@@ -38,7 +38,16 @@ Content.Packs.SystemPack
 Content.Rendering.Cameras.Camera
 Content.Rendering.GLDebug
 Content.Rendering.Lighting.BackgroundMode
-Content.Rendering.Lighting.LightingContext
+Content.Rendering.Settings.CameraSettings
+Content.Rendering.Settings.CommonSettings
+Content.Rendering.Settings.DebugSettings
+Content.Rendering.Settings.LightSettings
+Content.Rendering.Settings.PerformanceSettings
+Content.Rendering.Settings.PostSettings
+Content.Rendering.Settings.SettingAttribute
+Content.Rendering.Settings.SettingOrigin
+Content.Rendering.Settings.SettingsGroup
+Content.Rendering.Settings.ShadowSettings
 Core.Imaging.HdrWriter
 Core.Imaging.Image
 Core.Imaging.PngReader
@@ -64,6 +73,7 @@ Effects.EffectInstance
 Effects.SceneEffects
 Features.BotwFeatures
 Features.TotkFeatures
+Games.Botw.BotwEnvironmentSettings
 Games.Totk.Atmosphere.Clouds.CloudFadeSettings
 Games.Totk.Atmosphere.Clouds.CloudLookLayer
 Games.Totk.Atmosphere.Clouds.CloudMotionLayer
@@ -74,6 +84,7 @@ Games.Totk.Atmosphere.Clouds.CloudWeather
 Games.Totk.Atmosphere.Clouds.CloudWeatherValue
 Games.Totk.Atmosphere.DungeonEntranceParam
 Games.Totk.Atmosphere.HdrComposeParam
+Games.Totk.Atmosphere.PaletteOverrides
 Games.Totk.Atmosphere.Palettes.DemoShot
 Games.Totk.Atmosphere.Palettes.DemoShotLibrary
 Games.Totk.Atmosphere.Palettes.EnvPalette
@@ -82,7 +93,7 @@ Games.Totk.Atmosphere.Palettes.EnvPaletteStatic
 Games.Totk.Atmosphere.Palettes.SkyPostFx
 Games.Totk.Atmosphere.RenderEnvironment
 Games.Totk.Atmosphere.TotkEnvironment
-Games.Totk.Atmosphere.TotkSettings
+Games.Totk.Atmosphere.TotkEnvironmentSettings
 Games.Totk.Effects.ParticleEmitterManifest
 Games.Totk.FieldHaze
 Games.Totk.Gloom.GloomLook
@@ -130,5 +141,7 @@ Hosting.Views.SceneView
 Hosting.Views.SceneViewMode
 KingGame
 KingRenderer
+RenderSettings
 Scene.KingScene
 Scene.RenderActor
+SettingDescription

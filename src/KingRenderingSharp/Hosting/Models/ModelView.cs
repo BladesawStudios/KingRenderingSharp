@@ -29,7 +29,7 @@ public sealed class ModelView : IDisposable
     readonly List<ModelPart> _parts = [];
     PictureCopyPass? _copy;
     // What the last picture drawn was of, or null when the next one may differ from it by more than the camera and the pose.
-    (int Width, int Height, string? Material, ModelPart? Part, int Hidden, bool Supersample, bool FieldHaze)? _settled;
+    (int Width, int Height, string? Material, ModelPart? Part, int Hidden, bool Supersample, int Settings)? _settled;
 
     ModelView(GpuApi gl, KingGame game, string romfs, CacheLayout cache, string model, ModelViewOptions options)
     {
@@ -39,8 +39,8 @@ public sealed class ModelView : IDisposable
         try
         {
             _renderer = new KingRenderer(gl, game, cache, _rom, initialWidth: 8, initialHeight: 8);
-            _renderer.Lighting.Background = BackgroundMode.Transparent;
-            _renderer.Lighting.ShowGrid = false;
+            _renderer.Settings.Light.Background = BackgroundMode.Transparent;
+            _renderer.Settings.Debug.ShowGrid = false;
             foreach (var (name, loaded) in _renderer.Scene.LoadEachModel(model))
             {
                 var actor = new RenderActor { Model = loaded, ModelName = model, Name = name };
@@ -79,11 +79,14 @@ public sealed class ModelView : IDisposable
             part.Pose(pose);
     }
 
+    // What the settings stood at when the last picture was drawn is part of what it was of: a change of one (the field haze, say) takes a full settling.
+    int SettingsVersion => _renderer.Settings.Groups.Sum(g => g.Group.Version) + (_renderer.Settings.Totk?.Version ?? 0) + (_renderer.Settings.Botw?.Version ?? 0);
+
+    /// <summary>What a host can change about how the preview draws; a change takes effect on the next picture.</summary>
+    public RenderSettings Settings => _renderer.Settings;
+
     // Draws at twice the size on each side and averages down, in place of the cheaper edge smoothing.
     public bool Supersample { get; set; }
-
-    // Tears of the Kingdom's veil of outdoor haze; Breath of the Wild has none.
-    public bool FieldHaze { get; set; } = true;
 
     /// <summary>Leaves these materials out of every part from now on.</summary>
     public void Hide(IEnumerable<string> materials)
@@ -109,7 +112,8 @@ public sealed class ModelView : IDisposable
     /// <summary>Draws into an RGBA8 texture of exactly this size, leaving out the hidden materials and, with <paramref name="onlyMaterial"/> or <paramref name="onlyPart"/>, all but that one.</summary>
     public void Draw(Camera camera, int width, int height, uint texture, string? onlyMaterial = null, ModelPart? onlyPart = null)
     {
-        var shown = (width, height, onlyMaterial, onlyPart, Parts.Sum(p => p.Version), Supersample, FieldHaze);
+        FitShadowsToModel();
+        var shown = (width, height, onlyMaterial, onlyPart, Parts.Sum(p => p.Version), Supersample, SettingsVersion);
         bool settled = _settled == shown;
         // A picture that fails leaves the view unsettled.
         _settled = null;
@@ -170,17 +174,19 @@ public sealed class ModelView : IDisposable
     SceneView DrawFrames(Camera camera, int width, int height, bool settled)
     {
         _renderer.View.AntiAliasing = Supersample ? AntiAliasingMode.Supersample2x : AntiAliasingMode.Fxaa;
-        if (_renderer.Totk is { } totk)
-            totk.Settings.UseFieldHaze = FieldHaze;
-        if (_options.FitShadowsToModel)
-        {
-            var framing = SceneFramingCalculator.ForModelRadius(BoundsRadius);
-            (_renderer.AoRadius, _renderer.ShadowBias) = (framing.AoRadius, framing.ShadowBias);
-        }
 
         // The sky bake, shadow cache and exposure probe settle over the first frames; after that a moved camera needs only one.
         for (int i = 0; i < (settled ? 1 : _options.FirstPictureFrames); i++)
             _renderer.Render(camera, width, height, 1f / 60f);
         return _renderer.View;
+    }
+
+    // Sets the shadow bias and occlusion radius for the size of the parts, ahead of the picture's own record of what the settings were.
+    void FitShadowsToModel()
+    {
+        if (!_options.FitShadowsToModel)
+            return;
+        var framing = SceneFramingCalculator.ForModelRadius(BoundsRadius);
+        (_renderer.Settings.Shadows.AoRadius, _renderer.Settings.Shadows.Bias) = (framing.AoRadius, framing.ShadowBias);
     }
 }

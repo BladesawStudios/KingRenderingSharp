@@ -21,6 +21,14 @@ internal static class GameRuntimes
     };
 
     /// <summary>The features of the runtime's game, and the baked lighting TotK's come with; the other game's are null.</summary>
+    /// <summary>The settings of the runtime's game next to the ones every game has.</summary>
+    public static RenderSettings CreateSettings(IGameRuntime runtime) => runtime switch
+    {
+        TotkRuntime totk => new(totk.Settings, null),
+        BotwRuntime botw => new(null, botw.Settings),
+        _ => throw new ArgumentException($"No settings are known for {runtime.GetType().Name}.", nameof(runtime)),
+    };
+
     public static (TotkFeatures? Totk, BotwFeatures? Botw, BakeAttachment? Bakes) CreateFeatures(IGameRuntime runtime, GpuApi gl, CacheLayout cache)
     {
         switch (runtime)
@@ -29,7 +37,7 @@ internal static class GameRuntimes
                 var bakes = new BakeAttachment(gl, cache);
                 return (new TotkFeatures(totk, bakes), null, bakes);
             case BotwRuntime botw:
-                return (null, new BotwFeatures(botw), null);
+                return (null, new BotwFeatures(), null);
             default:
                 throw new ArgumentException($"No features are known for {runtime.GetType().Name}.", nameof(runtime));
         }

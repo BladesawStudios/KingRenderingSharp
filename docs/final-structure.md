@@ -246,6 +246,17 @@ sky postfx's own `GroundColor` times the ambient scales, with no fitted scale or
 - Regression is 28 scenes (adds `modelview_totk`, `modelview_botw`). Byte-identical to before except BotW's Link and its preview: about a dozen pixels at the eyes (mean 0.001/255) now that BotW draws through the full renderer. Those two baselines were re-recorded.
 - Still open from phase 1: the construction-time split (370 ms) between shared and per-game parts.
 
+## Phase 3 results (2026-12-18)
+
+- `LightingContext` and `TotkSettings` are deleted. `RenderSettings` (facade) is `CommonSettings` (Light, Camera, Shadows, Post, Debug, Performance, in `Content.Rendering.Settings`, which the layers below read as `frame.Settings`) plus `Totk` (`TotkEnvironmentSettings`) and `Botw` (`BotwEnvironmentSettings`), each null for the other game.
+- `KingRenderer` has no settable tuning property left: `Lighting`, `AoRadius`, `ShadowBias`, `CompactModelVertices` and `TextureMaxSize` are gone. What stays are per-frame inputs, not settings: `Highlight`, `ShadowFocus`, `ShadowCascades` and `ShadowSliceEnds`.
+- Every setting has `[Setting]` with a label, origin and description; tests fail on a property without one and on a `Game` setting whose description does not mention the game. `Describe()`, `Set(path, text)`, `ToJson()`, `LoadJson()` and `CopyFrom()` serve panels, the bench and presets. Unknown keys are ignored and missing ones keep their value.
+- The bench takes `--settings <json>` and `--set Group.Name=v;...` in place of the hand-written options (`--sun`, `--azimuth`, `--palette`, `--noclouds` and the rest). `scenes.json` uses `--set`.
+- Result: all 28 regression scenes are byte-identical to the baseline.
+- Fixed on the way: the sky bake key includes what the palette's own fields (overrides included) make of the sky, and `EnvPalette` reads `float` values as well as `double`, so a typed `SetFloat` or `SetColor` takes effect.
+- `PresentGrade` saturation is now `Post.Saturation` for both games (default 1).
+- Not done in this phase: the renderer does not yet act on group versions. Everything is still re-read each frame, which gives the "applies on the next Render" behaviour; versions are used by `ModelView` to know when a picture needs full settling. Reacting per group (re-bake on a palette change, reallocate cascades on a resolution change) is left until it is measured to matter. Unknown palette-override keys are not yet reported through `Diagnostics`, and `AntiAliasing`/`Supersample` still live on the view and `ModelView`.
+
 ## Open items
 
 - **Does sharing a context help switching?** 370 ms is the whole cost today. Phase 1 reports how much of it the shared parts (program

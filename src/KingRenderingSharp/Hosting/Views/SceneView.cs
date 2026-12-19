@@ -5,6 +5,7 @@ using KingRenderingSharp.Graph.Pipeline;
 using KingRenderingSharp.Graph.Pipeline.Shadows;
 using KingRenderingSharp.Graph.Pipeline.Targets;
 using KingRenderingSharp.Content.Rendering.Lighting;
+using KingRenderingSharp.Content.Rendering.Settings;
 
 namespace KingRenderingSharp.Hosting.Views;
 
@@ -144,8 +145,10 @@ public sealed class SceneView : IDisposable
         Pipeline.SnapshotStages = Mode.NeedsStageSnapshots();
         var frame = Pipeline.RenderFrame(request, _ownTargets, _ownShadowCache, shadowMapOverride);
         LastFrame = frame;
-        _lastGrade = request.Environment.PresentGrade;
-        _lastBackground = request.Lighting.Background;
+        // The user's own saturation multiplies the game's colour correction; 1 leaves the game's look.
+        var gameGrade = request.Environment.PresentGrade;
+        _lastGrade = gameGrade with { Saturation = gameGrade.Saturation * request.Settings.Post.Saturation };
+        _lastBackground = request.Settings.Light.Background;
         Present();
         Pipeline.Timer.EndFrame("present");
         return frame;

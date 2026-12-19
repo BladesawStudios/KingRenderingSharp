@@ -1,4 +1,5 @@
 using KingRenderingSharp.Content.Rendering.Lighting;
+using KingRenderingSharp.Content.Rendering.Settings;
 using KingRenderingSharp.Games.Totk.Atmosphere.Palettes;
 
 namespace KingRenderingSharp.Games.Totk.Tests;
@@ -57,12 +58,12 @@ public class DemoShotSunTests
             ["IsDirectSunElevation"] = true, ["DirectSunElevation"] = 10.0,
             ["IsDirectSunElevationClamp"] = true, ["DirectSunElevationClamp"] = 20.0,
         }));
-        var lighting = new LightingContext();
+        var lighting = new CommonSettings();
 
         shot.ApplySun(lighting);
 
         float a = float.DegreesToRadians(30f), e = float.DegreesToRadians(20f);
-        var direction = SunDirection.FromElevationAzimuth(lighting.SunElevation, lighting.SunAzimuth);
+        var direction = SunDirection.FromElevationAzimuth(lighting.Light.SunElevation, lighting.Light.SunAzimuth);
         Assert.Equal(MathF.Cos(e) * MathF.Sin(a), direction.X, 5);
         Assert.Equal(MathF.Sin(e), direction.Y, 5);
         Assert.Equal(MathF.Cos(e) * MathF.Cos(a), direction.Z, 5);

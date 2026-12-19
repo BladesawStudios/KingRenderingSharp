@@ -10,7 +10,7 @@ internal sealed class GridStage(StageServices services, FlipBlit flip) : IFrameS
 
     public void Run(FrameContext frame)
     {
-        if (!frame.Lighting.ShowGrid)
+        if (!frame.Settings.Debug.ShowGrid)
             return;
 
         var targets = frame.Targets;

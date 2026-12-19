@@ -35,8 +35,8 @@ static class InstanceGrid
         }
         Console.WriteLine($"mixed scene: {placed} of {modelNames.Count} models placed");
         var framing = SceneFramingCalculator.ForModelRadius((hi - lo).Length() / 2f);
-        renderer.AoRadius = framing.AoRadius;
-        renderer.ShadowBias = framing.ShadowBias;
+        renderer.Settings.Shadows.AoRadius = framing.AoRadius;
+        renderer.Settings.Shadows.Bias = framing.ShadowBias;
         return ((lo + hi) / 2f, (hi - lo).Length() / 2f);
     }
 
@@ -63,8 +63,8 @@ static class InstanceGrid
         float radius = (batch.BoundsMax - batch.BoundsMin).Length() / 2f;
 
         var framing = SceneFramingCalculator.ForModelRadius(radius);
-        renderer.AoRadius = framing.AoRadius;
-        renderer.ShadowBias = framing.ShadowBias;
+        renderer.Settings.Shadows.AoRadius = framing.AoRadius;
+        renderer.Settings.Shadows.Bias = framing.ShadowBias;
         return (center, radius);
     }
 }

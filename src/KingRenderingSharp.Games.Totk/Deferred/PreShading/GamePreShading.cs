@@ -90,8 +90,8 @@ internal sealed class GamePreShading(StageServices services, DeferredScene scene
         (_raymarch ??= new VolumeRaymarchPass(_gl)).Run(resources, frame, cascades);
         ClipOrigin.Game(_gl, true);
 
-        var lit = TotkPreShadingSceneMaterial.From(sceneMaterial, SceneMaterialKey, frame.Setup.HemiSky, frame.Setup.HemiGround, totk.Settings.ShadowFilterTexels);
-        DrawChara(frame, cascades, TotkPreShadingSceneMaterial.ForCharacters(lit.Bytes, CharaSceneMaterialKey, totk.Settings.ShadowFilterTexels));
+        var lit = TotkPreShadingSceneMaterial.From(sceneMaterial, SceneMaterialKey, frame.Setup.HemiSky, frame.Setup.HemiGround, frame.Settings.Shadows.FilterTexels);
+        DrawChara(frame, cascades, TotkPreShadingSceneMaterial.ForCharacters(lit.Bytes, CharaSceneMaterialKey, frame.Settings.Shadows.FilterTexels));
         DrawField(frame, cascades, lit);
         DrawUntiled(frame, cascades, lit, _leaf, LeafResolvePass);
         // The hall seen through a shrine's doorway is under the ground, out of the world's fog, and only the entrance's own haze is over it.

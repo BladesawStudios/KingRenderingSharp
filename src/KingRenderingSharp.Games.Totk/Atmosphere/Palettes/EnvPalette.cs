@@ -53,6 +53,7 @@ public sealed class EnvPalette
             switch (raw)
             {
                 case double d: value = (float)d; return true;
+                case float f: value = f; return true;
                 case string s when float.TryParse(s, out var f): value = f; return true;
             }
         }
@@ -91,6 +92,7 @@ public sealed class EnvPalette
     static float ToFloat(object? v) => v switch
     {
         double d => (float)d,
+        float f => f,
         string s when float.TryParse(s, out var f) => f,
         _ => 0f,
     };

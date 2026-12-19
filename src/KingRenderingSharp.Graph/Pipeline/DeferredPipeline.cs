@@ -97,10 +97,10 @@ public sealed class DeferredPipeline : IDisposable
         Drawer.BeginFrame();
         _gl.Statistics.Take();
         ShadowCounts = default;
-        PrepareEnvironment(request.Environment, request.Lighting.SunElevation);
+        PrepareEnvironment(request.Environment, request.Settings.Light.SunElevation);
 
         // The sky is a frame of its own: a host showing it behind an empty scene has nothing placed, and that is not a mistake.
-        bool skyOnly = request.Lighting.Background == Content.Rendering.Lighting.BackgroundMode.Sky;
+        bool skyOnly = request.Settings.Light.Background == Content.Rendering.Lighting.BackgroundMode.Sky;
         if ((_models.Count == 0 || (request.Actors.Count == 0 && (request.Instances ?? []).Count == 0)) && !request.Environment.HasOwnGeometry && !skyOnly)
             throw new InvalidOperationException("No actors placed - call SetScene first.");
 

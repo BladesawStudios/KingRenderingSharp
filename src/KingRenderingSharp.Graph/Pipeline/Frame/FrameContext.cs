@@ -5,6 +5,7 @@ using KingRenderingSharp.Graph.Pipeline.Shadows;
 using KingRenderingSharp.Graph.Pipeline.Targets;
 using KingRenderingSharp.Content.Rendering.Cameras;
 using KingRenderingSharp.Content.Rendering.Lighting;
+using KingRenderingSharp.Content.Rendering.Settings;
 
 namespace KingRenderingSharp.Graph.Pipeline.Frame;
 
@@ -31,7 +32,7 @@ internal sealed class FrameContext(FrameRequest request, RenderTargets targets, 
 
     public Camera Camera => Request.Camera;
 
-    public LightingContext Lighting => Request.Lighting;
+    public CommonSettings Settings => Request.Settings;
 
     public IFrameEnvironment Environment => Request.Environment;
 

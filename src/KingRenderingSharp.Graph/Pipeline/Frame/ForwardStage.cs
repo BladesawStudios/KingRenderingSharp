@@ -12,7 +12,7 @@ internal sealed class ForwardStage(StageServices services, ForwardPass forward) 
         FrameSetup setup = frame.Setup;
         var view = new SceneEffectView(setup.Cam, frame.Targets.LinearDepth.Handle, frame.Targets.Width, frame.Targets.Height,
             setup.SunWorld, setup.SunColor, setup.HemiSky, forward.EnvironmentCube, forward.SkyLight);
-        forward.Run(services.Resources, frame.Targets, setup.Groups, services.Drawer, frame.Lighting.Exposure / MathF.Max(1e-4f, frame.Lighting.EmissionScale),
+        forward.Run(services.Resources, frame.Targets, setup.Groups, services.Drawer, frame.Settings.Camera.Exposure / MathF.Max(1e-4f, frame.Settings.Light.EmissionScale),
             frame.Request.Effects, view);
         GLDiagnostics.CheckPass(services.Gl, "forward pass");
         services.Resources.BindCamera(FrameUniformKeys.SceneCamera);

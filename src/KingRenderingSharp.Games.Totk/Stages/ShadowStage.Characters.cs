@@ -19,17 +19,17 @@ internal sealed partial class ShadowStage : IDisposable
     // Each chosen character's map, holding what casts into it, seen from the sun and framed on the character.
     List<CharacterShadowMap> RenderCharacters(FrameContext frame, Vector3 firstCentre)
     {
-        var settings = frame.TotkEnvironment().Settings;
+        var settings = frame.Settings.Shadows;
         var actors = frame.Request.Actors;
         var scene = CharacterShadowFit.Characters(actors);
         _characterFit.Forget(scene);
-        int slots = CharacterShadowFit.Slots(scene, settings.AutomaticCharacterShadowMaps);
-        int size = CharacterShadowTargets.SizeFor(slots, Math.Clamp(settings.CharacterShadowResolution, MinCascadeSize, MaxCascadeSize));
+        int slots = CharacterShadowFit.Slots(scene, settings.CharacterMaps);
+        int size = CharacterShadowTargets.SizeFor(slots, Math.Clamp(settings.CharacterResolution, MinCascadeSize, MaxCascadeSize));
         _characterTargets.Reserve(slots, size);
 
         var camera = frame.Setup.Cam;
         var first = new ShadowFocus(firstCentre, frame.ShadowCache.CascadeRadius[0]);
-        var characters = _characterFit.Select(scene, camera.ViewProj, camera.ViewInv.Translation, first, settings.AutomaticCharacterShadowMaps);
+        var characters = _characterFit.Select(scene, camera.ViewProj, camera.ViewInv.Translation, first, settings.CharacterMaps);
         var maps = new List<CharacterShadowMap>(characters.Count);
         if (characters.Count == 0)
             return maps;
@@ -60,7 +60,7 @@ internal sealed partial class ShadowStage : IDisposable
             DrawCharacter(frame, character, light, casters);
 
             float texel = 2f * half / size;
-            float bias = MathF.Max(frame.Request.ShadowBias, CascadeBiasTexels * texel) / depth;
+            float bias = MathF.Max(frame.Settings.Shadows.Bias, CascadeBiasTexels * texel) / depth;
             var cascades = new ScreenSpaceShadowAndAoPass.CascadeParams(texture, [light.ViewProj, light.ViewProj, light.ViewProj, light.ViewProj],
                 [texel, texel, texel, texel], [bias, bias, bias, bias], [1f / depth, 1f / depth, 1f / depth, 1f / depth], size);
             maps.Add(new CharacterShadowMap(lo, hi, cascades));

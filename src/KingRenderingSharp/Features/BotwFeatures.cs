@@ -1,18 +1,9 @@
-using KingRenderingSharp.Games.Botw;
-
 namespace KingRenderingSharp.Features;
 
-/// <summary>What only a renderer made for Breath of the Wild has.</summary>
+/// <summary>What only a renderer made for Breath of the Wild has, beyond its settings; nothing yet.</summary>
 public sealed class BotwFeatures
 {
-    readonly BotwRuntime _runtime;
-
-    internal BotwFeatures(BotwRuntime runtime) => _runtime = runtime;
-
-    /// <summary>Shows one pre-shading buffer instead of the lit frame, to see what the game's passes produce; negative shows the frame.</summary>
-    public int DebugPreShading
+    internal BotwFeatures()
     {
-        get => _runtime.Environment.DebugPreShading;
-        set => _runtime.Environment.DebugPreShading = value;
     }
 }

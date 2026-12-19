@@ -46,7 +46,7 @@ internal sealed partial class ShadowStage(StageServices services, TerrainRendere
         // The casters draw with their depth programs, which read the same control texels the G-buffer pass binds; left to whatever the frame before bound, a
         // shrine's rock took its mode from that and cast a shadow of depth 0 over itself as the view turned.
         control.Bind();
-        InstanceShadowRuns.BeginFrame(frame.TotkEnvironment().Settings.ExactShadows ? ExactRunsMs : ViewRunsMs);
+        InstanceShadowRuns.BeginFrame(frame.Settings.Shadows.Exact ? ExactRunsMs : ViewRunsMs);
 
         if (request.ShadowFocus is { } shadowFocus)
             foreach (var batch in frame.Instances)
@@ -61,7 +61,7 @@ internal sealed partial class ShadowStage(StageServices services, TerrainRendere
         if (cascadeParams is not null)
         {
             var first = new ShadowFocus(request.ShadowCascades![0].Center, cache.CascadeRadius[0]);
-            var characters = frame.TotkEnvironment().Settings.CharacterShadows ? RenderCharacters(frame, request.ShadowCascades![0].Center) : null;
+            var characters = frame.Settings.Shadows.Characters ? RenderCharacters(frame, request.ShadowCascades![0].Center) : null;
             frame.Shadow = new ShadowResult(cache.CascadeLight[0], first.Min, first.Max, cascadeParams, characters);
         }
         else if (frame.ShadowMapOverride is null && CachedMapIsCurrent(frame, modelRowsPerActor))
@@ -134,7 +134,7 @@ internal sealed partial class ShadowStage(StageServices services, TerrainRendere
         var request = frame.Request;
         var cache = frame.ShadowCache;
         var targets = frame.Targets;
-        targets.SetCascadeSize(Math.Clamp(frame.TotkEnvironment().Settings.ShadowResolution, MinCascadeSize, MaxCascadeSize));
+        targets.SetCascadeSize(Math.Clamp(frame.Settings.Shadows.Resolution, MinCascadeSize, MaxCascadeSize));
         int count = Math.Min(regions.Count, RenderTargets.MaxCascades);
 
         // The first cascades are fitted to slices of the view and drawn afresh every frame; the last is always a region kept between frames.
@@ -167,7 +167,7 @@ internal sealed partial class ShadowStage(StageServices services, TerrainRendere
         var suns = new Vector3[count];
         var parts = new (int Sun, int Focus, int Terrain, int Runs)[count];
         int oldest = -1;
-        bool exact = frame.TotkEnvironment().Settings.ExactShadows;
+        bool exact = frame.Settings.Shadows.Exact;
         var plan = Probe.Zone("Shadow.Plan");
         for (int c = 0; c < count; c++)
         {
@@ -202,7 +202,7 @@ internal sealed partial class ShadowStage(StageServices services, TerrainRendere
         bool hasMovers = movers.Any(g => g.Shapes.Count > 0);
         // Actors stand first in the casting groups, in the request's order.
         var moverSizes = request.Actors.Select(ShadowSignatures.ActorBounds).Select(b => (b.Hi - b.Lo).Length() * 0.5f).ToArray();
-        long moverSignature = (uint)HashCode.Combine(ShadowSignatures.ActorSignature(request.Actors), movers.Sum(g => g.Shapes.Count), frame.TotkEnvironment().Settings.ShadowSlopeOffset);
+        long moverSignature = (uint)HashCode.Combine(ShadowSignatures.ActorSignature(request.Actors), movers.Sum(g => g.Shapes.Count), frame.Settings.Shadows.SlopeOffset);
 
         for (int c = 0; c < count; c++)
         {
@@ -271,7 +271,7 @@ internal sealed partial class ShadowStage(StageServices services, TerrainRendere
             // four times larger, and a surface within a texel's reach of its own stored depth then shadows itself wherever the
             // bias is smaller than that. So no cascade is given less than the bias a character-sized scene is tuned to, which is
             // a little over one texel.
-            float biasMetres = MathF.Max(request.ShadowBias, CascadeBiasTexels * texelWorld[c]);
+            float biasMetres = MathF.Max(frame.Settings.Shadows.Bias, CascadeBiasTexels * texelWorld[c]);
             bias[c] = biasMetres / (lightRadius * 5f - 0.01f);
             invRange[c] = 1f / (lightRadius * 5f - 0.01f);
         }
@@ -351,7 +351,7 @@ internal sealed partial class ShadowStage(StageServices services, TerrainRendere
         // The game renders its cascades with a depth offset that grows with the slope of the surface to the light, which a flat bias cannot stand in for: a
         // surface the sun meets at a graze changes depth by many texels across one, and without the offset it shadows itself in thin dark lines along the terminator.
         // TODO: the game's own offset for its cascades is not known, so the slope-scaled part is a setting, left at zero until a value is fitted.
-        float slope = frame.TotkEnvironment().Settings.ShadowSlopeOffset;
+        float slope = frame.Settings.Shadows.SlopeOffset;
         gl.Enable(EnableCap.PolygonOffsetFill);
         gl.PolygonOffset(slope, slope > 0f ? ConstantOffset : 0f);
         using (Probe.Zone("Shadow.Actors"))
@@ -374,7 +374,7 @@ internal sealed partial class ShadowStage(StageServices services, TerrainRendere
         Resources.Bind(services.Profile.Camera(FrameUniformKeys.LightCamera, frame.Setup.Cam.ForLight(light.View, light.Proj)));
         var gl = services.Gl;
         gl.Enable(EnableCap.DepthClamp);
-        float slope = frame.TotkEnvironment().Settings.ShadowSlopeOffset;
+        float slope = frame.Settings.Shadows.SlopeOffset;
         gl.Enable(EnableCap.PolygonOffsetFill);
         gl.PolygonOffset(slope, slope > 0f ? ConstantOffset : 0f);
         frame.Targets.BindShadowCascadeTarget(cascade);

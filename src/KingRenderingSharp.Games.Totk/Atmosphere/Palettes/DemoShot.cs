@@ -1,5 +1,6 @@
 using System.Numerics;
 using KingRenderingSharp.Content.Rendering.Lighting;
+using KingRenderingSharp.Content.Rendering.Settings;
 
 namespace KingRenderingSharp.Games.Totk.Atmosphere.Palettes;
 
@@ -35,15 +36,15 @@ public sealed record DemoShot(
 
     // Aims the host's sun as the shot does. The game turns its azimuth from +Z toward +X, a quarter turn from the renderer's, and
     // keeps the sun at least as high as the floor.
-    public void ApplySun(LightingContext lighting)
+    public void ApplySun(CommonSettings settings)
     {
         const float Radians = MathF.PI / 180f;
         if (SunAzimuthDegrees is { } azimuth)
-            lighting.SunAzimuth = (azimuth - 90f) * Radians;
+            settings.Light.SunAzimuth = (azimuth - 90f) * Radians;
         if (SunElevationDegrees is { } elevation)
-            lighting.SunElevation = elevation * Radians;
+            settings.Light.SunElevation = elevation * Radians;
         if (SunElevationFloorDegrees is { } floor)
-            lighting.SunElevation = MathF.Max(lighting.SunElevation, floor * Radians);
+            settings.Light.SunElevation = MathF.Max(settings.Light.SunElevation, floor * Radians);
     }
 
     // The palette with this shot's fog in place of its own.

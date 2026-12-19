@@ -21,7 +21,7 @@ internal sealed class GBufferStage(StageServices services, DeferredScene scene, 
     {
         var gl = services.Gl;
 
-        services.Drawer.Merged.Enabled = frame.TotkEnvironment().Settings.MergedDraws;
+        services.Drawer.Merged.Enabled = frame.Settings.Performance.MergedDraws;
         ClipOrigin.Game(gl, true);
         control.Bind();
         // The ice's G-buffer program reads the half-resolution depth to measure how thick it is. Nothing else leaves that unit bound to a depth, so without this it read

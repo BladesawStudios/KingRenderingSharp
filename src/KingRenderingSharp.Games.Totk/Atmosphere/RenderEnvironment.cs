@@ -40,14 +40,14 @@ public sealed class RenderEnvironment
         CloudWeather = CloudWeather.Load(rom);
     }
 
-    public TotkEnvironment Resolve(TotkSettings settings, ITerrainHost? terrain = null, IGloomSource? gloom = null)
+    public TotkEnvironment Resolve(TotkEnvironmentSettings settings, ITerrainHost? terrain = null, IGloomSource? gloom = null)
     {
         var palette = Palettes.Get(settings.PaletteName);
         var shot = Shots.Get(settings.ShotName);
         if (shot is not null)
             palette = shot.ApplyFog(palette);
         if (settings.PaletteOverrides.Count > 0)
-            palette = palette.With(settings.PaletteOverrides);
+            palette = palette.With(settings.PaletteOverrides.Values);
         return new(palette, SkyPostFx, CloudPostFx, terrain, settings, CloudWeather, HdrCompose, DungeonEntrance, gloom, shot, PaletteStatic);
     }
 

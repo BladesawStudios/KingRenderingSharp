@@ -19,16 +19,18 @@ internal sealed class SkyBake(StageServices services) : IDisposable
         float tintStep = MathF.Round(Math.Clamp(tint, 0f, 1f) * 20f) / 20f;
         // The bake reads only the sun's height, so the degree it is rounded to is the only part of the sun the table depends on.
         float degrees = MathF.Round(float.RadiansToDegrees(sunElevation));
-        string key = $"{paletteName}|{tintStep:F2}|{degrees}";
+        // What the palette's own fields (an override of them included) make of the sky is part of the key, not only the palette's name.
+        var look = SkyLook.From(palette);
+        var tintColor = TintColor(palette, tintStep);
+        string key = $"{paletteName}|{tintStep:F2}|{degrees}|{look}|{tintColor}";
         if (key == _key || !_precompute.Available)
             return;
 
-        var look = SkyLook.From(palette);
         _key = key;
         Log.Info($"[SkyBake] baking sky LUT for palette '{key}' (rayleigh x{look.RayleighAmplifier:G4}, mie x{look.MieAmplifier:G4})");
 
         var sun = new Vector3(MathF.Cos(float.DegreesToRadians(degrees)), MathF.Sin(float.DegreesToRadians(degrees)), 0f);
-        _precompute.Run(services.Resources, postFx, sun, TintColor(palette, tintStep), look);
+        _precompute.Run(services.Resources, postFx, sun, tintColor, look);
         GLDiagnostics.CheckPass(services.Gl, "sky precompute");
         _precompute.Verify();
     }

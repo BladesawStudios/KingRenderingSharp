@@ -10,6 +10,7 @@ using KingRenderingSharp.Graph.Pipeline.Shadows;
 using KingRenderingSharp.Content.Rendering;
 using KingRenderingSharp.Content.Rendering.Cameras;
 using KingRenderingSharp.Content.Rendering.Lighting;
+using KingRenderingSharp.Content.Rendering.Settings;
 using KingRenderingSharp.Core.Rom;
 using KingRenderingSharp.Scene;
 using KingRenderingSharp.Core.Storage;
@@ -34,7 +35,9 @@ public sealed class KingRenderer : IDisposable
 
     public KingGame Game { get; }
     public CacheLayout Cache { get; }
-    public LightingContext Lighting { get; } = new();
+    /// <summary>What a host can change about how this renderer draws; a change takes effect on the next frame.</summary>
+    public RenderSettings Settings { get; }
+
     public DeferredPipeline Pipeline { get; }
 
     /// <summary>The actors, instance batches and particle effects drawn.</summary>
@@ -54,8 +57,6 @@ public sealed class KingRenderer : IDisposable
 
     public ulong FrameId { get; private set; }
 
-    public float AoRadius { get; set; } = 0.035f;
-    public float ShadowBias { get; set; } = 0.0015f;
 
     public (int ActorIndex, int ShapeIndex)? Highlight { get; set; }
 
@@ -72,6 +73,7 @@ public sealed class KingRenderer : IDisposable
         var effects = new SceneEffects(gl, cache);
         _content = new KingContent(cache);
         _runtime = GameRuntimes.Create(game, rom);
+        Settings = GameRuntimes.CreateSettings(_runtime);
 
         using (GLHostState.Enter(gl))
         {
@@ -80,25 +82,12 @@ public sealed class KingRenderer : IDisposable
             ExternalTextures = new ExternalTextures(gl);
             SharedTextures = new SharedTextures(gl);
             SharedTextures.Residency = Pipeline.Drawer.Merged.Residency;
-            _models = new ModelFactory(gl, Pipeline.Programs, _content, ExternalTextures, SharedTextures, _runtime, Pipeline.Drawer.Merged);
+            _models = new ModelFactory(gl, Pipeline.Programs, _content, ExternalTextures, SharedTextures, _runtime, Pipeline.Drawer.Merged, Settings);
             Scene = new KingScene(gl, Pipeline, _models, effects);
-            _runtime.Prepare(Pipeline, Lighting);
+            _runtime.Prepare(Pipeline, Settings);
         }
 
         (Totk, Botw, _bakes) = GameRuntimes.CreateFeatures(_runtime, gl, cache);
-    }
-
-    public bool CompactModelVertices
-    {
-        get => _models.CompactVertices;
-        set => _models.CompactVertices = value;
-    }
-
-    /// <summary>The largest a model's texture may be in pixels on its longest side, the levels above it left out of the card; 0 for no limit. Applies to models loaded after it is set.</summary>
-    public int TextureMaxSize
-    {
-        get => _models.TextureMaxSize;
-        set => _models.TextureMaxSize = value;
     }
 
     public ShadowFocus? ShadowFocus { get; set; }
@@ -115,8 +104,8 @@ public sealed class KingRenderer : IDisposable
     {
         var (center, radius) = RenderActor.CombinedBounds(Scene.Actors.Where(a => a.Visible));
         var framing = SceneFramingCalculator.ForModelRadius(radius);
-        AoRadius = framing.AoRadius;
-        ShadowBias = framing.ShadowBias;
+        Settings.Shadows.AoRadius = framing.AoRadius;
+        Settings.Shadows.Bias = framing.ShadowBias;
         camera.NearPlane = framing.Near;
         camera.FarPlane = framing.Far;
         return (center, radius);
@@ -128,12 +117,12 @@ public sealed class KingRenderer : IDisposable
         foreach (var actor in Scene.Actors)
             actor.ApplyMaterialAnimations();
         var inputs = RenderActor.BuildRenderInputs(Scene.Actors, deltaSeconds, FrameId);
-        if (_runtime.Surroundings(Lighting) is { } around)
+        if (_runtime.Surroundings(Settings) is { } around)
             Scene.Effects.Surround(around.File, around.Sets, camera.Eye);
         else
             Scene.Effects.ClearSurroundings();
-        return new FrameRequest(camera, Lighting, _runtime.Resolve(Lighting), inputs,
-            AoRadius, ShadowBias, Highlight, Scene.Instances, ShadowFocus, ShadowCascades, ShadowSliceEnds) { Effects = Scene.Effects };
+        return new FrameRequest(camera, Settings, _runtime.Resolve(Settings), inputs,
+            Highlight, Scene.Instances, ShadowFocus, ShadowCascades, ShadowSliceEnds) { Effects = Scene.Effects };
     }
 
     public uint? Render(Camera camera, int width, int height, float deltaSeconds)

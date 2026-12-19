@@ -1,9 +1,9 @@
 namespace KingRenderingSharp.Tests;
 
-// What is specific to one game stays behind IGameRuntime: only the runtime factory and the per-game feature classes may name a game's types.
+// What is specific to one game stays behind IGameRuntime: only the runtime factory, the per-game feature classes and the settings that hold each game's own group may name a game's types.
 public class ArchitectureTests
 {
-    static readonly string[] Allowed = ["GameRuntimes.cs", Path.Combine("Features", "TotkFeatures.cs"), Path.Combine("Features", "BotwFeatures.cs")];
+    static readonly string[] Allowed = ["GameRuntimes.cs", "RenderSettings.cs", "RenderSettings.Access.cs", Path.Combine("Features", "TotkFeatures.cs"), Path.Combine("Features", "BotwFeatures.cs")];
 
     [Fact]
     public void OnlyTheRuntimeFactoryAndFeaturesNameAGamesTypes()
