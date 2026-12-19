@@ -24,6 +24,8 @@
     { "name": "palette_nested", "game": "totk", "actor": "Npc_Zelda_AncientHyrule", "options": { "lookup": "40", "palette": "Prequel_MainField_Bluesky_3_Noon", "palette-set": "Cloud0.ColorBase=1,0,0,1;Cloud1.ColorHilight=1,0,0,1", "sun": "1.1", "azimuth": "2.0" } },
     { "name": "colour_background", "game": "totk", "actor": "Npc_Zelda_AncientHyrule", "options": { "background": "color", "background-color": "0.25,0.25,0.3", "palette": "Prequel_MainField_Bluesky_6_Sunset", "sun": "0.3", "azimuth": "0.8", "nobodies": "1" } },
     { "name": "colour_background_noon", "game": "totk", "actor": "Npc_Zelda_AncientHyrule", "options": { "background": "color", "background-color": "0.25,0.25,0.3", "palette": "Prequel_MainField_Bluesky_3_Noon", "sun": "1.0", "azimuth": "2.0", "nobodies": "1" } },
+    { "name": "modelview_totk", "game": "totk", "actor": "Npc_Zelda_AncientHyrule", "options": { "modelview": "1" } },
+    { "name": "modelview_botw", "game": "botw", "actor": "Link", "options": { "modelview": "1" } },
     { "name": "botw_link", "game": "botw", "actor": "Link", "options": { "yaw": "150", "distance": "1.8", "lift": "-0.15" } },
     { "name": "botw_guardian", "game": "botw", "actor": "Enemy_Guardian_A", "options": { "yaw": "150", "distance": "2.2", "lift": "-0.2" } }
   ]

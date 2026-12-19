@@ -165,6 +165,9 @@ if (options.ContainsKey("check-terrain-programs"))
     return failures == 0 ? 0 : 1;
 }
 
+if (options.ContainsKey("modelview"))
+    return ModelViewBench.Run(gl, game, romfs, cache, model, size, outPath);
+
 using var rom = game == "botw" ? null : TotkRom.Open(romfs);
 var constructionClock = System.Diagnostics.Stopwatch.StartNew();
 var renderer = new KingRenderer(gl, game == "botw" ? KingGame.Botw : KingGame.Totk, cache, rom, initialWidth: size, initialHeight: height);

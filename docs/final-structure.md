@@ -238,6 +238,14 @@ sky postfx's own `GroundColor` times the ambient scales, with no fitted scale or
   the lookups are the port's `(behind.X, ±behind.Y, -behind.Z)`, and `CubeEnvironment.Sample` takes that lookup direction as it is. The
   `-1/max` in the earlier note was the sign of z in this projection, not a different lookup.
 
+## Phase 1 and 2 results (2026-12-18)
+
+- `KingRenderer` takes a `KingGame`; `IGameRuntime` has `TotkRuntime` and `BotwRuntime`; `GameRuntimes` is the only facade file that names either game besides `Features/`. `ArchitectureTests` enforces it.
+- `KingRenderer` is 170 lines and `KingScene` 156. `BotwBench` is gone: BotW renders through `KingRenderer` in the bench.
+- `ModelView` is one sealed class over a `KingRenderer`, with `ModelViewOptions.For(game)` holding the three per-game differences (first-picture frames, sky cut by depth, shadows fitted to the model). `BotwModelView` and `TotkModelView` are deleted.
+- Regression is 28 scenes (adds `modelview_totk`, `modelview_botw`). Byte-identical to before except BotW's Link and its preview: about a dozen pixels at the eyes (mean 0.001/255) now that BotW draws through the full renderer. Those two baselines were re-recorded.
+- Still open from phase 1: the construction-time split (370 ms) between shared and per-game parts.
+
 ## Open items
 
 - **Does sharing a context help switching?** 370 ms is the whole cost today. Phase 1 reports how much of it the shared parts (program
