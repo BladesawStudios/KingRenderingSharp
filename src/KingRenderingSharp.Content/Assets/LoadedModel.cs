@@ -27,12 +27,17 @@ public sealed class LoadedModel : IDisposable
     /// <summary>The model's name.</summary>
     public string Name => Source.Name;
 
+    // The bones an actor's external pose is given in, in their order; empty for a model with no skeleton.
+    public IReadOnlyList<string> BoneNames => _boneNames ??= Skeleton is { } skeleton ? [.. skeleton.Bones.Select(b => b.Name)] : [];
+
+    IReadOnlyList<string>? _boneNames;
+
     /// <summary>Reads one of the animations the model lists, whichever kind.</summary>
     internal SkeletalAnimManifest LoadSkeletalAnim(string name) => Source.SkeletalAnim(name);
 
-    internal TexturePatternAnimManifest LoadTexturePatternAnim(string name) => Source.TexturePatternAnim(name);
+    public TexturePatternAnimManifest LoadTexturePatternAnim(string name) => Source.TexturePatternAnim(name);
 
-    internal MaterialAnimManifest LoadMaterialAnim(string name) => Source.MaterialAnim(name);
+    public MaterialAnimManifest LoadMaterialAnim(string name) => Source.MaterialAnim(name);
 
     internal VisibilityAnimManifest LoadVisibilityAnim(string name) => Source.VisibilityAnim(name);
 
@@ -70,13 +75,16 @@ public sealed class LoadedModel : IDisposable
 
     // Holds material and texture pattern animations at the given frames, once, as an actor playing them would. For a model drawn only in instances, which has
     // no actor to play them; on the render thread, before the model's instances are added.
-    internal void Dress(IReadOnlyList<(MaterialAnimManifest Clip, float Frame)> materials, IReadOnlyList<(TexturePatternAnimManifest Clip, float Frame)> patterns)
+    public void Dress(IReadOnlyList<(MaterialAnimManifest Clip, float Frame)> materials, IReadOnlyList<(TexturePatternAnimManifest Clip, float Frame)> patterns)
     {
         if (patterns.Count > 0)
             TexturePatternPose.Apply(this, [.. patterns.Select(p => new TexturePatternPose.Playing(p.Clip, p.Frame))], Textures);
         if (materials.Count > 0)
             MaterialAnimPose.Apply(this, [.. materials.Select(m => new MaterialAnimPose.Playing(m.Clip, m.Frame))]);
     }
+
+    // Whether any shape samples baked lighting (bake0) in its G-buffer pass, so a host drawing it in instances knows to find their bakes.
+    public bool SamplesBakedLighting => Shapes.Any(s => s.GBufferSamplers.Any(sampler => sampler.Key == "bake0"));
 
     public Vector3 BoundsCenter => (BoundsMin + BoundsMax) * 0.5f;
     public float BoundsRadius => (BoundsMax - BoundsMin).Length() * 0.5f;

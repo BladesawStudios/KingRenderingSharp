@@ -35,6 +35,9 @@ public sealed unsafe partial class GpuApi : IDisposable
     /// <summary>Loads GL through a window's context.</summary>
     public static GpuApi Create(IGLContext context) => new(GL.GetApi(context));
 
+    // For a host that already draws through Silk on this context. The host keeps the GL object: do not dispose what this returns.
+    public static GpuApi Create(GL native) => new(native);
+
     internal bool IsExtensionPresent(string name) => Native.IsExtensionPresent(name);
 
     internal void GetProgramBinary(uint program, uint bufSize, uint* length, GLEnum* binaryFormat, void* binary) =>

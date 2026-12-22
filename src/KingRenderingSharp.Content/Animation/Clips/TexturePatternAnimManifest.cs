@@ -10,7 +10,7 @@ namespace KingRenderingSharp.Content.Animation.Clips;
 /// materials via the animation system.
 /// Loaded from <c>&lt;Model&gt;.&lt;AnimName&gt;.texpat.json</c> in the cache
 /// </summary>
-internal sealed class TexturePatternAnimManifest : IAnimClip
+public sealed class TexturePatternAnimManifest : IAnimClip
 {
     [JsonPropertyName("name")] public string Name { get; set; } = "";
     [JsonPropertyName("frame_count")] public int FrameCount { get; set; }
@@ -23,6 +23,6 @@ internal sealed class TexturePatternAnimManifest : IAnimClip
 
 
 
-    public SamplerBinding? BindingFor(int textureIndex, string samplerKey) =>
+    internal SamplerBinding? BindingFor(int textureIndex, string samplerKey) =>
         textureIndex < 0 || textureIndex >= Textures.Count ? null : Textures[textureIndex].BindingFor(samplerKey);
 }

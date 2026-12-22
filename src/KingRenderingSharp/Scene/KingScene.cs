@@ -129,7 +129,8 @@ public sealed class KingScene : IDisposable
     }
 
     /// <summary>Tells the pipeline which models are in the scene and that the shadows drawn of it are stale.</summary>
-    internal void SceneChanged()
+    // For a host that added with updateScene off, once after the last.
+    public void SceneChanged()
     {
         using var _ = GLHostState.Enter(_gl);
         _pipeline.SetScene(_actors.Select(a => a.Model).Concat(_instances.Select(b => b.Model)).Distinct().ToList());

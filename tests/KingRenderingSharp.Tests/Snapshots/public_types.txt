@@ -1,4 +1,11 @@
 Content.Animation.Clips.IAnimClip
+Content.Animation.Clips.MaterialAnimManifest
+Content.Animation.Clips.MaterialAnimMaterialEntry
+Content.Animation.Clips.MaterialAnimTarget
+Content.Animation.Clips.TexturePatternAnimManifest
+Content.Animation.Clips.TexturePatternMaterialEntry
+Content.Animation.Clips.TexturePatternSamplerEntry
+Content.Animation.Clips.TexturePatternTextureEntry
 Content.Animation.Posing.MaterialValue
 Content.Animation.Posing.ModelPose
 Content.Animation.Posing.TextureSwap
@@ -7,6 +14,7 @@ Content.Assets.Baking.BakeLibrary
 Content.Assets.LoadedModel
 Content.Assets.LoadedShape
 Content.Assets.Textures.LoadedTexture
+Content.Packs.GrassPrograms
 Content.Rendering.Cameras.Camera
 Content.Rendering.Cameras.SceneFraming
 Content.Rendering.Cameras.SceneFramingCalculator
@@ -37,10 +45,12 @@ Core.Rom.LayeredRom
 Core.Rom.RomRecording
 Core.Storage.CacheLayout
 DrawStatistics
+DrawTime
 Effects.EffectInstance
 Effects.SceneEffects
 Features.BotwFeatures
 Features.TotkFeatures
+FrameOutput
 Games.Botw.BotwEnvironmentSettings
 Games.Totk.Atmosphere.Clouds.CloudFadeSettings
 Games.Totk.Atmosphere.PaletteOverrides
@@ -59,8 +69,11 @@ Games.Totk.Terrain.DepthsShading
 Games.Totk.Terrain.ITerrainHost
 Games.Totk.Terrain.TerrainDraw
 Games.Totk.Terrain.TerrainShading
+GeometryCounts
 Gpu.GpuApi
 Gpu.GpuMemory
+Graph.Debug.IProfileSink
+Graph.Debug.Probe
 Graph.Pipeline.Drawing.InstanceBatch
 Graph.Pipeline.Drawing.InstanceShadowRuns
 Graph.Pipeline.Shadows.ShadowCascadeLayout
