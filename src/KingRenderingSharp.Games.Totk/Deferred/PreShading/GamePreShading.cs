@@ -174,11 +174,12 @@ internal sealed class GamePreShading(StageServices services, DeferredScene scene
     static float LightPrepassThreshold(ReadOnlyMemory<byte> sceneMaterial) =>
         BitConverter.ToSingle(sceneMaterial.Span[TotkSceneMaterialLayout.SceneShadingLightPrepassParam..]);
 
-    // The field pass lights what its resolve pass does: the pixels stamped with it, and the terrain, which no shape stamps.
+    // The field pass lights what the field and gloom resolve passes do: the pixels stamped with them, and the terrain, which no shape stamps.
     void DrawField(FrameContext frame, ScreenSpaceShadowAndAoPass.CascadeParams cascades, Ubo sceneMaterial)
     {
-        int index = scene.PassIndex(DeferredScene.DefaultPass);
-        if (_field is null || index < 0 || scene.ResolvedPasses.All(p => p.PassIndex != index))
+        int field = scene.PassIndex(DeferredScene.DefaultPass);
+        HashSet<int> passIds = [.. scene.ResolvedPasses.Where(p => p.Name is DeferredScene.DefaultPass or DeferredScene.MiasmaPass).Select(p => p.PassIndex + 1)];
+        if (_field is null || passIds.Count == 0)
             return;
 
         var resources = services.Resources;
@@ -187,7 +188,7 @@ internal sealed class GamePreShading(StageServices services, DeferredScene scene
         _tileFlags.Reset();
         _gl.BindBufferBase(BufferTargetARB.ShaderStorageBuffer, TileFlagsBinding, _tileFlags.Handle);
         _fieldFramebuffer.Bind(frame.Targets);
-        _field.Draw(resources, Mask(frame, new HashSet<int> { index + 1 }, claimsUnstamped: stamper.ClaimPass(frame) == index));
+        _field.Draw(resources, Mask(frame, passIds, claimsUnstamped: passIds.Contains(field + 1) && stamper.ClaimPass(frame) == field));
     }
 
     // The leaf, entrance and water passes light the same way from the same blocks, over the pixels their own resolve passes light, and draw as one quad.
