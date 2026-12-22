@@ -16,19 +16,31 @@ sealed class PackTextureFiles(AssetPack pack) : IDisposable
 {
     readonly ZsDic _zstd = ZsDic.Dictionaryless();
 
-    public sealed record File(string Format, int Width, int Height, byte[] Bytes, int[] CompSelect);
+    // The levels are decompressed when first asked for: a model names each of its textures once for every shape and pass, and most are on the GPU already.
+    public sealed class File(string format, int width, int height, int[] compSelect, Func<byte[]> levels)
+    {
+        readonly Lazy<byte[]> _bytes = new(levels);
+        public string Format => format;
+        public int Width => width;
+        public int Height => height;
+        public int[] CompSelect => compSelect;
+        public byte[] Bytes => _bytes.Value;
+    }
 
     public File? Read(string name)
     {
         if (pack.Texture(name) is not { } record) return null;
         if (record.Storage != TextureStorage.Linear) throw new BfShaderUnsupportedException("Only linear texture storage is read; prepare the pack with linear textures");
         if (FormatName(record.Format) is not { } format) return null;
-        byte[] all = Decompress(pack.Blob(record.File));
         int levels = Math.Min(record.MipCount, record.LevelSizes.Count);
         long total = 0;
         for (int i = 0; i < levels; i++) total += record.LevelSizes[i];
-        if (levels == 0 || total > all.Length) throw new BfShaderFormatException($"Texture {name} has {all.Length} bytes for {total} bytes of levels");
-        return new File(format, record.Width, record.Height, all[..(int)total], Selectors(record.Channels));
+        if (levels == 0) throw new BfShaderFormatException($"Texture {name} has no levels");
+        return new File(format, record.Width, record.Height, Selectors(record.Channels), () =>
+        {
+            byte[] all = Decompress(pack.Blob(record.File));
+            return total <= all.Length ? all[..(int)total] : throw new BfShaderFormatException($"Texture {name} has {all.Length} bytes for {total} bytes of levels");
+        });
     }
 
     byte[] Decompress(BlobData blob)

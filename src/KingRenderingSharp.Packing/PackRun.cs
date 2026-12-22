@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using BfShaderSharp.Assets;
 using KingRenderingSharp.Core.Storage;
 
@@ -83,6 +84,15 @@ sealed class PackRun(string romfs, CacheLayout cache, IGamePacker packer, bool a
             }
         }
 
+        // Actors that share a model are prepared at once by different jobs: one writes it and the rest find it done.
+        lock (Writing.GetOrAdd(name, _ => new object()))
+            return PrepareModel(name, actorName, animationPacks, log, animatedAnyway, modelFile);
+    }
+
+    readonly ConcurrentDictionary<string, object> Writing = new(StringComparer.OrdinalIgnoreCase);
+
+    string PrepareModel(string name, string? actorName, IReadOnlyList<string> animationPacks, Action<string>? log, bool animatedAnyway, string? modelFile)
+    {
         if (!force && cache.IsPrepared(name) && !IsOlderThanTool(cache.ModelPack(name)) && File.Exists(StampFile(name)) == (Stamp.Length > 0) && (Stamp.Length == 0 || File.ReadAllText(StampFile(name)) == Stamp))
         {
             log?.Invoke($"[prepare] {name} is already prepared.");

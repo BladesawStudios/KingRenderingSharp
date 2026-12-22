@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Text;
 
@@ -11,6 +12,15 @@ namespace KingRenderingSharp.Hosting.Preparers;
 sealed class PreparerProcess(string executablePath, bool keepAlive = false)
 {
     const string EndPrefix = "KRS_END ";
+
+    // The preparers running now, ended with the host: one left behind carried on with its whole batch after the window had closed, holding gigabytes.
+    static readonly ConcurrentDictionary<Process, byte> Running = new();
+
+    static PreparerProcess() => AppDomain.CurrentDomain.ProcessExit += (_, _) =>
+    {
+        foreach (Process process in Running.Keys)
+            try { process.Kill(entireProcessTree: true); } catch { /* already gone */ }
+    };
 
     readonly SemaphoreSlim _gate = new(1, 1);
     Process? _server;
@@ -77,6 +87,7 @@ sealed class PreparerProcess(string executablePath, bool keepAlive = false)
         process.ErrorDataReceived += (_, e) => { if (e.Data is { } line) _sink?.Invoke(line); };
         process.Start();
         process.BeginErrorReadLine();
+        Running[process] = 0;
         return _server = process;
     }
 
@@ -92,6 +103,7 @@ sealed class PreparerProcess(string executablePath, bool keepAlive = false)
         process.OutputDataReceived += (_, e) => { if (e.Data is { } line) onLine(line); };
         process.ErrorDataReceived += (_, e) => { if (e.Data is { } line) onLine(line); };
         process.Start();
+        Running[process] = 0;
         BelowNormal(process);
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
@@ -103,6 +115,10 @@ sealed class PreparerProcess(string executablePath, bool keepAlive = false)
         {
             try { process.Kill(entireProcessTree: true); } catch { /* already gone */ }
             throw;
+        }
+        finally
+        {
+            if (process.HasExited) Running.TryRemove(process, out _);
         }
         // The parameterless wait drains the redirected streams, so the last line cannot be lost to a race with the exit.
         process.WaitForExit();

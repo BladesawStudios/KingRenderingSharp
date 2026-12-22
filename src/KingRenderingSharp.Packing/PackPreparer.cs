@@ -38,7 +38,7 @@ static class PackPreparer
 
     // The archives read last stay in memory while the process lives (a preparer kept up between models prepares one after another), so a model that needs a program prepared fresh does not read and parse the
     // 90 MB archive again. Only the few archives of the models' own shaders are kept, each tied to the file's size and time.
-    static readonly Dictionary<string, (long Length, long Ticks, BfshaFile File)> Archives = new(StringComparer.OrdinalIgnoreCase);
+    static readonly Dictionary<string, (long Length, long Ticks, Lazy<BfshaFile> File)> Archives = new(StringComparer.OrdinalIgnoreCase);
 
     // The file on disk an archive's path leads to: the archive itself, or for one inside a pack (Breath of the Wild's Bootup_Graphics.pack\Shader\...) the pack file that holds it.
     // The path is taken from the romfs when it is not rooted. Null when no file is found, so the archive is read each time as before.
@@ -53,19 +53,20 @@ static class PackPreparer
     {
         FileInfo? info = RealFile(romfs, path);
         if (info is null) return BfshaFile.Read(files.Read(path));
+        // The first job to want an archive reads it and the others wait for that one, in place of each reading its own copy at once.
+        Lazy<BfshaFile> archive;
         lock (Archives)
         {
-            if (Archives.TryGetValue(path, out var known) && known.Length == info.Length && known.Ticks == info.LastWriteTimeUtc.Ticks) return known.File;
+            if (Archives.TryGetValue(path, out var known) && known.Length == info.Length && known.Ticks == info.LastWriteTimeUtc.Ticks) archive = known.File;
+            else
+            {
+                if (Archives.Count >= 3) Archives.Clear();
+                archive = new Lazy<BfshaFile>(() => BfshaFile.Read(files.Read(path)));
+                Archives[path] = (info.Length, info.LastWriteTimeUtc.Ticks, archive);
+            }
         }
 
-        BfshaFile archive = BfshaFile.Read(files.Read(path));
-        lock (Archives)
-        {
-            if (Archives.Count >= 3) Archives.Clear();
-            Archives[path] = (info.Length, info.LastWriteTimeUtc.Ticks, archive);
-        }
-
-        return archive;
+        return archive.Value;
     }
 
     // Where the archive prepared for these programs is kept for every model: beside the models' packs, named by the archive file (its name, size and time) and the programs asked of it.
@@ -101,7 +102,7 @@ static class PackPreparer
         Directory.CreateDirectory(Path.GetDirectoryName(packPath)!);
         string temporary = packPath + ".tmp";
         string[] stems = animations ? [stem, stem + "_Animation", .. animationPacks ?? []] : [stem];
-        AssetOptions options = new(romfs, stems, TextureSelection.Used, Storage: TextureStorage.Linear, AssignTypes: Passes, Layers: layers);
+        AssetOptions options = new(romfs, stems, TextureSelection.Used, Storage: TextureStorage.Linear, AssignTypes: Passes, Layers: layers, SharedFolder: Path.Combine(Path.GetDirectoryName(Path.GetFullPath(packPath))!, "shared"));
         ProgramUse? use = null;
         AssetResult result;
         // A model file is prepared as it is (an edited model, say) and the pack holds only it; otherwise the model is found in the romfs.
@@ -121,7 +122,7 @@ static class PackPreparer
         Directory.Move(archives, shaderFolder);
         File.Move(temporary, packPath, true);
 
-        return Open(name, packPath, shaderFolder);
+        return log is null ? new PreparedPackModel(name, 0, 0, 0, []) : Open(name, packPath, shaderFolder);
     }
 
     static void PrepareArchives(string romfs, string shaderFolder, string archives, ProgramUse? use, Action<string>? log)
