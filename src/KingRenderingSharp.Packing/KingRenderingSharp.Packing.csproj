@@ -8,6 +8,10 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
+    <!-- Preparing allocates heavily on many threads at once, and the server collector is a sixth faster at it and holds less. -->
+    <ServerGarbageCollection>true</ServerGarbageCollection>
+    <!-- A pack is kept until the code that made it changes, so a commit that changes none must not change the build. -->
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Description>Prepares Breath of the Wild / Tears of the Kingdom data into a KingRenderingSharp cache through BfShaderSharp's asset packs.</Description>
   </PropertyGroup>
 
