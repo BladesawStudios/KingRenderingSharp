@@ -102,7 +102,7 @@ static class PackPreparer
         Directory.CreateDirectory(Path.GetDirectoryName(packPath)!);
         string temporary = packPath + ".tmp";
         string[] stems = animations ? [stem, stem + "_Animation", .. animationPacks ?? []] : [stem];
-        AssetOptions options = new(romfs, stems, TextureSelection.Used, Storage: TextureStorage.Linear, AssignTypes: Passes, Layers: layers);
+        AssetOptions options = new(romfs, stems, TextureSelection.Used, Storage: TextureStorage.Linear, AssignTypes: Passes, Layers: layers, SharedFolder: Path.Combine(Path.GetDirectoryName(Path.GetFullPath(packPath))!, "shared"));
         ProgramUse? use = null;
         AssetResult result;
         // A model file is prepared as it is (an edited model, say) and the pack holds only it; otherwise the model is found in the romfs.

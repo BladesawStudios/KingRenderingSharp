@@ -20,14 +20,14 @@ internal sealed class PackAnimations
 
     readonly AssetPack _pack;
     readonly PackTextureFiles _textures;
-    readonly Dictionary<string, byte[]> _textureBytes;
+    readonly Dictionary<string, PackTextureFiles.File> _textureBytes;
     readonly List<string> _problems;
     readonly Dictionary<string, BlobKey> _skeletal = new(StringComparer.Ordinal), _visibility = new(StringComparer.Ordinal);
     readonly Dictionary<string, MaterialAnimManifest> _materialClips = new(StringComparer.Ordinal);
     readonly Dictionary<string, TexturePatternAnimManifest> _patternClips = new(StringComparer.Ordinal);
     readonly Dictionary<string, TexturePatternTextureEntry> _entries = new(StringComparer.Ordinal);
 
-    public PackAnimations(AssetPack pack, PackTextureFiles textures, ModelRecord model, IReadOnlyList<string> stems, Dictionary<string, byte[]> textureBytes, List<string> problems)
+    public PackAnimations(AssetPack pack, PackTextureFiles textures, ModelRecord model, IReadOnlyList<string> stems, Dictionary<string, PackTextureFiles.File> textureBytes, List<string> problems)
     {
         _pack = pack;
         _textures = textures;
@@ -260,7 +260,7 @@ internal sealed class PackAnimations
             if (_textures.Read(texture) is { } found)
             {
                 string file = $"{texture}_{found.Width}x{found.Height}_{found.Format}.bin";
-                lock (_textureBytes) _textureBytes.TryAdd(file, found.Bytes);
+                lock (_textureBytes) _textureBytes.TryAdd(file, found);
                 (entry.File, entry.Format, entry.Width, entry.Height, entry.CompSelect) = (file, found.Format, found.Width, found.Height, found.CompSelect);
             }
         }

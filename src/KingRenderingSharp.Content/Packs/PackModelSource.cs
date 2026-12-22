@@ -45,7 +45,7 @@ internal sealed partial class PackModelSource : IModelSource
     readonly Dictionary<string, Func<byte[]>> _files = new(StringComparer.Ordinal);
     readonly Dictionary<string, string> _options = new(StringComparer.Ordinal);
     readonly Dictionary<string, Func<MaterialParamLayout?>> _layouts = new(StringComparer.Ordinal);
-    readonly Dictionary<string, byte[]> _textureBytes = new(StringComparer.Ordinal);
+    readonly Dictionary<string, PackTextureFiles.File> _textureBytes = new(StringComparer.Ordinal);
     readonly PackAnimations _animations;
 
     public PackModelSource(AssetPack pack, PackPrograms programs, PackTextureFiles textures, string packModelName, string modelName, IReadOnlyList<string> animationStems, bool clampEyes = true)
@@ -94,7 +94,7 @@ internal sealed partial class PackModelSource : IModelSource
 
     public byte[] Bytes(string file) =>
         _files.TryGetValue(file, out Func<byte[]>? make) ? make()
-        : _textureBytes.TryGetValue(file, out byte[]? bytes) ? bytes
+        : _textureBytes.TryGetValue(file, out PackTextureFiles.File? texture) ? texture.Bytes
         : throw new FileNotFoundException($"Model {Name} has no file {file}", file);
 
     public string? Options(string shapeName) => _options.GetValueOrDefault(shapeName);
@@ -201,6 +201,9 @@ internal sealed partial class PackModelSource : IModelSource
         };
     }
 
+    // A shading model's sampler names, which every program of it shares and each read of them allocates afresh.
+    readonly ConcurrentDictionary<string, IReadOnlyList<PreparedSampler>> _samplerNames = new(StringComparer.Ordinal);
+
     // Per source: a lookup reads the memory-mapped archive its programs came from, which is unmapped when the pack is disposed, so one cached beyond the pack would read freed memory.
     readonly ConcurrentDictionary<string, ProgramLookup> _lookups = new();
 
@@ -230,7 +233,7 @@ internal sealed partial class PackModelSource : IModelSource
     {
         List<SamplerBinding> bindings = [];
         PreparedProgram prepared = model.Program(program);
-        IReadOnlyList<PreparedSampler> shaderSamplers = model.Samplers();
+        IReadOnlyList<PreparedSampler> shaderSamplers = _samplerNames.GetOrAdd(model.Name, _ => model.Samplers());
         for (int i = 0; i < shaderSamplers.Count; i++)
         {
             int unit = prepared.Sampler(i).Fragment;
@@ -252,7 +255,7 @@ internal sealed partial class PackModelSource : IModelSource
                     {
                         (format, width, height, compSelect) = (found.Format, found.Width, found.Height, found.CompSelect);
                         file = $"{texture}_{width}x{height}_{format}.bin";
-                        lock (_textureBytes) _textureBytes.TryAdd(file, found.Bytes);
+                        lock (_textureBytes) _textureBytes.TryAdd(file, found);
                     }
                     // A texture the pack lacks, or one in a format the uploader cannot put on the GPU (an uncompressed or 3D one), leaves the sampler without a file.
                 }
