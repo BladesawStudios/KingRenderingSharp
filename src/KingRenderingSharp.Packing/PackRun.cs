@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Reflection;
 using BfShaderSharp.Assets;
 using KingRenderingSharp.Core.Storage;
 
@@ -93,7 +94,7 @@ sealed class PackRun(string romfs, CacheLayout cache, IGamePacker packer, bool a
 
     string PrepareModel(string name, string? actorName, IReadOnlyList<string> animationPacks, Action<string>? log, bool animatedAnyway, string? modelFile)
     {
-        if (!force && cache.IsPrepared(name) && !IsOlderThanTool(cache.ModelPack(name)) && File.Exists(StampFile(name)) == (Stamp.Length > 0) && (Stamp.Length == 0 || File.ReadAllText(StampFile(name)) == Stamp))
+        if (!force && cache.IsPrepared(name) && !IsFromAnotherTool(cache.ModelPack(name)) && File.Exists(StampFile(name)) == (Stamp.Length > 0) && (Stamp.Length == 0 || File.ReadAllText(StampFile(name)) == Stamp))
         {
             log?.Invoke($"[prepare] {name} is already prepared.");
             return name;
@@ -101,6 +102,7 @@ sealed class PackRun(string romfs, CacheLayout cache, IGamePacker packer, bool a
 
         PreparedPackModel prepared = PackPreparer.Prepare(romfs, name, cache.ModelPack(name), cache.ModelShaders(name), log, animations || animatedAnyway, animationPacks, modelFile, layers);
         WriteStamp(name);
+        File.WriteAllText(ToolFile(cache.ModelPack(name)), Tool);
         foreach (string problem in prepared.Problems) log?.Invoke("[prepare] " + problem);
         using (RomfsFiles files = new(romfs, layers))
             foreach ((string file, byte[] data) in ActorImporter.Physics(files, actorName ?? name, name))
@@ -144,10 +146,23 @@ sealed class PackRun(string romfs, CacheLayout cache, IGamePacker packer, bool a
         else File.WriteAllText(StampFile(name), Stamp);
     }
 
-    // A pack made by an older build of the tool is made again, so a fix to the preparation reaches models prepared before it.
+    // A pack made by another build of the tool is made again, so a fix to the preparation reaches models prepared before it. A build is told by its module ids, which
+    // are the same for the same code however often it is built. A pack with no record of its build goes by the write times, as packs did before the record.
+    static readonly Assembly[] Preparing = [typeof(PackRun).Assembly, typeof(BfShaderSharp.Assets.AssetPreparer).Assembly, typeof(BfShaderSharp.Preparation.ArchivePreparer).Assembly];
+
+    static readonly string Tool = string.Join('|', Preparing.Select(a => a.ManifestModule.ModuleVersionId.ToString("N")));
+
+    static string ToolFile(string pack) => pack + ".tool";
+
+    static bool IsFromAnotherTool(string pack)
+    {
+        if (File.Exists(ToolFile(pack))) return File.ReadAllText(ToolFile(pack)) != Tool;
+        return IsOlderThanTool(pack);
+    }
+
     static bool IsOlderThanTool(string pack)
     {
-        DateTime built = new[] { typeof(PackRun).Assembly, typeof(BfShaderSharp.Assets.AssetPreparer).Assembly }
+        DateTime built = Preparing
             .Select(a => a.Location).Where(File.Exists).Select(File.GetLastWriteTimeUtc).DefaultIfEmpty(DateTime.MinValue).Max();
         return File.GetLastWriteTimeUtc(pack) < built;
     }
