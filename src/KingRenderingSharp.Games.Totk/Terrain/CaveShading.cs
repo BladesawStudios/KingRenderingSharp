@@ -31,6 +31,9 @@ public sealed class CaveShading : IDisposable
 
     public uint LinkDepthProgram() => Link(1);
 
+    // The default material block the cave programs read, for a host that draws caves with them; empty where the cache has none.
+    public byte[] MaterialDefaults() => _shaders.Exists("cave_gsys_material.bin") ? _shaders.ReadBytes("cave_gsys_material.bin") : [];
+
     uint Link(int program)
     {
         var (vert, frag) = ExtractedProgramSource.Read(_shaders, $"cave_prog{program}");

@@ -25,7 +25,7 @@ namespace KingRenderingSharp;
 /// <remarks>
 /// A renderer is made for one game and keeps it. What only that game has is on <see cref="Totk"/> or <see cref="Botw"/>, and the other is null.
 /// </remarks>
-public sealed class KingRenderer : IDisposable
+public sealed partial class KingRenderer : IDisposable
 {
     readonly GpuApi _gl;
     readonly ModelFactory _models;
@@ -141,10 +141,10 @@ public sealed class KingRenderer : IDisposable
         };
     }
 
-    public uint? Render(Camera camera, int width, int height, float deltaSeconds)
+    public uint? Render(Camera camera, int width, int height, float deltaSeconds, bool drawEmpty = false)
     {
         // A host's ground is something to draw on its own: a cave, a sky island or a shrine has no placed actors.
-        if (!Scene.Actors.Any(a => a.Visible) && !Scene.Instances.Any(b => b.Visible.Count > 0) && Totk?.TerrainHost is null && Scene.Effects.Instances.Count == 0)
+        if (!drawEmpty && !Scene.Actors.Any(a => a.Visible) && !Scene.Instances.Any(b => b.Visible.Count > 0) && Totk?.TerrainHost is null && Scene.Effects.Instances.Count == 0)
             return null;
 
         using var _ = GLHostState.Enter(_gl);

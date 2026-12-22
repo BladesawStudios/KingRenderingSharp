@@ -11,6 +11,9 @@ public sealed partial class RenderSettings
 {
     static readonly JsonSerializerOptions JsonOptions = new() { IncludeFields = true, Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() } };
 
+    /// <summary>The settings a new renderer for <paramref name="game"/> starts with, for a host that shows or keeps them before it has one.</summary>
+    public static RenderSettings Defaults(KingGame game) => GameRuntimes.CreateSettings(GameRuntimes.Create(game, null));
+
     /// <summary>Every group, the neutral ones first and then the game's own that this renderer has.</summary>
     public IEnumerable<(string Name, SettingsGroup Group)> AllGroups =>
         Groups.Concat(Totk is null ? [] : [(nameof(Totk), (SettingsGroup)Totk)]).Concat(Botw is null ? [] : [(nameof(Botw), (SettingsGroup)Botw)]);

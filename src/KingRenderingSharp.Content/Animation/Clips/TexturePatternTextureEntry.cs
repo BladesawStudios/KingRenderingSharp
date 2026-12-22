@@ -6,7 +6,7 @@ namespace KingRenderingSharp.Content.Animation.Clips;
 /// <summary>
 /// Metadata for a texture selectable by a texture pattern animation.
 /// </summary>
-internal sealed class TexturePatternTextureEntry
+public sealed class TexturePatternTextureEntry
 {
     [JsonPropertyName("texture")] public string Texture { get; set; } = "";
     // File name relative to the data directory, or empty if the texture failed to export
@@ -19,7 +19,7 @@ internal sealed class TexturePatternTextureEntry
     [JsonPropertyName("comp_select")] public int[]? CompSelect { get; set; }
 
     // The texture as a shader sampler binds it, or null for one that has no file.
-    public SamplerBinding? BindingFor(string samplerKey) => string.IsNullOrEmpty(File) ? null : new SamplerBinding
+    internal SamplerBinding? BindingFor(string samplerKey) => string.IsNullOrEmpty(File) ? null : new SamplerBinding
     {
         Unit = -1, // the unit belongs to the shape's own sampler list
         Key = samplerKey,

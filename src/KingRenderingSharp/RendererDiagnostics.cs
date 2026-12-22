@@ -10,7 +10,7 @@ public readonly record struct PassTime(string Pass, double Ms);
 public readonly record struct DrawStatistics(long Calls, long Commands, long TextureBinds, long ProgramSwitches);
 
 /// <summary>Looks into a renderer's last frame for a tool that inspects it: the buffers, the timings and the draw counts. Nothing here changes how a frame looks except <see cref="Mode"/>.</summary>
-public sealed class RendererDiagnostics
+public sealed partial class RendererDiagnostics
 {
     readonly KingRenderer _renderer;
 

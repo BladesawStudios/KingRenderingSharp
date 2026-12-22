@@ -9,7 +9,7 @@ namespace KingRenderingSharp.Content.Animation.Clips;
 /// The result is output directly to a shader parameter buffer, which can be a
 /// float or a 32-bit int.
 /// </summary>
-internal sealed class MaterialAnimTarget
+public sealed class MaterialAnimTarget
 {
     [JsonPropertyName("param")] public string Param { get; set; } = "";
     // The ShaderParamType name from the BFRES. Only used for display.
