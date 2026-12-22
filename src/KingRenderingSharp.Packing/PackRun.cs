@@ -148,7 +148,7 @@ sealed class PackRun(string romfs, CacheLayout cache, IGamePacker packer, bool a
 
     // A pack made by another build of the tool is made again, so a fix to the preparation reaches models prepared before it. A build is told by its module ids, which
     // are the same for the same code however often it is built. A pack with no record of its build goes by the write times, as packs did before the record.
-    static readonly Assembly[] Preparing = [typeof(PackRun).Assembly, typeof(BfShaderSharp.Assets.AssetPreparer).Assembly, typeof(BfShaderSharp.Preparation.ArchivePreparer).Assembly];
+    static readonly Assembly[] Preparing = [typeof(PackRun).Assembly, .. Directory.EnumerateFiles(AppContext.BaseDirectory, "BfShaderSharp*.dll").Order(StringComparer.Ordinal).Select(Assembly.LoadFrom)];
 
     static readonly string Tool = string.Join('|', Preparing.Select(a => a.ManifestModule.ModuleVersionId.ToString("N")));
 
